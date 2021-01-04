@@ -1,0 +1,179 @@
+# mkdir -p ~/.config/softhsm2/tokens
+
+# export SOFTHSM2_CONF=~/.config/softhsm2/softhsm2.conf
+
+# cat ~/.config/softhsm2/softhsm2.conf 
+directories.tokendir = /home/mendel/.config/softhsm2/tokens
+
+# softhsm2-util --init-token --slot 0 --pin 1234 --label Label --so-pin 9876
+The token has been initialized and is reassigned to slot 2132324823
+
+# pkcs11-tool  --module /usr/lib64/pkcs11/libsofthsm2.so --login --pin 1234 --keypairgen --key-type rsa:4096 --label "TestHarrie5" --usage-sign 
+Using slot 0 with a present token (0x7f18b1d7)
+Key pair generated:
+Private Key Object; RSA 
+  label:      TestHarrie5
+  Usage:      decrypt, sign, unwrap
+  Access:     sensitive, always sensitive, never extractable, local
+Public Key Object; RSA 4096 bits
+  label:      TestHarrie5
+  Usage:      encrypt, verify, wrap
+  Access:     local
+
+# ls -l ~/.config/softhsm2/tokens/
+total 4
+drwx------ 2 mendel users 4096 26 dec 14:05 952ab92e-aa0c-b200-de21-58d3ff18b1d7
+
+# cat openssl-2.cnf
+openssl_conf = openssl_init
+
+[openssl_init]
+engines=engine_section
+
+[engine_section]
+pkcs11 = pkcs11_section
+
+[pkcs11_section]
+engine_id = pkcs11
+MODULE_PATH = /usr/lib64/pkcs11/libsofthsm2.so
+init = 0
+# Use if there is a risk that PINs are exposed in
+# the process table (ps -e, ps -ax)
+# PIN=1234
+
+
+# cat openssl-2.cnf /etc/ssl/openssl.cnf >  openssl-pkcs11.conf
+
+OPENSSL_CONF=./openssl-pkcs11.conf openssl req -new -x509 -subj /CN=Ontvanger42 -engine pkcs11 -keyform engine -key "pkcs11:token=Label;object=TestHarrie5;pin-value=1234"  -out ontvanger42.pem -nodes  -sha256
+
+# mendel@dolens:~/code/bananie/keys> openssl x509 -noout -in ontvanger42.pem -dates -serial -subject
+notBefore=Dec 26 13:15:03 2020 GMT
+notAfter=Jan 25 13:15:03 2021 GMT
+serial=16C6D608AA23039A660444A90962C96FEB034A6E
+subject=CN = Ontvanger42
+
+# echo "test42424242" | openssl cms -encrypt -aes-128-cbc -outform pem ontvanger42.pem  > mail.msg
+
+
+mendel@dolens:~/code/bananie/keys> PKCS_MODULE=/usr/lib64/pkcs11/libsofthsm2.so HSM_SLOT_LABEL='Label' USERPIN=1234 python3 hsm.py  mail.msg  
+'enveloped_data'
+OrderedDict([('version', 'v0'),
+             ('originator_info', None),
+             ('recipient_infos',
+              [OrderedDict([('version', 'v0'),
+                            ('rid',
+                             OrderedDict([('issuer',
+                                           OrderedDict([('common_name',
+                                                         'Ontvanger42')])),
+                                          ('serial_number',
+                                           130031989485032427728866209207547941386407070318)])),
+                            ('key_encryption_algorithm',
+                             OrderedDict([('algorithm', 'rsaes_pkcs1v15'),
+                                          ('parameters', None)])),
+                            ('encrypted_key',
+                             b'\x83\x1aY\x16\xa1G\x06\xb0\x84\xb7\xb1\xe4'
+                             b'\x1a\xb0\xb0\xfe\x9b|\xd1\xe2m\xe4\x1f\xb9'
+                             b'\x9d\xfa\xb6E@-.\xa0\x9a\xcdUs\xf5\x84+K'
+                             b'\xde\xb2\xc1>\x04Ogak_\xc1\xac\xb4W\x91\x9c'
+                             b'z\x81\xac<3@\xe7Wo\xab\\?\xdf\x17>\xa9'
+                             b'\x86\x06\x8c\xb1\n\xfdf\xd6\xe3\xcck\x0bqF(\x9b'
+                             b'|k\xbd\xfb\x9c\xf9\x14\xa0\xe2r\xd6T'
+                             b'\x7f\xb2\xa2b\xb3\x1f\xc2<\x8d\xdc\xc08'
+                             b'\x997\xa3\x14\x10_\xf2:,;\xbf\xc1\xb4m4\x03'
+                             b'\xd8/\xf7\xbf\x83\x99\xbd\xdc\xefDj\xe7'
+                             b'*\xc8i\xac\xf4\x14\x80\x19CQb\xae P\x03\x14'
+                             b'\x9e,\x14S\x88\x0b\xa2\xe8\xec\xb9p\xa2'
+                             b'\xbd\x0c\xe2\xa6\xc9\x9bz\xcfU*I\x0e'
+                             b'\xa9g\xb7\xfb\xee\x84\x9a\xca\x8a\xfb;\x9c'
+                             b'\xf6\xadGS5\x04"\xefc\xf2\xfe\x8c\xf2\x0e?\x12'
+                             b'\xf6oV\xc8D"\xb4>\xf3i+\xd0[\xa2\xd8\x16\xf5e;C'
+                             b'\xeaRL\x0cJ"\x84\xe3\xb2\xf2\xb4\x8a\x90&\xafL'
+                             b'\x935:\x1b{7\x1a\xdc\x05\xee\xf5$\xa8\xca\x07M'
+                             b'\xe1<j\xb3L\x86\x0e\xca0\x8c\x19\xce'
+                             b'\xc6|\x7f\xa6\xe2\xf3P\xa4\xda\xd47x'
+                             b'\xb2\x88W\xd8\xf0\x8aLl6\xb2\xa1\xb8'
+                             b' \xea\x06\x9f\x82\xcc\xdc~\xc4\xca0\xfd'
+                             b'\xe5\x87Q\xcd\xda\xd1\xd8V)\x17Td'
+                             b'\x86\xb8\xbe\xa9\xc1+\xcd\xbc\xcb\xbf\x1f\xca'
+                             b'\x19I\xad\x8c\x82\xab%\x9e\xc4F \x13Mg<\xe9'
+                             b"\xd4\x92j\x0b'\xa4\xa7\xee\xb9\xf1\xd0\xc2"
+                             b'K\xcbA\x10\xa6\xb0\xec\x8a\xae*!^+I\xaec'
+                             b"\xbe\n\x15\xca\x8d\xad'\xc9e\x81\xd4\xf2"
+                             b'8\x8f\x94\x02rc\xef#r_\xf5\x1d20\t)\xd6\xe0\xd5F'
+                             b'\xbav\x1a\xc3\x10=\x02m\xcc\xc9[m}\x85t1'
+                             b'\x02d\x99\xa8\x88\xa1"\x00VJ{\x94'
+                             b'\x04\xcb\xb0\xb3\xf6\rpo\x1c\x12\x1c)p]m|:!9.'
+                             b'\x99\xe0\xc8\xd2\xdczq\xad\xe8\xc59\x07'
+                             b'\x88\x0f\xa2\xf2\xa1\x04]\xd2Q\x1aKC'
+                             b'\xbdf\xf4\xc08\x98\x03\xb9NG_\\\x13\xd3A\xe6'
+                             b'\xd3u\xae\xb9"\xf9T\x9d\xe5\x97\xc4\xd9'
+                             b'\xeck\xf1\xcc')])]),
+             ('encrypted_content_info',
+              OrderedDict([('content_type', 'data'),
+                           ('content_encryption_algorithm',
+                            OrderedDict([('algorithm', 'aes128_cbc'),
+                                         ('parameters',
+                                          b"\x1f~\xa4@:\xbd'\xb3*$\xffO"
+                                          b'\x81\x92\x1c\x0b')])),
+                           ('encrypted_content',
+                            b'\x0eC\xba\xb9?a\x9b\xa1\xaeD\xc1\x043\x98\xff\xf4')])),
+             ('unprotected_attrs', None)])
+============================
+b'test42424242\r\n'
+
+
+========= FAAL TEST =========
+# echo "test42424242" | openssl cms -encrypt -aes-128-cbc -outform pem ontvanger.pem  > mail.msg 
+mendel@dolens:~/code/bananie/keys> PKCS_MODULE=/usr/lib64/pkcs11/libsofthsm2.so HSM_SLOT_LABEL='Label' USERPIN=1234 python3 hsm.py  mail.msg  
+'enveloped_data'
+OrderedDict([('version', 'v0'),
+             ('originator_info', None),
+             ('recipient_infos',
+              [OrderedDict([('version', 'v0'),
+                            ('rid',
+                             OrderedDict([('issuer',
+                                           OrderedDict([('common_name',
+                                                         'Ontvanger')])),
+                                          ('serial_number',
+                                           67362740313020727727327759313491542636326782174)])),
+                            ('key_encryption_algorithm',
+                             OrderedDict([('algorithm', 'rsaes_pkcs1v15'),
+                                          ('parameters', None)])),
+                            ('encrypted_key',
+                             b'h\xcf\xc7\x9d]\xd4\xd0\xd7\xcb\x82\xab\xdc'
+                             b'\xb0\x138\x97?P\xaa\xe8(j\xad\x0e\x9b*q\xf9'
+                             b'\xc6\xa4\xfa\x0f\x14\xaa\xc6!\x1c\xfb\x92t'
+                             b'\x81\x07\x1b:\x8a\\\t\x82\x16\x01i\x16\xf7cb\x05'
+                             b'\xa2h\xfe\x9d\x8a\xd9\x9c\x90\xa7\x8e\xc6\xbf'
+                             b'U_\x83W5\x8b\x04\xf2\xb46\xecf\xfb\x98\xf1\xc6'
+                             b'\x90\xa2\x99\x11\xc52\xa7\xa7x\xaf\xb2\xb1'
+                             b'\xdd`%\x8bU\x94p?\x9b\xc4\xb0P>Z\xe5i\xa3~3k'
+                             b'\x8c\xefY\xda\xb4\xa8\xb2\xcc\xb0 \xb1\xfe'
+                             b'1(\xd2\r\xafs\xa8\x93\xd0\xb4\xa1H\x94Bi\x0f'
+                             b'\x95x\x1d\x16\x17\x94\t5hd\x93Vt\x81\x02WinN\x9a'
+                             b'%\xf5}\x1c\xce4\xd7\xe2\xf0\xa1\xf5\x1a'
+                             b'\x07\xa2\x8f\x96\xc8<\x96\xb4\xfc}\xc6\xc6'
+                             b'\x91A\xd8\x8fY14G1u<yiH\xe8\xf9J\x15\xacj'
+                             b'A\xdfr\xaa\x9b8oS\x06!D\xc1T\xfd\x82\xcc'
+                             b'L\x8dB\x95\xf7\xdf\xaa\xf39j\xbd\x10'
+                             b'\xf9\xb2\x9c?\x87\xc7\x95]\x0b\x89\x85;'
+                             b'\xd7\xc8\xab\x14\xe1\x90\t\xbe')])]),
+             ('encrypted_content_info',
+              OrderedDict([('content_type', 'data'),
+                           ('content_encryption_algorithm',
+                            OrderedDict([('algorithm', 'aes128_cbc'),
+                                         ('parameters',
+                                          b'\xd7Z\xcc<\xdc;\x99<Nr\n\xa8'
+                                          b'\xbb~2\n')])),
+                           ('encrypted_content',
+                            b'\x06}\x81\xbe[\xc7L\x95.\x99B\xa2j\x89&\xae')])),
+             ('unprotected_attrs', None)])
+Traceback (most recent call last):
+  File "hsm.py", line 33, in <module>
+    aeskey = priv.decrypt(enckey,mechanism=pkcs11.Mechanism.RSA_PKCS)
+  File "/usr/local/lib64/python3.8/site-packages/pkcs11/types.py", line 902, in decrypt
+    return self._decrypt(data, **kwargs)
+  File "pkcs11/_pkcs11.pyx", line 981, in pkcs11._pkcs11.DecryptMixin._decrypt
+  File "pkcs11/_pkcs11.pyx", line 993, in pkcs11._pkcs11.DecryptMixin._decrypt
+  File "pkcs11/_errors.pyx", line 88, in pkcs11._pkcs11.assertRV
+pkcs11.exceptions.GeneralError

@@ -1,0 +1,69 @@
+import unittest
+from unittest.mock import patch
+import nacl
+import nacl.public
+from nacl.encoding import Base64Encoder
+from app.harrie5.modules import DecryptEC
+
+from app.harrie5.model import Message
+import os
+import sys
+import traceback
+import tempfile
+import queue
+
+import tests.__init__ as __init__
+config = __init__.config
+
+
+class TestEC(unittest.TestCase):
+
+    def setUp(self):
+        self.eckey = nacl.public.PrivateKey.generate()
+        self.keyfile = tempfile.NamedTemporaryFile(mode='w', delete=False)
+        with self.keyfile as f:
+            f.write(self.eckey.encode(encoder=Base64Encoder).decode())
+        self.testQueue = queue.Queue()
+        self.errorQueue = queue.Queue()
+
+    def test_ec_key(self):
+        text = 'This text will be encrypted'
+        enc_box = nacl.public.SealedBox(self.eckey.public_key)
+        encrypted = enc_box.encrypt(text.encode())
+        dec_box = nacl.public.SealedBox(self.eckey)
+        text_dec = dec_box.decrypt(encrypted)
+        self.assertEqual(text_dec.decode(), text)
+
+    def test_decrypt_ec_message(self):
+        # Put private testing key in environment
+        with patch.dict(config['DecryptEC'], {'ec_priv_key_file': self.keyfile.name}):
+            # test text
+            text = 'This text will be encrypted'
+            # Create encrypted message
+            enc_box = nacl.public.SealedBox(self.eckey.public_key)
+            ciphertext = enc_box.encrypt(text.encode(), encoder=Base64Encoder)
+            message = Message(1, '', self.errorQueue)
+            message.rsa_decrypted = {'note': ciphertext.decode()}
+            # put encrypted message on the queue
+            self.testQueue.put(message)
+            # Create the EC decryptor
+            decryptor = DecryptEC(self.testQueue, config=config)
+            try:
+                # Get decoded message from the outQueue
+                newMessage = decryptor.outQueue.get(timeout=5)
+            except queue.Empty:
+                print('\n{}\n'.format('='*80), message.error, file=sys.stderr)
+                traceback.print_tb(message.exception.__traceback__, file=sys.stderr)
+                print('\n{}\n'.format('='*80), file=sys.stderr)
+                self.fail('No message on outQueue')
+            # message id should be 1
+            self.assertEqual(newMessage.id, 1)
+            # ec_decrypted should contain the decoded text
+            self.assertEqual(newMessage.ec_decrypted['note'].decode('ascii'), text)
+            # Stop the thread
+            self.testQueue.put('stop')
+            decryptor.join()
+
+    def tearDown(self):
+        os.unlink(self.keyfile.name)
+        pass

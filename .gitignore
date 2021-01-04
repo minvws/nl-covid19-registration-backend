@@ -1,0 +1,15 @@
+.venv
+.vscode
+.idea
+*.pyc
+__pycache__
+.env
+*.key
+test.msg
+openssl.conf
+.gitignore
+softhsm
+certs
+.ec.priv
+ontvanger42.pem
+db_data

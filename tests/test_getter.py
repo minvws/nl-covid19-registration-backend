@@ -1,0 +1,85 @@
+import unittest
+from unittest.mock import Mock
+import socket
+from threading import Thread
+import queue
+import json
+import requests
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from app.harrie5.modules import Get
+from app.harrie5.modules.get import Session
+
+import tests.__init__ as __init__
+config = __init__.config
+
+
+class MockServerRequestHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/first':
+            # Return a response with an HTTP 200 status.
+            self.send_response(requests.codes.ok)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.end_headers()
+            with open('test.msg', 'r') as infile:
+                self.wfile.write(infile.read().encode())
+        else:
+            # Return a response with an HTTP 404 status.
+            self.send_response(requests.codes.not_found)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.end_headers()
+        return
+
+    def log_message(self, format, *args):
+        """SILENCE!"""
+        return
+
+
+def get_free_port():
+    s = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
+    s.bind(('localhost', 0))
+    address, port = s.getsockname()
+    s.close()
+    return port
+
+
+class TestGet(unittest.TestCase):
+
+    def setUp(self):
+        self.errorQueue = queue.Queue()
+        # Configure mock server.
+        self.mock_server_port = get_free_port()
+        self.mock_url = 'http://localhost:{}'.format(self.mock_server_port)
+        self.mock_server = HTTPServer(
+            ('localhost', self.mock_server_port),
+            MockServerRequestHandler)
+
+        # Start running mock server in a separate thread.
+        # Daemon threads automatically shut down when the main process exits.
+        self.mock_server_thread = Thread(target=self.mock_server.serve_forever)
+        self.mock_server_thread.setDaemon(True)
+        self.mock_server_thread.start()
+
+    def test_get_message(self):
+        Session.join = Mock()
+        Session.join.side_effect = [
+            '{}/first'.format(self.mock_url),
+            '{}/other'.format(self.mock_url),
+            '{}/other'.format(self.mock_url),
+            '{}/other'.format(self.mock_url)
+        ]
+        getter = Get(self.errorQueue, config=config)
+        # Get decoded message from the outQueue
+        try:
+            newMessage = getter.outQueue.get(timeout=5)
+        except queue.Empty:
+            self.fail('No message on outQueue')
+        # message id should be '1234'
+        self.assertEqual(newMessage.id, '20e5b22f-81f9-4c1c-a3a1-634522a5fa6f')
+        # rsa_decrypted should contain the decoded text
+        # self.assertEqual(newMessage.rsa_decrypted[0], text)
+        # Stop the thread
+        # self.testQueue.put('stop')
+
+    def tearDown(self):
+        pass
