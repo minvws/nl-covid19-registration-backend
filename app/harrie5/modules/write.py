@@ -25,6 +25,8 @@ class Write(DBThread):
             self.key.encode(), encoder=Base64Encoder).decode()
         self.box = nacl.secret.SecretBox(
             self.key.encode(), encoder=Base64Encoder)
+        # Static hash key for more entropy
+        self.hashkey = self.config['static_hash_key']
         # Get fields that should be stored in plain text
         self.plain_fields = [
             v.strip()
@@ -55,18 +57,22 @@ class Write(DBThread):
                 value = value.decode()
             payload[field] = value
         payload = json.dumps(payload).encode()
-
+        # Create a hash
+        values['digest'] = nacl.hash.blake2b(
+            payload, key=self.hashkey, encoder=Base64Encoder).decode()
         # Encrypt payload
         nonce = nacl.utils.random(nacl.secret.SecretBox.NONCE_SIZE)
-        enc_payload = self.box.encrypt(payload, nonce, encoder=Base64Encoder)
-        nonce = Base64Encoder.encode(nonce)
-        values['payload'] = {'nonce': nonce.decode(),
-                             'ctext': enc_payload.decode(),
-                             'keyid': self.keyid}
+        ctext = self.box.encrypt(payload, nonce, encoder=Base64Encoder)
+        nonce = ctext.nonce.encode()
+        ctext = ctext.cipher.encode(nonce)
+        values['payload'] = json.dumps({
+            'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
 
         logging.debug('msg#{} Write to DB'.format(message.id))
         with self.connection.cursor() as cursor:
+            # create a comma seperated list of fieldnames
             fieldnames = ', '.join(values)
+            # create a values placeholder with a bunsh of '%s' strings
             fieldvalues = ', '.join(['%s'] * len(values))
             sql = 'insert into vaccinations ({}) values ({});'
             cursor.execute(

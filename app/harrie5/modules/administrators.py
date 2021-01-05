@@ -12,6 +12,7 @@ import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
 import random
+import json
 
 
 class Work(object):
@@ -106,10 +107,10 @@ class AdminRegistration(threading.Thread):
     def encrypt(self, item):
         nonce = nacl.utils.random(nacl.secret.SecretBox.NONCE_SIZE)
         ctext = self.box.encrypt(item.encode(), nonce, encoder=Base64Encoder)
-        nonce = Base64Encoder.encode(nonce)
-        return {'nonce': nonce.decode(),
-                'ctext': ctext.decode(),
-                'keyid': self.keyid}
+        nonce = ctext.nonce.decode()
+        ctext = ctext.ciphertext.decode()
+        return json.dumps(
+            {'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
 
     def write(self, id, **kwargs):
         keys = ['{}=%s'.format(k) for k in kwargs.keys()]
