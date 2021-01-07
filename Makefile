@@ -20,6 +20,7 @@ clean_venv:
 
 test: ## Run unittests
 test: venv
+	mkdir -p certs; touch certs/waarisbrenno.crt; touch certs/waarisbrenno.key
 	@. .venv/bin/activate; . .env; python3 -m unittest discover tests
 
 requirements: ## Create a new requirements file, use with care!

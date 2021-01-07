@@ -13,7 +13,7 @@ def transformArgs():
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
     """
-    return ['gba_geboortedatum']
+    return ['date_of_birth']
 
 
 def transform(birthdate):

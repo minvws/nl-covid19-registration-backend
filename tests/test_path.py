@@ -4,19 +4,20 @@ import socket
 from threading import Thread
 import queue
 import time
-import json
 import requests
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from base64 import b64decode
 from Crypto.Cipher import AES
-
+import logging
 
 from app.harrie5.modules import Get
 from app.harrie5.modules.get import Session
-from app.harrie5.modules import Error
+# from app.harrie5.modules import Error
 from app.harrie5.modules import DecryptSMIME
 from app.harrie5.modules import DecryptEC
 from app.harrie5.modules import Validate
+from app.harrie5.modules import Enrich
+from app.harrie5.modules import Notify
 from app.harrie5.modules import Write
 
 from tests.utils import RegexMatcher
@@ -27,6 +28,13 @@ config = __init__.config
 AESKEY = b'kZXbqaiNff2SGmal+FmHbzDHg22nZm8VM5PSiVZgk98='
 IV = b'7kO9C18UtW7v1kQqqsy1bg=='
 AES_VALUE = AES.new(b64decode(AESKEY), AES.MODE_CBC, b64decode(IV))
+
+logging.basicConfig(
+    level=getattr(logging, config['main']['loglevel']),
+    format=config['main']['logformat'])
+
+logging.getLogger("zeep").setLevel(logging.WARNING)
+logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
@@ -73,11 +81,11 @@ class TestPath(unittest.TestCase):
         self.mock_server_thread.start()
 
     @patch('psycopg2.connect')
-    @patch('app.harrie5.modules.decryptsmime.KeySession')
+    @patch('app.harrie5.modules.decryptsmime.HSM')
     @patch('Crypto.Cipher.AES.new')
-    def test_get_message(self, mock_aes, mock_sess, mock_conn):
+    def test_get_message(self, mock_aes, mock_hsm, mock_conn):
         mock_aes.return_value = AES_VALUE
-        mock_sess().__enter__().priv.decrypt.return_value = ''
+        mock_hsm().__enter__().priv.decrypt.return_value = ''
         Session.join = Mock()
         Session.join.side_effect = [
             '{}/first'.format(self.mock_url),
@@ -86,32 +94,35 @@ class TestPath(unittest.TestCase):
             '{}/other'.format(self.mock_url)
         ]
         cursor = mock_conn().cursor().__enter__()
+        # First setup the needed queues
+        queueLimit = int(config['main']['queuelimit'])
         errorQueue = queue.Queue()
-        getter = Get(errorQueue, config=config)
+        # errorQueue = queue.Queue(queueLimit)
+        receivedQueue = queue.Queue(queueLimit)
+        SMIMEdecryptedQueue = queue.Queue(queueLimit)
+        ECdecryptedQueue = queue.Queue(queueLimit)
+        enrichedQueue = queue.Queue(queueLimit)
+        validatedQueue = queue.Queue(queueLimit)
+        writtenQueue = queue.Queue(queueLimit)
+
+        # Now setup threads
+        # Error(errorQueue, notifyErrorQueue, config=config),
+        Get(errorQueue, receivedQueue, config=config)
+        DecryptSMIME(receivedQueue, SMIMEdecryptedQueue, config=config)
+        DecryptEC(SMIMEdecryptedQueue, ECdecryptedQueue, config=config)
+        Validate(ECdecryptedQueue, validatedQueue, config=config),
+        Enrich(validatedQueue, enrichedQueue, config=config),
+        Write(enrichedQueue, writtenQueue, config=config),
+        Notify(inQueues=(writtenQueue, ), config=config)
+        time.sleep(1)
         # errorQeuue should be empty
         with self.assertRaises(queue.Empty, msg='Error in getter'):
-            errorQueue.get(timeout=0)
-        decrypterSMIME = DecryptSMIME(getter.outQueue, config=config)
-        # errorQeuue should be empty
-        with self.assertRaises(queue.Empty, msg='Error in decryptSMIME'):
-            errorQueue.get(timeout=0)
-        decrypterEC = DecryptEC(decrypterSMIME.outQueue, config=config)
-        # errorQeuue should be empty
-        with self.assertRaises(queue.Empty, msg='Error in decryptEC'):
-            errorQueue.get(timeout=0)
-        validator = Validate(decrypterEC.outQueue, config=config)
-        # errorQeuue should be empty
-        with self.assertRaises(queue.Empty, msg='Error in validate'):
-            errorQueue.get(timeout=0)
-        Write(validator.outQueue, config=config)
-        # errorQeuue should be empty
-        with self.assertRaises(queue.Empty, msg='Error in Write'):
-            errorQueue.get(timeout=0)
+            print(errorQueue.get(timeout=0).exception)
         # message id should be '1234'
         # self.assertEqual(newMessage.id, '1234')
         # message.bsn should be '000000024'
         # self.assertEqual(newMessage.bsn, b'000000024')
-        time.sleep(1)
+        
         cursor.execute.assert_called()
         self.assertTrue(
             cursor.execute.call_args[0][0] == RegexMatcher(r'^insert'),

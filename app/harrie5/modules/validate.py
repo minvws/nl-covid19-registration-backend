@@ -27,5 +27,8 @@ class Validate(Thread):
             logging.debug('msg#{} validation {}'.format(message.id, name))
             args = []
             for arg in plug.validateArgs():
-                args.append(getattr(message, arg))
+                val = getattr(message, arg, '')
+                if isinstance(val, bytes):
+                    val = val.decode()
+                args.append(val, )
             message.validated(name, plug.validate(*args))

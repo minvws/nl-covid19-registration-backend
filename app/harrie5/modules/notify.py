@@ -2,6 +2,8 @@
 
 from requests import Session as _Session
 from datetime import datetime
+import logging
+import queue
 from .thread import Thread
 
 
@@ -73,8 +75,8 @@ class Notify(Thread):
                         self.process(message)
                     except Exception as ex:
                         if message.error:
-                            # This message already was in error. can't put it back
-                            # on the error queue. now what?
+                            # This message already was in error. can't put it
+                            # back on the error queue. now what?
                             pass
                         else:
                             message.setError(str(ex), ex.__traceback__)

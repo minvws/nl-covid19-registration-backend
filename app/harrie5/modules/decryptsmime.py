@@ -8,17 +8,56 @@ from Crypto.Cipher import AES
 from .thread import Thread
 
 
-class KeySession():
+class HSM():
     token = None
+    pin = None
 
-    def __init__(self, lib_module, pin, label, serial):
+    def __init__(self, lib_module, pin_file, label, serial):
+        """Context manager class for using the HSM.
+        :lib_module: The library to load
+        :pin_file: File containing user pin code(s)
+        :label: HSM slot label to load
+        :serial: Token serial
+
+        Yubikeys do not use token serials, as a workaround we have
+        multiple label:pin pairs in the pin_file. Existing token
+        labels on the yubikey are matched to the labels in pin_file
+        and the matching token is used.
+
+        Token will only be loaded once, when this class is first
+        initialized.
+        """
         if self.token is None:
-            self.token = pkcs11.lib(lib_module).get_token(token_label=label)
+            lib = pkcs11.lib(lib_module)
+            if label == serial:
+                # We are using a yubikey, load all pincodes and
+                # find corresponding token
+                pincodes = {}
+                with open(pin_file, 'r') as fin:
+                    for line in fin:
+                        pincodes.update({
+                            lab.strip(): pin.strip()
+                            for lab, pin in [line.split(':')]
+                        })
+                # Need to get token list
+                for token in lib.get_tokens():
+                    if token.label in pincodes:
+                        self.pin = pincodes[token.label]
+                        self.token = token
+                        break
+                else:
+                    raise Exception(
+                        'Fatal: Could not determine which PIN to use')
+            else:
+                if self.pin is None:
+                    with open(pin_file, 'r') as fin:
+                        self.pin = fin.read().strip()
+                self.token = lib.get_token(token_label=label)
         self.attrs = {
             pkcs11.Attribute.LABEL: serial,
             pkcs11.Attribute.CLASS: pkcs11.ObjectClass.PRIVATE_KEY
         }
-        self.session = self.token.open(user_pin=pin, rw=False)
+        self.session = self.token.open(user_pin=self.pin, rw=False)
 
     def __enter__(self):
         return next(self.session.get_objects(attrs=self.attrs))
@@ -36,7 +75,7 @@ class DecryptSMIME(Thread):
         super().__init__(inQueue, outQueue, config)
         self.lib = self.config['pkcs_module']
         self.label = self.config['hsm_slot_label']
-        self.pin = self.config['userpin']
+        self.pin_file = self.config['hsm_pin_file']
         self.start()
 
     def process(self, message):
@@ -55,9 +94,15 @@ class DecryptSMIME(Thread):
             cms = asn1obj.load(der_bytes)
             content = cms['content'].native
             recipient_infos = content['recipient_infos'][0]
-            serial = '{:040X}'.format(recipient_infos['rid']['serial_number'])
+            if self.label == 'KEY MAN key':
+                # This is a yubikey, set serial to label
+                serial = self.label
+            else:
+                # This is not a yubikey, use serial from content
+                serial = '{:040X}'.format(
+                    recipient_infos['rid']['serial_number'])
             # Get private key using serial
-            with KeySession(self.lib, self.pin, self.label, serial) as priv:
+            with HSM(self.lib, self.pin_file, self.label, serial) as priv:
                 aeskey = priv.decrypt(
                     recipient_infos['encrypted_key'],
                     mechanism=pkcs11.Mechanism.RSA_PKCS)

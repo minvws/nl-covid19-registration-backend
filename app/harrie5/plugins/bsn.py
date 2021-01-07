@@ -1,7 +1,19 @@
 from unittest import TestCase
+import configparser
 import re
+import logging
+from ._utils import format_bsn, format_year_of_birth
+
+from app.harrie5.modules.bsn.services import BSNOpvragenService
+import app.harrie5.modules.fuzzy as fuzzy
 
 regex_digits = re.compile(r'\d+$')
+
+_CONFIG = configparser.ConfigParser()
+with open('bsn-config.conf', 'r') as config_file:
+    _CONFIG.read_file(config_file)
+
+_BSN_SERVICE = BSNOpvragenService(_CONFIG)
 
 
 def validateArgs():
@@ -9,71 +21,90 @@ def validateArgs():
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
     """
-    return ['bsn']
+    return ['bsn', 'surname', 'date_of_birth']
 
 
-def validate(bsn):
-    if isinstance(bsn, bytes):
-        bsn = bsn.decode()
-    # Turn bsn into a rightformatted number with prefix zero's
-    bsn = '{0!s:>09}'.format(bsn)
-    if regex_digits.match(bsn) is None:
-        # BSN should be all digits
-        raise ValueError('BSN should only contain digits')
-    if len(bsn) > 9:
-        # BSN should be 9 digits long
-        raise ValueError('BSN is too long')
-    # multiply each digit except the last with its reversed index
-    tot = sum(
-        [
-            int(dec) * mul
-            for dec, mul
-            in zip(bsn, range(9, 1, -1))
-        ]
+def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
+    """
+    Validate if a person with the given attributes exists.
+
+    bsn: str
+        the BSN of the individual
+    achternaam: str
+        the surname of the individual
+    geboortejaar: str
+        the year of birth of the individual.
+        This can be of the form YYYY-MM-DD or just YYYY. We only need the YYYY part, so we trim this field to length 4
+
+    Some 'fuzzy' matching is done, following the following rules:
+    - retrieval of person details with the given bsn can be done through the API
+    - AND the registered year of birth is identical to the given year of birth
+    - AND either:
+      - the registered surname is identical to the given surname
+      - OR the (lower case version of) the surname is identical to the (lower case version) of the given surname
+      - OR the (lower case version of) the surname has a similarity of more than 0.85 to the (lower case) given surname
+      - OR we have a registered prefix of the surname (van, van der, etc) AND
+        - the (lower case) prefix + surname has a similarity of more than 0.85 to the (lower case) given surname OR
+        - OR the (lower case) surname + postfix has a similarity of more than 0.85 to the (lower case) given surname
+
+    Here, similarity is calculated using the Jaro-Winkler similarity (ranging from 0.0 [totally different] to 1.0
+    [identical]). See https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance
+
+    So, we match:
+      - 'Hendrix' == 'Hendrix' -- identical
+      - 'hendrix' == 'hendrix' -- identical in lower case versions
+      - 'hendricks' ~ 'hendrix' similarity 0.9047619047619048
+      - 'hendrix' ~ 'van hendrix' (similarity 0.8311688311688311)
+    """
+    if not bsn or not year_of_birth or not surname:
+        logging.error('received insufficient data to validate against')
+        return False
+
+    year_of_birth = format_year_of_birth(year_of_birth)
+    bsn = format_bsn(bsn)
+
+    try:
+        r = _BSN_SERVICE.request(bsn)
+    except ValueError as e:
+        logging.info(f'failed to retrieve persoon data from bsn; errors {e}')
+        return False
+
+    if r['Geboortedatum'].Werkelijk[:4] != year_of_birth:
+        logging.info('failed because year of birth not identical')
+        return False
+
+    matched, _ = fuzzy.match_with_suffix(
+        r['Geslachtsnaam'].Werkelijk,
+        surname,
+        r['VoorvoegselGeslachtsnaam'].Werkelijk
     )
-    # Add the last digit * -1
-    tot += int(bsn[8])*-1
-    # result should be divisable by eleven
-    return tot % 11 == 0
+    return matched
 
 
 class BsnTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact
     """
-    def test_bsn_no_args(self):
+    def test_no_args(self):
         """validate without arguments raises TypeError
         """
         with self.assertRaises(TypeError):
             validate()
 
-    def test_bsn_correct(self):
-        """validate two calls with valid BSN numbers
-        """
-        self.assertTrue(validate(bsn='111222333'))
-        self.assertTrue(validate('123456782'))
+    def test_bsn_fail(self):
+        self.assertFalse(validate('123', 'Test_Geslachtsnaam', '2000'))
 
-    def test_bsn_bytes(self):
-        """validate bytes format is accepted
-        """
-        self.assertTrue(validate(b'999998614'))
+    def test_someone_else(self):
+        self.assertFalse(validate('123456782', 'Deze Niet', '2000'))
 
-    def test_bsn_nan(self):
-        """validate nan raises ValueError
-        """
-        with self.assertRaises(ValueError):
-            validate('12345pipo')
+    def test_different_year(self):
+        self.assertFalse(validate('123456782', 'Test_Geslachtsnaam', '1980'))
 
-    def test_bsn_length_correct(self):
-        """validate BSN 334 is correct
-        """
-        self.assertTrue(validate('334'))
+    def test_close_by_name(self):
+        self.assertTrue(validate('123456782', 'Test_Geslachtsnamen', '2000'))
 
-    def test_bsn_length_incorrect(self):
-        """validate more than 9 digits raises ValueError
-        """
-        with self.assertRaises(ValueError):
-            validate('1234567820')
+    def test_good(self):
+        self.assertTrue(validate('123456782', 'Test_Geslachtsnaam', '2000'))
 
     def runTest(self):
         """Required, makes that every test is run"""

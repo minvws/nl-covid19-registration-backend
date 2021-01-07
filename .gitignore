@@ -13,3 +13,4 @@ certs
 .ec.priv
 ontvanger42.pem
 db_data
+resources/cert

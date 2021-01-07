@@ -16,4 +16,8 @@ python-pkcs11==0.7.0
 requests==2.25.1
 rope==0.18.0
 six==1.15.0
+zeep~=4.0.0
+requests~=2.25.1
 urllib3==1.26.2
+Unidecode~=1.1.2
+textdistance~=4.2.0

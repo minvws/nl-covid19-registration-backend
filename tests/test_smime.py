@@ -6,6 +6,7 @@ from app.harrie5.model import Message
 import sys
 import queue
 import json
+import logging
 from base64 import b64decode
 from Crypto.Cipher import AES
 
@@ -16,17 +17,26 @@ config = __init__.config
 AESKEY = b'kZXbqaiNff2SGmal+FmHbzDHg22nZm8VM5PSiVZgk98='
 IV = b'7kO9C18UtW7v1kQqqsy1bg=='
 AES_VALUE = AES.new(b64decode(AESKEY), AES.MODE_CBC, b64decode(IV))
+
+logging.basicConfig(
+    level=getattr(logging, config['main']['loglevel']),
+    format=config['main']['logformat'])
+
+logging.getLogger("zeep").setLevel(logging.WARNING)
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+
+
 class TestSMIME(unittest.TestCase):
 
     def setUp(self):
         self.testQueue = queue.Queue()
         self.errorQueue = queue.Queue()
 
-    @patch('app.harrie5.modules.decryptsmime.KeySession')
+    @patch('app.harrie5.modules.decryptsmime.HSM')
     @patch('Crypto.Cipher.AES.new')
-    def test_decrypt_smime_message(self, mock_aes, mock_sess):
+    def test_decrypt_smime_message(self, mock_aes, mock_hsm):
         mock_aes.return_value = AES_VALUE
-        mock_sess().__enter__().priv.decrypt.return_value = ''
+        mock_hsm().__enter__().priv.decrypt.return_value = ''
         # Setup environment
         with open('test.msg', 'r') as infile:
             ciphertext = json.load(infile)

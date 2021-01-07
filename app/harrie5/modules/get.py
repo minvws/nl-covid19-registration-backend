@@ -29,7 +29,7 @@ class Session(_Session):
 
 
 class Get(Thread):
-    def __init__(self, errQueue, outQueue=None, config=None):
+    def __init__(self, errQueue, outQueue=None, config=None, message=None):
         """Get thread does not have/use inQueue, it retrieves data from
         harrie-4
         """
@@ -38,6 +38,7 @@ class Get(Thread):
         self.session = Session(hosturl=self.config['hosturl'],
                                cert=self.config['cert'],
                                key=self.config['key'])
+        self.message = message
         self.start()
 
     def run(self):
@@ -46,7 +47,12 @@ class Get(Thread):
         interval_max = int(self.config['polling_interval_max'])
         while True:
             try:
-                payload = self.session.get(self.config['api_get_random'])
+                if self.message is not None:
+                    # Special case, we're only processing one message
+                    payload = self.session.get(
+                        self.config['api_get_id'].format(id=self.message))
+                else:
+                    payload = self.session.get(self.config['api_get_random'])
                 id = payload['id']
                 logging.debug('Processing msg#{}'.format(id))
                 message = Message(id, payload, self.errQueue)

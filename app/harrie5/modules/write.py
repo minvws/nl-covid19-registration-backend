@@ -1,11 +1,13 @@
+
+
 import logging
+import psycopg2
+import json
 import nacl.secret
 import nacl.utils
 import nacl.hash
+from datetime import datetime
 from nacl.encoding import Base64Encoder
-import json
-
-
 from .thread import DBThread
 
 
@@ -26,18 +28,20 @@ class Write(DBThread):
         self.box = nacl.secret.SecretBox(
             self.key.encode(), encoder=Base64Encoder)
         # Static hash key for more entropy
-        self.hashkey = self.config['static_hash_key']
+        self.hashkey = self.config['static_hash_key'].encode()
         # Get fields that should be stored in plain text
         self.plain_fields = [
             v.strip()
             for v
             in self.config['plain_fields'].split(',')
+            if v != ''
         ]
         # Get fields that should be stored encrypted
         self.encrypted_fields = [
             v.strip()
             for v
             in self.config['encrypted_fields'].split(',')
+            if v != ''
         ]
         self.start()
 
@@ -58,15 +62,19 @@ class Write(DBThread):
             payload[field] = value
         payload = json.dumps(payload).encode()
         # Create a hash
-        values['digest'] = nacl.hash.blake2b(
-            payload, key=self.hashkey, encoder=Base64Encoder).decode()
+        digest = nacl.hash.blake2b(payload, key=self.hashkey)
+        values['digest'] = digest.decode()
         # Encrypt payload
         nonce = nacl.utils.random(nacl.secret.SecretBox.NONCE_SIZE)
-        ctext = self.box.encrypt(payload, nonce, encoder=Base64Encoder)
-        nonce = ctext.nonce.encode()
-        ctext = ctext.cipher.encode(nonce)
+        # Create encrypted data, contains both cipher and nonce
+        enc_data = self.box.encrypt(payload, nonce, encoder=Base64Encoder)
+        nonce = enc_data.nonce.decode()
+        ctext = enc_data.ciphertext.decode()
+        # Create the encrypted payload
         values['payload'] = json.dumps({
             'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
+        # Set created_at to now
+        values['created_at'] = datetime.now()
 
         logging.debug('msg#{} Write to DB'.format(message.id))
         with self.connection.cursor() as cursor:
@@ -75,7 +83,12 @@ class Write(DBThread):
             # create a values placeholder with a bunsh of '%s' strings
             fieldvalues = ', '.join(['%s'] * len(values))
             sql = 'insert into vaccinations ({}) values ({});'
-            cursor.execute(
-                sql.format(fieldnames, fieldvalues),
-                tuple(values.values()))
-            self.connection.commit()
+            try:
+                cursor.execute(
+                    sql.format(fieldnames, fieldvalues),
+                    tuple(values.values()))
+                self.connection.commit()
+            except psycopg2.IntegrityError as ex:
+                raise Exception(
+                    'ERROR: Duplicate digest, already processed'
+                    ).with_traceback(ex)
