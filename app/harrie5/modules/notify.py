@@ -43,9 +43,9 @@ class Notify(Thread):
         self.start()
 
     def process(self, message):
-        retVal = self.session.post(self.api_sync.format(message.id))
+        retVal = self.session.post(self.api_sync.format(message.uuid))
         if not retVal['success']:
-            msg = 'Syncing unsuccesful for message #{}'.format(message.id)
+            msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
             raise Exception(msg)
         if message.notification:
             notification = {
@@ -70,8 +70,9 @@ class Notify(Thread):
                         self.queues.remove(currentQueue)
                         logging.debug('Removing stopped queue')
                         continue
-                    logging.debug('Processing msg#{}'.format(message.id))
+                    logging.debug('Processing msg#{}'.format(message.uuid))
                     try:
+                        self.processing(message.uuid)
                         self.process(message)
                     except Exception as ex:
                         if message.error:
@@ -81,6 +82,7 @@ class Notify(Thread):
                         else:
                             message.setError(str(ex), ex.__traceback__)
                     finally:
+                        self.work_done(message.uuid)
                         currentQueue.task_done()
                 except queue.Empty:
                     # Nothing to do on this queue

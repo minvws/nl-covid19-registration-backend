@@ -4,6 +4,50 @@ import logging
 import psycopg2
 
 
+class Singleton():
+    __instance = None
+    __itemlist = {}
+
+    @staticmethod
+    def get_instance():
+        if Singleton.__instance is None:
+            with threading.Lock():
+                if Singleton.__instance is None:
+                    Singleton()
+        return Singleton.__instance
+
+    def __init__(self):
+        if Singleton.__instance is None:
+            Singleton.__instance = self
+        else:
+            raise Exception('Failed to get singleton!')
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, exc_traceback):
+        try:
+            with threading.Lock():
+                self.__instance = None
+        finally:
+            if exc_type:
+                raise exc_type(exc_value).with_traceback(exc_traceback)
+
+    def __setitem__(self, key, value):
+        self.__itemlist[key] = value
+
+    def __getitem__(self, key):
+        self.__itemlist[key]
+
+    def __contains__(self, key):
+        return key in self.__itemlist
+
+    def __delitem__(self, key):
+        # Delete item, without raising an exception
+        val = self.__itemlist.pop(key, None)
+        del val
+
+
 class Thread(threading.Thread):
 
     def __new__(cls, *args, **kwargs):
@@ -37,6 +81,24 @@ class Thread(threading.Thread):
             return self._config[self.name]
         return self._config
 
+    def processing(self, uuid):
+        with Singleton.get_instance() as mylist:
+            mylist[uuid] = self.name
+
+    def finished(self, uuid):
+        with Singleton.get_instance() as mylist:
+            if mylist[uuid] == self.name:
+                # Only set empty if not picked up by another thread
+                mylist[uuid] = ''
+
+    def work_in_progress(self, uuid):
+        with Singleton.get_instance() as mylist:
+            return uuid in mylist
+
+    def work_done(self, uuid):
+        with Singleton.get_instance() as mylist:
+            del mylist[uuid]
+
     def run(self):
         while True:
             logging.debug('Run start loop')
@@ -45,17 +107,19 @@ class Thread(threading.Thread):
                 logging.debug('Stopping')
                 self.outQueue.put(message)
                 break
-            logging.debug('Processing msg#{}'.format(message.id))
+            logging.debug('Processing msg#{}'.format(message.uuid))
             try:
                 message.moduleStart(self.name)
+                self.processing(message.uuid)
                 self.process(message)
                 self.outQueue.put(message)
                 message.moduleStop(self.name)
             except Exception as ex:
                 logging.debug(
-                    'got exception "{}", msg#{}'.format(str(ex), message.id))
+                    'got exception "{}", msg#{}'.format(str(ex), message.uuid))
                 message.setError(str(ex), ex.__traceback__)
             finally:
+                self.finished(message.uuid)
                 self.inQueue.task_done()
 
     def check_timeout(self, timeout):

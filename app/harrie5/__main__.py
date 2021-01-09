@@ -2,6 +2,7 @@
 
 
 import logging
+from logging.handlers import SysLogHandler  # noqa: F401
 import time
 import configparser
 import argparse
@@ -33,7 +34,7 @@ def main():
     args = parser.parse_args()
     if args.bsn is not None and args.message is None:
         parser.error('--bsn requires --message.')
-    config = configparser.ExtendedInterpolation()
+    config = configparser.ConfigParser()
     config.read_file(args.config)
     logging.basicConfig(
         level=getattr(logging, config['main']['loglevel']),
@@ -74,23 +75,19 @@ def main():
     threads = {t.name: (t, t.__initargs__) for t in threads}
     while True:
         monitor_threads(threads)
+        time.sleep(.5)
 
 
 def monitor_threads(threads):
     for (name, (thread, (args, kwargs))) in threads.items():
         try:
-            alive = thread.check_timeout(timeout=0.0)
+            thread.check_timeout(timeout=0.0)
         except TimeoutError:
-            alive = False
-            logging.debug("Dead thread: {}".format(name))
-        if not alive:
+            logging.warning("Dead thread detected: {}".format(name))
             newThread = type(thread)(*args, **kwargs)
+            del thread
             threads[name] = (newThread, newThread.__initargs__)
-            logging.debug("Thread {} was restarted".format(name))
-            return True
-        else:
-            time.sleep(1)
-            return False
+            logging.warning("Thread {} was restarted".format(name))
 
 
 if __name__ == '__main__':

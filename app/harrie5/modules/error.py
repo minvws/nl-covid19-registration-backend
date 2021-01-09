@@ -1,6 +1,7 @@
 
 import queue
 import logging
+import json
 from datetime import datetime
 from .thread import DBThread
 
@@ -13,24 +14,25 @@ class Error(DBThread):
                 self.queuelimit = int(config['main']['queuelimit'])
             super().__init__(queue.Queue(self.queuelimit), outQueue, config)
         else:
-            super().__init__()
+            super().__init__(inQueue, outQueue, config)
         self.start()
 
     def process(self, message):
-        logging.debug('Received msg#{}: {}'.format(message.id, message.error))
+        logging.debug(
+            'Received msg#{}: {}'.format(message.uuid, message.error))
         with self.connection.cursor() as cursor:
-            sql = 'insert into failed_jobs ({}) values ({})'.format(
-                'uuid, failed_at, queue, err_msg, exception, payload',
+            sql = 'insert into failed_registration ({}) values ({})'.format(
+                'uuid, failed_at, source, error, exception, payload',
                 ', '.join(['%s']*6)
             )
             cursor.execute(
                 sql, (
-                    message.id,
+                    message.uuid,
                     datetime.now(),
                     message.stage,
                     message.error,
                     message.exception,
-                    message.payload))
+                    json.dumps(message.payload).encode()))
             self.connection.commit()
 
     def run(self):
@@ -42,7 +44,7 @@ class Error(DBThread):
             if message == 'stop':
                 logging.debug('Stopping')
                 break
-            logging.debug('Processing msg#{}'.format(message.id))
+            logging.debug('Processing msg#{}'.format(message.uuid))
             try:
                 self.process(message)
                 if self.outQueue is not None:

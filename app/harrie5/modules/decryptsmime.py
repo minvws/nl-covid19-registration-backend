@@ -11,6 +11,7 @@ from .thread import Thread
 class HSM():
     token = None
     pin = None
+    lib = None
 
     def __init__(self, lib_module, pin_file, label, serial):
         """Context manager class for using the HSM.
@@ -28,7 +29,7 @@ class HSM():
         initialized.
         """
         if self.token is None:
-            lib = pkcs11.lib(lib_module)
+            self.lib = pkcs11.lib(lib_module)
             if label == serial:
                 # We are using a yubikey, load all pincodes and
                 # find corresponding token
@@ -40,7 +41,7 @@ class HSM():
                             for lab, pin in [line.split(':')]
                         })
                 # Need to get token list
-                for token in lib.get_tokens():
+                for token in self.lib.get_tokens():
                     if token.label in pincodes:
                         self.pin = pincodes[token.label]
                         self.token = token
@@ -52,7 +53,7 @@ class HSM():
                 if self.pin is None:
                     with open(pin_file, 'r') as fin:
                         self.pin = fin.read().strip()
-                self.token = lib.get_token(token_label=label)
+                self.token = self.lib.get_token(token_label=label)
         self.attrs = {
             pkcs11.Attribute.LABEL: serial,
             pkcs11.Attribute.CLASS: pkcs11.ObjectClass.PRIVATE_KEY
@@ -86,7 +87,7 @@ class DecryptSMIME(Thread):
             # Detect PEM in payload
             if not asn1crypto.pem.detect(payload):
                 raise Exception(
-                    'Could not detect PEM in msg#{}'.format(message.id))
+                    'Could not detect PEM in msg#{}'.format(message.uuid))
             # Get der_bytes
             _, _, der_bytes = asn1crypto.pem.unarmor(payload)
             # Retrive the serial usinf asn1

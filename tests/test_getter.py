@@ -16,13 +16,18 @@ config = __init__.config
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == '/first':
+        if self.path == '/' + config['Get']['api_get_random']:
             # Return a response with an HTTP 200 status.
             self.send_response(requests.codes.ok)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
             with open('test.msg', 'r') as infile:
                 self.wfile.write(infile.read().encode())
+        elif self.path == '/' + config['Get']['api_get_count']:
+            self.send_response(requests.codes.ok)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.end_headers()
+            self.wfile.write(b'10')
         else:
             # Return a response with an HTTP 404 status.
             self.send_response(requests.codes.not_found)
@@ -60,14 +65,12 @@ class TestGet(unittest.TestCase):
         self.mock_server_thread.setDaemon(True)
         self.mock_server_thread.start()
 
+    def side_effect_join(self, path):
+        return '{}/{}'.format(self.mock_url, path)
+
     def test_get_message(self):
         Session.join = Mock()
-        Session.join.side_effect = [
-            '{}/first'.format(self.mock_url),
-            '{}/other'.format(self.mock_url),
-            '{}/other'.format(self.mock_url),
-            '{}/other'.format(self.mock_url)
-        ]
+        Session.join.side_effect = self.side_effect_join
         getter = Get(self.errorQueue, config=config)
         # Get decoded message from the outQueue
         try:
@@ -75,7 +78,7 @@ class TestGet(unittest.TestCase):
         except queue.Empty:
             self.fail('No message on outQueue')
         # message id should be '1234'
-        self.assertEqual(newMessage.id, '20e5b22f-81f9-4c1c-a3a1-634522a5fa6f')
+        self.assertEqual(newMessage.uuid, '20e5b22f-81f9-4c1c-a3a1-634522a5fa6f')
         # rsa_decrypted should contain the decoded text
         # self.assertEqual(newMessage.rsa_decrypted[0], text)
         # Stop the thread

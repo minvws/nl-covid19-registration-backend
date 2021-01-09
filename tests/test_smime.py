@@ -55,7 +55,7 @@ class TestSMIME(unittest.TestCase):
             print('\n{}\n\n'.format('='*80), file=sys.stderr)
             self.fail('No message on outQueue')
         # message id should be equal
-        self.assertEqual(newMessage.id, ciphertext['id'])
+        self.assertEqual(newMessage.uuid, ciphertext['id'])
         # rsa_decrypted should contain key 'bsn'
         self.assertTrue('bsn' in newMessage.rsa_decrypted)
         # Stop the thread

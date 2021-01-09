@@ -25,7 +25,7 @@ class Enrich(Thread):
         """Apply transformers on the message
         """
         for name, plug in self.transformers.items():
-            logging.debug('msg#{} transform {}'.format(message.id, name))
+            logging.debug('msg#{} transform {}'.format(message.uuid, name))
             args = []
             for arg in plug.transformArgs():
                 val = getattr(message, arg, '')
@@ -33,4 +33,6 @@ class Enrich(Thread):
                     val = val.decode()
                 args.append(val, )
             for key, value in plug.transform(*args).items():
+                if not getattr(message, key, None) is None:
+                    logging.debug('Overwriting {} property'.format(key))
                 setattr(message, key, value)

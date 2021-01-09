@@ -25,6 +25,7 @@ test: venv
 
 requirements: ## Create a new requirements file, use with care!
 requirements: .venv/bin/activate 
+	@cp requirements.txt requirements.old
 	@. .venv/bin/activate && pip freeze > requirements.txt
 
 db: ## Create temporary database in container

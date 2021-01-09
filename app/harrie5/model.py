@@ -1,12 +1,31 @@
 import time
 import traceback
 import io
+from datetime import datetime
 
+
+class Runtime(object):
+    """Record the runtime of an action
+    """
+    def __init__(self, source):
+        self._start = time.time_ns()
+        self.created_at = datetime.now()
+        self.source = source
+        self.runtime = 0
+
+    def stop(self):
+        self.runtime = time.time_ns() - self._start
+
+    def values(self):
+        return self.source, self.runtime, self.created_at
+
+    def keys(self):
+        return 'source', 'runtime', 'created_at'
 
 class Message(object):
 
-    def __init__(self, id, payload, errQueue=None):
-        self._id = id
+    def __init__(self, uuid, payload, errQueue=None):
+        self._uuid = uuid
         self._payload = payload
         self._error = None
         self._exception = None
@@ -19,10 +38,16 @@ class Message(object):
         self.errQueue = errQueue
 
     @property
-    def id(self):
-        """Message id
+    def uuid(self):
+        """Message uuid assigned by harrie-4 (or 3?)
         """
-        return self._id
+        return self._uuid
+
+    @property
+    def external_id(self):
+        """External message id, uuid was assigned by another system
+        """
+        return self._uuid
 
     @property
     def error(self):
@@ -110,11 +135,11 @@ class Message(object):
         :name: Name of current module
         """
         self.stage = name
-        self._metrics[name] = {'start': time.time()}
+        self._metrics[name] = Runtime(name)
 
     def moduleStop(self, name):
         """Set stop time of module in message metrics
         :name: Name of current module
         """
         self.stage = 'after {}'.format(name)
-        self._metrics[name]['stop'] = time.time()
+        self._metrics[name].stop()

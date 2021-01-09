@@ -24,7 +24,7 @@ class Validate(Thread):
         """Apply validators on the message
         """
         for name, plug in self.validators.items():
-            logging.debug('msg#{} validation {}'.format(message.id, name))
+            logging.debug('msg#{} validation {}'.format(message.uuid, name))
             args = []
             for arg in plug.validateArgs():
                 val = getattr(message, arg, '')

@@ -40,13 +40,20 @@ logging.getLogger("urllib3").setLevel(logging.WARNING)
 class MockServerRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         # Return a response with an HTTP 200 status.
-        if self.path == '/first':
+        if self.path == '/' + config['Get']['api_get_random']:
+            # Return a response with an HTTP 200 status.
             self.send_response(requests.codes.ok)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
             with open('test.msg', 'r') as infile:
                 self.wfile.write(infile.read().encode())
+        elif self.path == '/' + config['Get']['api_get_count']:
+            self.send_response(requests.codes.ok)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.end_headers()
+            self.wfile.write(b'0')
         else:
+            # Return a response with an HTTP 404 status.
             self.send_response(requests.codes.not_found)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
@@ -80,6 +87,9 @@ class TestPath(unittest.TestCase):
         self.mock_server_thread.setDaemon(True)
         self.mock_server_thread.start()
 
+    def side_effect_join(self, path):
+        return '{}/{}'.format(self.mock_url, path)
+
     @patch('psycopg2.connect')
     @patch('app.harrie5.modules.decryptsmime.HSM')
     @patch('Crypto.Cipher.AES.new')
@@ -87,12 +97,7 @@ class TestPath(unittest.TestCase):
         mock_aes.return_value = AES_VALUE
         mock_hsm().__enter__().priv.decrypt.return_value = ''
         Session.join = Mock()
-        Session.join.side_effect = [
-            '{}/first'.format(self.mock_url),
-            '{}/other'.format(self.mock_url),
-            '{}/other'.format(self.mock_url),
-            '{}/other'.format(self.mock_url)
-        ]
+        Session.join.side_effect = Session.join.side_effect = self.side_effect_join
         cursor = mock_conn().cursor().__enter__()
         # First setup the needed queues
         queueLimit = int(config['main']['queuelimit'])

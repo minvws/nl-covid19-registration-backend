@@ -57,7 +57,7 @@ class TestEC(unittest.TestCase):
                 print('\n{}\n'.format('='*80), file=sys.stderr)
                 self.fail('No message on outQueue')
             # message id should be 1
-            self.assertEqual(newMessage.id, 1)
+            self.assertEqual(newMessage.uuid, 1)
             # ec_decrypted should contain the decoded text
             self.assertEqual(newMessage.ec_decrypted['note'].decode('ascii'), text)
             # Stop the thread

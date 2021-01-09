@@ -39,30 +39,50 @@ class Get(Thread):
                                cert=self.config['cert'],
                                key=self.config['key'])
         self.message = message
+        self.api_get_random = self.config['api_get_random']
+        self.api_get_count = self.config['api_get_count']
+        self.api_get_id = self.config['api_get_id']
+        self.interval_max = int(self.config['polling_interval_max'])
         self.start()
 
     def run(self):
         from ..model import Message
         interval = 1
-        interval_max = int(self.config['polling_interval_max'])
         while True:
             try:
+                curcount = int(self.session.get(self.api_get_count))
                 if self.message is not None:
                     # Special case, we're only processing one message
                     payload = self.session.get(
-                        self.config['api_get_id'].format(id=self.message))
+                        self.api_get_id.format(id=self.message))
                 else:
-                    payload = self.session.get(self.config['api_get_random'])
-                id = payload['id']
-                logging.debug('Processing msg#{}'.format(id))
-                message = Message(id, payload, self.errQueue)
-                logging.debug('Created msg#{}'.format(id))
+                    if curcount < (self.outQueue.qsize() + 100):
+                        # If there are less messages waiting then
+                        # currently in the queue, wait for the queue
+                        # to clear first
+                        startWait = time.time()
+                        interval = min(interval*2, self.interval_max)
+                        while (time.time() - startWait) < interval:
+                            if self.outQueue.qsize() == 0:
+                                break
+                            # Sleep a little so other threads may start.
+                            time.sleep(.5)
+                    else:
+                        interval = 1
+                    # Get a random message
+                    payload = self.session.get(self.api_get_random)
+                uuid = payload['id']
+                if self.work_in_progress(uuid):
+                    # Already processing this one.
+                    continue
+                logging.debug('Processing msg#{}'.format(uuid))
+                message = Message(uuid, payload, self.errQueue)
+                logging.debug('Created msg#{}'.format(uuid))
                 self.outQueue.put(message)
-                interval = 1
             except HTTPError as ex:
                 status = ex.response.status_code
                 if status == 404:
-                    interval = min(interval*2, interval_max)
+                    interval = min(interval*2, self.interval_max)
                     time.sleep(interval)
                 else:
                     # TODO: What if we get another response_code?

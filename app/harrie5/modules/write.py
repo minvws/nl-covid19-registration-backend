@@ -47,10 +47,10 @@ class Write(DBThread):
 
     def process(self, message):
         values = {}
-        logging.debug('msg#{} Get plain fields'.format(message.id))
+        logging.debug('msg#{} Get plain fields'.format(message.uuid))
         for field in self.plain_fields:
             values[field] = getattr(message, field, '')
-        logging.debug('msg#{} Encrypt privacy fields'.format(message.id))
+        logging.debug('msg#{} Encrypt privacy fields'.format(message.uuid))
 
         # Privacy fields are grouped in payload JSON string and then encrypted
         payload = {}
@@ -71,22 +71,31 @@ class Write(DBThread):
         nonce = enc_data.nonce.decode()
         ctext = enc_data.ciphertext.decode()
         # Create the encrypted payload
-        values['payload'] = json.dumps({
-            'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
+        values['payload'] = json.dumps(
+            {'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
         # Set created_at to now
         values['created_at'] = datetime.now()
 
-        logging.debug('msg#{} Write to DB'.format(message.id))
+        logging.debug('msg#{} Write to DB'.format(message.uuid))
         with self.connection.cursor() as cursor:
             # create a comma seperated list of fieldnames
             fieldnames = ', '.join(values)
             # create a values placeholder with a bunsh of '%s' strings
             fieldvalues = ', '.join(['%s'] * len(values))
-            sql = 'insert into vaccinations ({}) values ({});'
+            # format the SQL statement
+            sql = 'insert into {} ({}) values ({});'
+            sql = sql.format('vaccinations', fieldnames, fieldvalues)
             try:
-                cursor.execute(
-                    sql.format(fieldnames, fieldvalues),
-                    tuple(values.values()))
+                cursor.execute(sql, tuple(values.values()))
+                # insert the metrics
+                metricSql = (
+                    'insert into metrics '
+                    '(source, runtime, created_at) '
+                    '(%s, %s, %s);')
+                # insert all of them
+                for k, v in message.metrics.items():
+                    cursor.execute(metricSql, tuple(v.values()))
+                # commit the inserts
                 self.connection.commit()
             except psycopg2.IntegrityError as ex:
                 raise Exception(
