@@ -13,13 +13,14 @@ def transformArgs():
 
 
 def transform(postal_code):
-    retDict = {}
-    if isinstance(postal_code, bytes):
-        postal_code = postal_code.decode()
-    if match := getdigits.match(postal_code):
-        retDict['postal_code_digits'] = int(match['digits'])
-    else:
-        raise ValueError('Could not extract digits from postal code')
+    retDict = {'postal_code_digits': None}
+    if len(postal_code) != 0:
+        if isinstance(postal_code, bytes):
+            postal_code = postal_code.decode()
+        if match := getdigits.match(postal_code):
+            retDict['postal_code_digits'] = int(match['digits'])
+        else:
+            raise ValueError('Could not extract digits from postal code')
     return retDict
 
 

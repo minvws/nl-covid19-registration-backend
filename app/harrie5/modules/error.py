@@ -21,19 +21,25 @@ class Error(DBThread):
         logging.debug(
             'Received msg#{}: {}'.format(message.uuid, message.error))
         with self.connection.cursor() as cursor:
-            sql = 'insert into failed_registration ({}) values ({})'.format(
-                'uuid, failed_at, source, error, exception, payload',
+            
+            sql = 'insert into failed_registrations ({}) values ({})'.format(
+                'external_id, failed_at, source, error, exception, payload',
                 ', '.join(['%s']*6)
             )
-            cursor.execute(
-                sql, (
-                    message.uuid,
-                    datetime.now(),
-                    message.stage,
-                    message.error,
-                    message.exception,
-                    json.dumps(message.payload).encode()))
-            self.connection.commit()
+            try:
+                cursor.execute(
+                    sql, (
+                        message.uuid,
+                        datetime.now(),
+                        message.stage,
+                        message.error,
+                        message.exception,
+                        json.dumps(message.payload)))
+            except Exception:
+                self.connection.rollback()
+                raise
+            else:
+                self.connection.commit()
 
     def run(self):
         """Error uses a different run loop, to prevent loops.
@@ -49,9 +55,11 @@ class Error(DBThread):
                 self.process(message)
                 if self.outQueue is not None:
                     self.outQueue.put(message)
-            except Exception as ex:
+            except Exception:
+                import sys
+                _, _, exc_traceback = sys.exc_info()
                 raise Exception(
                     'Fatal: An exception occurred while processing an error'
-                    ).with_traceback(ex.__traceback__)
+                    ).with_traceback(exc_traceback)
             finally:
                 self.inQueue.task_done()

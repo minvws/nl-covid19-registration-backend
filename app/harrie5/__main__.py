@@ -37,7 +37,7 @@ def main():
     config = configparser.ConfigParser()
     config.read_file(args.config)
     logging.basicConfig(
-        level=getattr(logging, config['main']['loglevel']),
+        level=getattr(logging, config['main']['loglevel'].lower()),
         format=config['main']['logformat'])
     logging.handlers.SysLogHandler(address=(config['main']['loglocation']))
     # Some modules tend to spew lots of (possibly private) data

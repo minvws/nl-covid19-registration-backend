@@ -87,4 +87,6 @@ class Get(Thread):
                 else:
                     # TODO: What if we get another response_code?
                     msg = 'Fatal: HTTP error {} on harrie-4'.format(status)
-                    raise Exception(msg).with_backtrace(ex.__traceback__)
+                    import sys
+                    _, _, exc_traceback = sys.exc_info()
+                    raise Exception(msg).with_traceback(exc_traceback)

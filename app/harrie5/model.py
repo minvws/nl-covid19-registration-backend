@@ -22,6 +22,7 @@ class Runtime(object):
     def keys(self):
         return 'source', 'runtime', 'created_at'
 
+
 class Message(object):
 
     def __init__(self, uuid, payload, errQueue=None):
@@ -118,10 +119,9 @@ class Message(object):
         """
         self.validations[name] = value
 
-    def setError(self, message, exc=None):
+    def setError(self, message):
         """Set message errorstate en move message to errorqueue
         :message: The error message
-        :exc: The exception that caused the errorstate
         """
         self._error = message
         with io.StringIO() as trc:

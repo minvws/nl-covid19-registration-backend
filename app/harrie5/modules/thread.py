@@ -117,7 +117,7 @@ class Thread(threading.Thread):
             except Exception as ex:
                 logging.debug(
                     'got exception "{}", msg#{}'.format(str(ex), message.uuid))
-                message.setError(str(ex), ex.__traceback__)
+                message.setError(str(ex))
             finally:
                 self.finished(message.uuid)
                 self.inQueue.task_done()

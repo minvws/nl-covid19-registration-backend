@@ -95,9 +95,12 @@ class Write(DBThread):
                 # insert all of them
                 for k, v in message.metrics.items():
                     cursor.execute(metricSql, tuple(v.values()))
+            except psycopg2.IntegrityError:
+                self.connection.rollback()
+                raise Exception('ERROR: Duplicate digest, already processed')
+            except Exception:
+                self.connection.rollback()
+                raise Exception('ERROR: While inserting data in backend_db')
+            else:
                 # commit the inserts
                 self.connection.commit()
-            except psycopg2.IntegrityError as ex:
-                raise Exception(
-                    'ERROR: Duplicate digest, already processed'
-                    ).with_traceback(ex)

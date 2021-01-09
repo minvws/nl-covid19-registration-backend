@@ -40,6 +40,5 @@ class DecryptEC(Thread):
                         result[field] = getattr(message, field)
                 except Exception as ex:
                     raise Exception(
-                        "Error decrypting {}: {}".format(field, str(ex))
-                        ).with_traceback(ex.__traceback__)
+                        "Error decrypting {}: {}".format(field, str(ex)))
             message.ec_decrypted = result

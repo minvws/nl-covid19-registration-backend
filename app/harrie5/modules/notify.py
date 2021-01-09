@@ -80,7 +80,7 @@ class Notify(Thread):
                             # back on the error queue. now what?
                             pass
                         else:
-                            message.setError(str(ex), ex.__traceback__)
+                            message.setError(str(ex))
                     finally:
                         self.work_done(message.uuid)
                         currentQueue.task_done()
