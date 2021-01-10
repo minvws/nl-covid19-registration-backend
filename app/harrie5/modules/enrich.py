@@ -33,6 +33,6 @@ class Enrich(Thread):
                     val = val.decode()
                 args.append(val, )
             for key, value in plug.transform(*args).items():
-                if not getattr(message, key, None) is None:
+                if getattr(message, key, None) is not None:
                     logging.debug('Overwriting {} property'.format(key))
                 setattr(message, key, value)

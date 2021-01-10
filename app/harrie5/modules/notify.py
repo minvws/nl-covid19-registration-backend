@@ -78,6 +78,9 @@ class Notify(Thread):
                         if message.error:
                             # This message already was in error. can't put it
                             # back on the error queue. now what?
+                            logging.warning((
+                                'While processing failed msg#{} '
+                                'an exception occurred').format(message.uuid))
                             pass
                         else:
                             message.setError(str(ex))
@@ -87,7 +90,7 @@ class Notify(Thread):
                 except queue.Empty:
                     # Nothing to do on this queue
                     pass
-            else:
+            if len(self.queues) == 0:
                 # When we reach this point all queues are stopped
                 # no need to go on.
                 break
