@@ -10,11 +10,18 @@ def transformArgs():
 
 
 def transform(date_of_vaccination, vaccination_number):
-    if int(vaccination_number) == 1:
-        return {'first_vaccination': date_of_vaccination}
-    if int(vaccination_number) == 2:
-        return {'second_vaccination': date_of_vaccination}
-    raise ValueError('Vaccination number is not 1 or 2')
+    retDict = {'first_vaccination': None, 'second_vaccination': None}
+    try:
+        vacc_num = int(vaccination_number)
+        if vacc_num == 1:
+            retDict['first_vaccination'] = date_of_vaccination
+        elif vacc_num == 2:
+            retDict['second_vaccination'] = date_of_vaccination
+        else:
+            raise ValueError
+        return retDict
+    except ValueError:
+        raise ValueError('Vaccination number is not 1 or 2')
 
 
 class Vaccination_numberTest(TestCase):

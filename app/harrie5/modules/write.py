@@ -75,6 +75,7 @@ class Write(DBThread):
             {'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
         # Set created_at to now
         values['created_at'] = datetime.now()
+        values['orig_message'] = json.dumps(message.payload)
 
         logging.debug('msg#{} Write to DB'.format(message.uuid))
         with self.connection.cursor() as cursor:
@@ -89,9 +90,9 @@ class Write(DBThread):
                 cursor.execute(sql, tuple(values.values()))
                 # insert the metrics
                 metricSql = (
-                    'insert into metrics '
+                    'insert into processing_metrics '
                     '(source, runtime, created_at) '
-                    '(%s, %s, %s);')
+                    'values (%s, %s, %s);')
                 # insert all of them
                 for k, v in message.metrics.items():
                     cursor.execute(metricSql, tuple(v.values()))

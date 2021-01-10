@@ -16,7 +16,7 @@ import json
 
 
 class Work(object):
-    """Randomized Stock ieterator
+    """Randomized Stock iterator
     """
     def __init__(self, stock):
         self.stock = list(set(stock))
@@ -95,8 +95,7 @@ class AdminRegistration(threading.Thread):
                    'where otp_url is null')
             cursor.execute(sql)
             stock = {}
-            for item in Work(cursor.fetchall()):
-                id, name, email = item
+            for id, name, email in Work(cursor.fetchall()):
                 if id in skip:
                     continue
                 logging.debug('Adding item#{}'.format(id))
