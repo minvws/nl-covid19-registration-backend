@@ -39,7 +39,7 @@ class Vaccination_numberTest(TestCase):
         """
         # Call with keyword args
         result = transform(
-            date_of_vaccination='12-01-2001', 
+            date_of_vaccination='12-01-2001',
             vaccination_number=1)
         self.assertEqual(result['first_vaccination'], '12-01-2001')
         # Call withour keyword args

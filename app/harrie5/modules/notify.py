@@ -43,7 +43,7 @@ class Notify(Thread):
         self.start()
 
     def process(self, message):
-        retVal = self.session.post(self.api_sync.format(message.uuid))
+        retVal = self.session.post(self.api_sync.format(id=message.uuid))
         if not retVal['success']:
             msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
             raise Exception(msg)

@@ -89,7 +89,7 @@ class Thread(threading.Thread):
         with Singleton.get_instance() as mylist:
             if mylist[uuid] == self.name:
                 # Only set empty if not picked up by another thread
-                mylist[uuid] = ''
+                mylist[uuid] = None
 
     def work_in_progress(self, uuid):
         with Singleton.get_instance() as mylist:
@@ -125,10 +125,10 @@ class Thread(threading.Thread):
     def check_timeout(self, timeout):
         self.join(timeout=timeout)
         if self.is_alive():
-            return True
-        else:
-            logging.debug('Thread {} stopped'.format(self.name))
-            raise TimeoutError
+            return
+        
+        logging.debug('Thread {} stopped'.format(self.name))
+        raise TimeoutError
 
 
 class DBThread(Thread):

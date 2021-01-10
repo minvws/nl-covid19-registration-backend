@@ -21,20 +21,18 @@ class Error(DBThread):
         logging.debug(
             'Received msg#{}: {}'.format(message.uuid, message.error))
         with self.connection.cursor() as cursor:
-            
+            values = (message.uuid,
+                      datetime.now(),
+                      message.stage,
+                      message.error,
+                      message.exception,
+                      json.dumps(message.payload))
             sql = 'insert into failed_registrations ({}) values ({})'.format(
                 'external_id, failed_at, source, error, exception, payload',
-                ', '.join(['%s']*6)
+                ', '.join(['%s']*len(values))
             )
             try:
-                cursor.execute(
-                    sql, (
-                        message.uuid,
-                        datetime.now(),
-                        message.stage,
-                        message.error,
-                        message.exception,
-                        json.dumps(message.payload)))
+                cursor.execute(sql, values)
             except Exception:
                 self.connection.rollback()
                 raise
