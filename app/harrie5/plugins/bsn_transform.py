@@ -62,16 +62,18 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
     # received via manual entry. This as agreed and verified
 
     try:
-        year_of_birth_int = int(result['Geboortedatum'].Werkelijk[:4])
-    except ValueError:
-        logging.error('received invalid format for date of birth')
-        return _EMPTY_DICT
+        year_of_birth_int = int(result['Geboortedatum'].Werkelijk[:4]) \
+                if result['Geboortedatum'] is not None and result['Geboortedatum'].Werkelijk is not None else None
+    except Exception:
+        logging.warning('could not parse date of birth')
+        year_of_birth_int = None
 
     try:
-        postal_code_int = int(result['Postcode'].Werkelijk[:4])
-    except ValueError:
-        logging.error('received invalid format for postal code')
-        return _EMPTY_DICT
+        postal_code_int = int(result['Postcode'].Werkelijk[:4]) \
+                if result['Postcode'] is not None and result['Postcode'].Werkelijk is not None else None
+    except Exception:
+        logging.warning('could not parse postal code')
+        postal_code_int = None
 
     return asdict(ReturnRecord(
         result['Geslachtsaanduiding'].Werkelijk.lower(),

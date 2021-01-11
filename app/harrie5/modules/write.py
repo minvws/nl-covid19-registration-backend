@@ -49,7 +49,11 @@ class Write(DBThread):
         values = {}
         logging.debug('msg#{} Get plain fields'.format(message.uuid))
         for field in self.plain_fields:
-            values[field] = getattr(message, field, '')
+            value = getattr(message, field, '')
+            # decode bytes
+            if isinstance(value, bytes):
+                value = value.decode()
+            values[field] = value
         logging.debug('msg#{} Encrypt privacy fields'.format(message.uuid))
 
         # Privacy fields are grouped in payload JSON string and then encrypted
@@ -88,6 +92,8 @@ class Write(DBThread):
             sql = sql.format('vaccinations', fieldnames, fieldvalues)
             try:
                 cursor.execute(sql, tuple(values.values()))
+                # Make sure we have a metric for self too
+                message._metrics[self.name].stop()
                 # insert the metrics
                 metricSql = (
                     'insert into processing_metrics '
