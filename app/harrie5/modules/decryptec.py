@@ -1,6 +1,7 @@
 
 import nacl
 import nacl.public
+import logging
 from nacl.encoding import Base64Encoder
 from .thread import Thread
 
@@ -33,11 +34,20 @@ class DecryptEC(Thread):
             result = {}
             for field in message.fields:
                 try:
+                    value = getattr(message, field)
                     if field in self.encrypted_fields:
-                        result[field] = self.box.decrypt(
-                            getattr(message, field), encoder=Base64Encoder)
+                        if len(value) < 16:
+                            # Size of encrypted value can never be shorter
+                            # than HMAC. This field is unencrypted.
+                            logging.warning(
+                                'Field {} unencrypted, msg#{}'.format(
+                                    field, message.uuid))
+                            result[field] = value
+                        else:
+                            result[field] = self.box.decrypt(
+                                value, encoder=Base64Encoder)
                     else:
-                        result[field] = getattr(message, field)
+                        result[field] = value
                 except Exception as ex:
                     raise Exception(
                         "Error decrypting {}: {}".format(field, str(ex)))
