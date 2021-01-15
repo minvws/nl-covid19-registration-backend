@@ -32,7 +32,7 @@ class ReturnRecord:
     region: str
 
 
-_EMPTY_RECORD = ReturnRecord('o', None, None, '', '')
+_EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '')
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 
