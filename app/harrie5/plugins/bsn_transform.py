@@ -26,6 +26,7 @@ def transformArgs():
 class ReturnRecord:
     gender: str
     year_of_birth: Union[int, None]
+    date_of_birth_bsn: Union[str, None]
     postal_code_digits: Union[int, None]
     city: str
     region: str
@@ -78,6 +79,7 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
     return asdict(ReturnRecord(
         result['Geslachtsaanduiding'].Werkelijk.lower(),
         year_of_birth_int,
+        result['Geboortedatum'].Werkelijk,
         postal_code_int,
         result['Woonplaatsnaam'].Werkelijk,
         result['GemeenteVanInschrijving'].Werkelijk,
