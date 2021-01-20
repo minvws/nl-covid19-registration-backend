@@ -36,6 +36,7 @@ def transformArgs() -> List[str]:
 
 
 def load_all():
+    global memoryTable
     # Get the private key and derive the public key from it.
     with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
         private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
@@ -45,6 +46,7 @@ def load_all():
     # Create a decrypting SealedBox from private key
     decbox = nacl.public.SealedBox(private)
 
+    memoryTable = {}
     _conn = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
     with _conn.cursor() as getCursor:
         # TODO: key rollover support.
