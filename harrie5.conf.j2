@@ -1,0 +1,150 @@
+[DEFAULT]
+# Communication with Harrie4
+# https://github.com/91divoc-ln/harrie-4/blob/main/docs/REQUIREMENTS.md
+harrie4_host = {{ app.h4_url  }}
+harrie4_cert = certs/{{ app.h4_cert_file }}
+harrie4_key = certs/{{ app.h4_key_file }}
+
+# Fields that are encrypted with an Elliptic Curve (EC) inside a message.
+# File that contains the key to decrypt the fields
+ec_priv_key_file = certs/{{ app.ec_priv_key_file }}
+
+# Configuration properties concerning the HSM interface
+# pkcs_module = /usr/lib64/pkcs11/libsofthsm2.so # SoftHSM on Fedora
+# pkcs_module = /usr/lib64/pkcs11/opensc-pkcs11.so # Yubikey on Fedora
+pkcs_module = /usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so
+hsm_slot_label = KEY MAN key
+hsm_pin_file = secrets/yubikey.pin
+
+# Key file used for encrypting private data
+encrypt_key_file = certs/{{ app.db_key_file }}
+# static hash key is used for more entropy only
+static_hash_key = {{ app.static_hash_key }}
+
+# Max polling sleep in seconds (multiple of 2)
+polling_interval_max = 128
+
+# Max size for the internal queues
+queuelimit = 1000
+
+
+[main]
+loglevel = {{ app.log.level  }}
+logformat = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
+
+# Location used by the syslog handler.
+# /dev/log is a Unix domain socket which, on Fedora 33 and Ubuntu 20.04, sends logs to the syslog.
+loglocation = /dev/log
+
+
+[AdminRegistration]
+# path where the administrator features can be reached on the host url
+api_post_admin_url = administrator
+# slowest time in seconds the administrator service will poll for new data in getStock (new administrators)
+polling_interval_max = 8
+
+
+[Vaccination]
+# API get calls to retrieve data, at random, by id and a count of available data
+api_get_random = random/vaccination
+api_get_id = vaccination/{id}
+api_get_count = vaccinations/count
+
+# API post calls to mark data synced and/or post notifications
+api_post_sync = mark/{id}
+api_post_notification = notification
+
+# Fiels that are encrypted in input
+decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
+                 date_of_vaccination, lot_number, location, vaccine_name,
+                 vaccination_number, agb_code, applicator, 
+                 applicator_function, selection_criterion, note, filename,
+                 row_number, type
+
+# Plugins applicable to this data
+enrich_plugins = vaccination_number, postal_code, year_of_birth, bsn_transform,
+                 selection_criterion, type_of_identification,
+                 vaccination_location_postal_code_digits
+validate_plugins = bsn, selection_criterion, bsn_is_not_test
+
+# Fields that must be stored in an encrypted blob
+encrypt_fields = bsn, zorgnummer, date_of_vaccination, date_of_birth, note, surname, location
+
+# field names created for encrypted values
+enc_blob_name = payload
+enc_digest_name = digest
+enc_original_payload = orig_message
+
+# Fields that may be stored in plain text
+write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
+               selection_criterion, year_of_birth, postal_code_digits, 
+               first_vaccination, second_vaccination, gender, payload,
+               orig_message, city, region, digest, type_of_identification,
+               digest, payload, orig_message, vaccination_location_postal_code_digits
+
+
+[AccountRequest]
+# API get calls to retrieve data, at random, by id and a count of available data
+api_get_random = random/account_request
+api_get_id = account_request/{id}
+api_get_count = account_requests/count
+
+# API post calls to mark data synced
+api_post_sync = account_request/mark/{id}
+
+# Fiels that are encrypted in input
+decrypt_fields = bsn, expected_vaccinations, organisations[].expected_vaccinations
+
+# Plugins applicable to this data
+enrich_plugins = bsn_transform, get_big_number
+validate_plugins = bsn, bsn_is_not_test
+
+# Fields that must be stored in an encrypted blob
+encrypt_fields = bsn
+
+# field names created for encrypted values
+enc_blob_name = payload
+enc_digest_name = digest
+enc_original_payload = orig_message
+
+# Fields that may be stored in plain text
+write_fields = external_id, digest, payload, orig_message
+
+
+[HeartBeat]
+# Write a heartbeat metric. Interval is the time between heartbeats in seconds
+interval = 600
+
+[database]
+host = {{ app.db.host }}
+port = {{ app.db.port }}
+user = {{ app.db.username }}
+password = {{ app.db.password }}
+database = {{ app.db.database }}
+{% if app.db.ssl_cert %}
+sslmode = {{ app.db.sslmode }}
+sslrootcert = {{ software_run_dir }}/certs/{{ app.db.ssl_root_cert }}
+sslcert = {{ software_run_dir }}/certs/{{ app.db.ssl_cert }}
+sslkey = {{ software_run_dir }}/certs/{{ app.db.ssl_key }}
+{% endif %}
+
+
+[bsn]
+# cert & key must be combined; and according to the documentation at
+# "https://requests.readthedocs.io/en/master/user/advanced/" cannot be encrypted (docs: "Warning
+# The private key to your local certificate must be unencrypted. Currently, Requests does not support using
+# encrypted keys.").
+cert = {{ app.bsn.server_cert_file }}
+wsdl_environment = {{ app.bsn.wsdl_env }}
+
+[kvk]
+# cert & key must be combined; and according to the documentation at
+# "https://requests.readthedocs.io/en/master/user/advanced/" cannot be encrypted (docs: "Warning
+# The private key to your local certificate must be unencrypted. Currently, Requests does not support using
+# encrypted keys.").
+cert = {{ app.kvk.server_cert_file }}
+wsdl_environment = {{ app.kvk.wsdl_env }}
+target_path = organization.kvk_info
+
+[big]
+wsdl_environment = dev

@@ -24,31 +24,27 @@ def transform(date_of_vaccination, vaccination_number):
         raise ValueError('Vaccination number is not 1 or 2')
 
 
-class Vaccination_numberTest(TestCase):
+class VaccinationNumberTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact
     """
+
     def test_transform_no_args(self):
-        """transform without arguments raises TypeError
-        """
+        """transform without arguments raises TypeError"""
         with self.assertRaises(TypeError):
             transform()
 
     def test_correct(self):
-        """transform two calls with valid input
-        """
+        """transform two calls with valid input"""
         # Call with keyword args
-        result = transform(
-            date_of_vaccination='12-01-2001',
-            vaccination_number=1)
+        result = transform(date_of_vaccination='12-01-2001', vaccination_number=1)
         self.assertEqual(result['first_vaccination'], '12-01-2001')
         # Call withour keyword args
         result = transform('01011970', '2')
         self.assertEqual(result['second_vaccination'], '01011970')
 
     def test_valueerror(self):
-        """validate nan raises ValueError
-        """
+        """validate nan raises ValueError"""
         with self.assertRaises(ValueError):
             transform('pipo', 'clown')
         with self.assertRaises(ValueError):
@@ -56,4 +52,3 @@ class Vaccination_numberTest(TestCase):
 
     def runTest(self):
         """Required, makes that every test is run"""
-        pass

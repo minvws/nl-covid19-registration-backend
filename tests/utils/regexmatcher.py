@@ -1,8 +1,7 @@
-
 import re
 
 
-class RegexMatcher():
+class RegexMatcher:
     """Comparable regex, applies regex on string and returns True or False
     >>> regString = RegexMatcher(r'^pipo$')
     >>> 'pipo' == regString
@@ -12,6 +11,7 @@ class RegexMatcher():
     >>> reqString == 'pipo'
     True
     """
+
     def __init__(self, regex):
         self.regex = re.compile(regex)
 

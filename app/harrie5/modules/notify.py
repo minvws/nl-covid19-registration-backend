@@ -1,61 +1,40 @@
-
-
-from requests import Session as _Session
+from typing import List
+from app.harrie5.model import Message
 from datetime import datetime
 import logging
 import queue
-from .thread import Thread
+from app.harrie5.modules.thread import HarrieThread
+
+from app.harrie5.utils.api import HarrieSession
 
 
-class Session(_Session):
-    def __init__(self, hosturl=None, cert=None, key=None):
-        super().__init__()
-        self._host = hosturl if hosturl[-1] != '/' else hosturl[:-1]
-        self.cert = (cert, key)
-
-    def join(self, path):
-        path = path[1:] if path[0] == '/' else path
-        return '{}/{}'.format(self._host, path)
-
-    def request(self, method, path, content_type='json', **kwargs):
-        """Convenience wrapper, fixes url with host part and loads json
-        """
-        headers = {'Content-Type': 'application/{}'.format(content_type)}
-        reply = super().request(method=method.upper(), headers=headers,
-                                url=self.join(path), **kwargs)
-        reply.raise_for_status()  # Will raise an exception id status != 200
-        if content_type == 'json':
-            return reply.json()
-        return reply.content
-
-
-class Notify(Thread):
-    def __init__(self, inQueues, config=None):
+class Notify(HarrieThread):
+    def __init__(self, cls: Message, inQueues: List[queue.Queue]):
         """Notify thread does not have/use outQueue, it posts data to
         harrie-4. It can have multiple inQueue's
         """
-        super().__init__(config=config)
+        super().__init__()
         self.queues = inQueues
-        self.session = Session(hosturl=self.config['hosturl'],
-                               cert=self.config['cert'],
-                               key=self.config['key'])
-        self.api_sync = self.config['api_sync']
+        self.session = HarrieSession()
+        self.api_sync = cls.config['api_post_sync']
+        try:
+            self.api_notification = cls.config['api_post_notification']
+        except KeyError:
+            self.api_notification = None
         self.start()
 
-    def process(self, message):
+    def process(self, message: Message):
         retVal = self.session.post(self.api_sync.format(id=message.uuid))
         if not retVal['success']:
             msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
             raise Exception(msg)
-        if message.notification:
+        if message.notification and self.api_notification is not None:
             notification = {
                 "registrant": message.registrant,
                 "datetime": datetime.now(),
-                "message": message.notification
+                "message": message.notification,
             }
-            retVal = self.session.post(
-                self.api_notification,
-                data=notification)
+            retVal = self.session.post(self.api_notification, data=notification)
 
     def run(self):
         """Notify uses a different run loop, it can receive work
@@ -65,7 +44,9 @@ class Notify(Thread):
             # Use a copy of queues, as stopped queues will be removed.
             for currentQueue in self.queues[:]:
                 try:
-                    message = currentQueue.get(timeout=0)
+                    # Get message from queue with a max timeout.
+                    # The timeout will prevent the thread from hammering the CPU.
+                    message = currentQueue.get(timeout=0.5)
                     if message == 'stop':
                         self.queues.remove(currentQueue)
                         logging.debug('Removing stopped queue')
@@ -78,12 +59,11 @@ class Notify(Thread):
                         if message.error:
                             # This message already was in error. can't put it
                             # back on the error queue. now what?
-                            logging.warning((
-                                'While processing failed msg#{} '
-                                'an exception occurred').format(message.uuid))
-                            pass
+                            logging.warning(
+                                ('While processing failed msg#{} ' 'an exception occurred').format(message.uuid)
+                            )
                         else:
-                            message.setError(str(ex))
+                            message.error = str(ex)
                     finally:
                         self.work_done(message.uuid)
                         currentQueue.task_done()

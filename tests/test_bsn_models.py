@@ -1,10 +1,9 @@
 import unittest
 
-from app.harrie5.modules.bsn.models import Persoon, Adres
+from app.harrie5.services.bsn.models import Persoon, Adres
 
 
 class TestPersoonModel(unittest.TestCase):
-
     def _validate_bad(self, p: Persoon):
         ok, errors = p.validate()
         self.assertFalse(ok, errors)
@@ -24,7 +23,7 @@ class TestPersoonModel(unittest.TestCase):
             Geboortedatum='19680717',
             Geboorteplaats='Station X',
             Geboorteland='Mars',
-            Geslachtsaanduiding='O'
+            Geslachtsaanduiding='O',
         )
         self.assertEqual(p, p.normalized())
 
@@ -90,7 +89,7 @@ class TestPersoonModel(unittest.TestCase):
         self._validate_bad(p)
 
     def test_geslachtsnaam_length(self):
-        p = Persoon(BSN='123456782', Geslachtsnaam='a'*500)
+        p = Persoon(BSN='123456782', Geslachtsnaam='a' * 500)
         self._validate_bad(p)
 
     def test_geslachtsnaam_good(self):
@@ -125,7 +124,6 @@ class TestPersoonModel(unittest.TestCase):
 
 
 class TestAdresModel(unittest.TestCase):
-
     def _validate_bad(self, a: Adres):
         ok, errors = a.validate()
         self.assertFalse(ok, errors)
@@ -143,7 +141,7 @@ class TestAdresModel(unittest.TestCase):
             Huisletter='a',
             Huisnummertoevoeging='3hg',
             AanduidingBijHuisnummer='to',
-            Postcode='1023AB'
+            Postcode='1023AB',
         )
         self.assertEqual(a, a.normalized())
 
@@ -161,7 +159,7 @@ class TestAdresModel(unittest.TestCase):
         self._validate_good(a)
 
     def test_straatnaam_length(self):
-        a = Adres(Straatnaam='A'*42)
+        a = Adres(Straatnaam='A' * 42)
         self._validate_bad(a)
 
     def test_straatnaam_good(self):
@@ -209,12 +207,17 @@ class TestAdresModel(unittest.TestCase):
         self._validate_bad(a)
 
     def test_multiple_bad(self):
-        a = Adres(GemeenteVanInschrijving='Appelscha 123', Straatnaam='A'*42)
+        a = Adres(GemeenteVanInschrijving='Appelscha 123', Straatnaam='A' * 42)
         ok, errors = a.validate()
         self.assertFalse(ok)
         self.assertEqual(len(errors), 2)
 
     def test_multiple_good(self):
-        a = Adres(GemeenteVanInschrijving='Amsterdam', Huisnummer='31', Straatnaam='Brederodestraat',
-                  Huisnummertoevoeging='3hg', Postcode='1012XZ')
+        a = Adres(
+            GemeenteVanInschrijving='Amsterdam',
+            Huisnummer='31',
+            Straatnaam='Brederodestraat',
+            Huisnummertoevoeging='3hg',
+            Postcode='1012XZ',
+        )
         self._validate_good(a)

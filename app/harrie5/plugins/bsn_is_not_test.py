@@ -1,5 +1,5 @@
 from unittest import TestCase
-from .bsn_test_data import bsn_range
+from app.harrie5.plugins.bsn_test_data import bsn_range
 
 
 def validateArgs():
@@ -16,19 +16,18 @@ def validate(bsn):
     return True
 
 
-class Bsn_is_not_testTest(TestCase):
+class BsnIsNotTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact
     """
+
     def test_no_args(self):
-        """validate without arguments raises TypeError
-        """
+        """validate without arguments raises TypeError"""
         with self.assertRaises(TypeError):
             validate()
 
     def test_correct(self):
-        """validate call with number not in the list is True
-        """
+        """validate call with number not in the list is True"""
         self.assertTrue(validate('111222333'))
 
     def test_incorrect(self):

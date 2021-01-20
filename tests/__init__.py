@@ -1,5 +1,4 @@
-import configparser
+from app.harrie5.config import config
 
-config = configparser.ConfigParser()
 with open('harrie5.conf', 'r') as f:
     config.read_file(f)

@@ -1,0 +1,100 @@
+<?xml version=\'1.0\' encoding=\'utf-8\'?>
+<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/">
+	<soap-env:Header xmlns:wsa="http://www.w3.org/2005/08/addressing">
+		<wsa:Action>http://es.kvk.nl/ophalenInschrijving</wsa:Action>
+		<wsa:MessageID>urn:uuid:3a359272-6c6b-45af-afa5-fb4c1182ee35</wsa:MessageID>
+		<wsa:To>https://webservices.preprod.kvk.nl/postbus1</wsa:To>
+		<wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">
+			<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+				<SignedInfo>
+					<CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+					<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+					<Reference URI="#id-1a9ca08b-295f-427e-b0ca-3e9db88100aa">
+						<Transforms>
+							<Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+						</Transforms>
+						<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+						<DigestValue>dRlb2K3ozWa+jpL1jsoj9r7SPYw=</DigestValue>
+					</Reference>
+				</SignedInfo>
+				<SignatureValue>
+					dVsc8r5U44feVaFPX6IApY7p8tma9ARBxJE7lif6Z9h0eXgJ9ZZW0WVSlJHk0ymV
+					DeE1LfbRrs1UgM1RCF+A+3DpPRXTchT/mflrKR8LY6d7Gd96YIcB4HqOB3sDmLIm
+					93akqmO0MfJk9il4AqYm8E2nrzDPQn6CKsoQoRvFVYg0AyHYKb/sri2Kwo0hiQHP
+					6lznuKp4PvtV1SFVZlq+0UdlLR6OcIqI6pWCQrOggvsldFwKgBFl2CSdxfVnzaHj
+					K9KoK2KfZcSeDEg8yMID5dr007QI9qtLq1oh4IE/gJdF4D+IDD1b17t3XBjxwvow
+					loEkGsHEB/JPFBxoxnnPL81NfMTTrbBmGgwwmjObLZC/x/6ucqwt5YVvMH5x2AIk
+					n04tqxYjlpX0SkzaRxXZN9kqvyePd7oMavVTVq5jGCpbQeGdI2KQeSFNQyVlJ6eX
+					PMkA2c+8MW6oPD+AIsLW++prLCeAhVruqzkfwm7nq4Q9Xe98V6Amstjek5tr6Fw4
+					Ca5H5MhmfyLIGG3qood0fn2dn6bh4bTOnXpvalTbCUxr0ZRuAcclgTr9GjA03m0S
+					4bGv3L98ysaRWIcc/R43rw1caM9FBICGR0GqDVeg7Mn4/rbxzWSugHThFuFkoCVY
+					utOdViaP1NyYSv98OWPwGOzjTRx3PCGEtClRlEhX3Ic=
+				</SignatureValue>
+				<KeyInfo>
+					<wsse:SecurityTokenReference>
+						<X509Data>
+							<X509IssuerSerial>
+								<X509IssuerName>CN=KPN PKIoverheid Server CA 2020,O=KPN B.V.,C=NL</X509IssuerName>
+								<X509SerialNumber>273819740360884134284058378312018446408625985891</X509SerialNumber>
+							</X509IssuerSerial>
+							<X509Certificate>
+								MIIIjjCCBnagAwIBAgIUL/aAdtg4fn8iyiqYwD0nFUWomWMwDQYJKoZIhvcNAQEL
+								BQAwSTELMAkGA1UEBhMCTkwxETAPBgNVBAoMCEtQTiBCLlYuMScwJQYDVQQDDB5L
+								UE4gUEtJb3ZlcmhlaWQgU2VydmVyIENBIDIwMjAwHhcNMjEwMTE0MTYxMTIwWhcN
+								MjIwMTE0MTYxMTIwWjB6MQswCQYDVQQGEwJOTDEWMBQGA1UEBwwNJ3MtR3JhdmVu
+								aGFnZTE5MDcGA1UECgwwTWluaXN0ZXJpZSB2YW4gVm9sa3NnZXpvbmRoZWlkLCBX
+								ZWx6aWpuIGVuIFNwb3J0MRgwFgYDVQQDDA9oNS50ZXN0LmJyYmEubmwwggIiMA0G
+								CSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQCvO45sIsLrTHS6hsdeHVjAe8AGHMFQ
+								XtCPPp8BfB2A8vgZeBmgDhvV5U7w5T1AcdtKefPn608T7QHIrRr9T6i5xT+8eHJP
+								1wpck12QAAVE+oaAbEVX3oDp0Vh2JWPWH8l14joe3Hwo4FyQZqidP6WA82pHvRmw
+								M/srcxz9mXtW1eDGcX0cuosuYqeyf9cbYy92mVxHL7q1uDJM97I5nz+LfdlPTizK
+								0bjlvKAif0FaQp7bMkTr3f294QT/oXxHDG3YAPatM0HFn/Se5KYtwF6OjWjw7NBe
+								/BUayzSb7nzeZTFWR5Ud1c6TS6sMSC8rnwvSxsJnP9i7K+RoXyHP5mZSxiKP4XSl
+								taJJ7VgpHeUcVhaAroTPMzdC6N5lmSUTQ83ooewyYgdSGrlH8DAT8QHsvTF2C6m4
+								715xwyeuHZK3jgVjZA6hAgQAvsThaLR0LfZaPvBp9gXsanXr6HSJ3Q35KB0XHRDh
+								BAXA3p3TplLql4CIok0CHLvqIQ4glGyAXp6Dfh508r9iGViBwAhPS5kSPGM1heTG
+								QBUTSzIjpatP0Ng3N3JF3qAXz36Nybj1SUrBWY85WOcUcAgrkETbzpbUDpMj48J2
+								0WYl+K0LqfL9AOK8E9FcyV68N5zZEi+4MyikSEGidYLSBQxSXJkCfxgJSeN7X68o
+								wRxq+G7o6TgDNQIDAQABo4IDOzCCAzcwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAW
+								gBQISqq7mSRvvlsH8aWKmVstR++5PDCBiQYIKwYBBQUHAQEEfTB7ME0GCCsGAQUF
+								BzAChkFodHRwOi8vY2VydC5tYW5hZ2VkcGtpLmNvbS9DQWNlcnRzL0tQTlBLSW92
+								ZXJoZWlkU2VydmVyQ0EyMDIwLmNlcjAqBggrBgEFBQcwAYYeaHR0cDovL29jc3Ay
+								MDIwLm1hbmFnZWRwa2kuY29tMBoGA1UdEQQTMBGCD2g1LnRlc3QuYnJiYS5ubDCB
+								sQYDVR0gBIGpMIGmMAgGBmeBDAECAjCBmQYKYIQQAYdrAQIFCTCBijA3BggrBgEF
+								BQcCARYraHR0cHM6Ly9jZXJ0aWZpY2FhdC5rcG4uY29tL3BraW92ZXJoZWlkL2Nw
+								czBPBggrBgEFBQcCAjBDDEFPcCBkaXQgY2VydGlmaWNhYXQgaXMgaGV0IENQUyBQ
+								S0lvdmVyaGVpZCB2YW4gS1BOIHZhbiB0b2VwYXNzaW5nLjAdBgNVHSUEFjAUBggr
+								BgEFBQcDAgYIKwYBBQUHAwEwUwYDVR0fBEwwSjBIoEagRIZCaHR0cDovL2NybC5t
+								YW5hZ2VkcGtpLmNvbS9LUE5QS0lvdmVyaGVpZFNlcnZlckNBMjAyMC9MYXRlc3RD
+								UkwuY3JsMB0GA1UdDgQWBBRwipJ/ICJ/NN9r7/geu7a4cHrSijAOBgNVHQ8BAf8E
+								BAMCBaAwggEFBgorBgEEAdZ5AgQCBIH2BIHzAPEAdwBGpVXrdfqRIDC1oolp9PN9
+								ESxBdL79SbiFq/L8cP5tRwAAAXcBqnXyAAAEAwBIMEYCIQDxMpS7Yfj0IJgcrrY2
+								/rZ/fce89YS6tiG9X+4Op21FFgIhALsHqaVQbOLQR6Jt/WD5gOJXDz8quQeyfoza
+								u4uPE/FJAHYAb1N2rDHwMRnYmQCkURX/dxUcEdkCwQApBo2yCJo32RMAAAF3Aap1
+								7gAABAMARzBFAiAvplw6xbkTkI770sR0qoxC4BZmve1K9v+wkvEUz9E+9wIhAN+F
+								gIuNXKQisWPY01S0LCEIFY40zvEg4eU93cbnpVpRMA0GCSqGSIb3DQEBCwUAA4IC
+								AQCgmWW2UB/6mv79U+ennLuaysUDGykItsEn3SOxlv7HYb3n8huXVnxvbKeRx0xW
+								VfrrUWQxUIgAkUHegM5uv+9InUhi0zvGqbqxWx1RvmRVsTsgCUW6QHR832nW1gAZ
+								HkvbbsVJShG8infyZuG9y5MXBUfbhrEytROrdFruGcw/lc3p8/nvnpB6bhJqnWvq
+								OQtaD5OTh6JY36DD9+naD7QtyKNJH6hBUzaX1j1ogm6RFuAeecaVfIi+03i3P7Uq
+								K67OmfMOenuWZ4ofXvOtgpbq16jbqcHKxYe4KZczWjwQUFFCCWtsu3H6TkHOhb0u
+								mxHEWlY84uzfyyM3sm0cIOti6wS6y9DR/7P32/sUxtHL885sbHGf+QLAqCyeypTp
+								CbdMvixgZcfmpxIcqrIIa3Qzszd/0luQlza+rlWAcP5e8yyD6SRIAEW6jwJUgukk
+								sGLz7CG7Cn+yK5xisAb/3uViAxWwR2266otJa1zvI55zvmNmKjKDZ1WeBOq9ntIq
+								OJeNyRcKpQbyp7DfgpnTDqwS7LL3P8ruyghq31BL/MfPyX+Iye7ep3/rqAjtwNwj
+								8CeJ4yOXVHua55EYOPrsM813HQoIl8YOqqTq+u5OLGO9SsaoTWuKHSLgGJYNDf6T
+								i4VG7VlWNpisjlbJS+FydyLdR4U8SGuJ6xlahXbz1jpOng==
+							</X509Certificate>
+						</X509Data>
+					</wsse:SecurityTokenReference>
+				</KeyInfo>
+			</Signature>
+		</wsse:Security>
+	</soap-env:Header>
+	<soap-env:Body xmlns:ns1="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd" ns1:Id="id-1a9ca08b-295f-427e-b0ca-3e9db88100aa">
+		<ns0:ophalenInschrijvingRequest xmlns:ns0="http://schemas.kvk.nl/schemas/hrip/dataservice/2015/02">
+			<ns0:klantreferentie>yes</ns0:klantreferentie>
+			<ns0:kvkNummer>90004604</ns0:kvkNummer>
+		</ns0:ophalenInschrijvingRequest>
+	</soap-env:Body>
+</soap-env:Envelope>

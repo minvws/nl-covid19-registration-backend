@@ -12,7 +12,6 @@ def extract_suffix(s: str) -> Tuple[str, Union[str, None]]:
 
 
 class TestFuzzyNameMatch(unittest.TestCase):
-
     def test_check_names(self):
         self.assertTrue(True)
         return
@@ -31,7 +30,7 @@ class TestFuzzyNameMatch(unittest.TestCase):
             official = surnames[official_index]
             official_name, official_suffix = extract_suffix(official)
 
-            for entered_index in range(official_index+1, len(surnames)):
+            for entered_index in range(official_index + 1, len(surnames)):
                 entered = surnames[entered_index]
                 check(official_name, entered, official_suffix)
                 entered, entered_suffix = extract_suffix(entered)

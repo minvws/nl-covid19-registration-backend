@@ -1,17 +1,13 @@
+import unittest
 from unittest import TestCase
-import configparser
 import logging
 from typing import Dict, Union
 from dataclasses import dataclass, asdict
 
-from app.harrie5.modules.bsn.services import BSNOpvragenService
-from ._utils import format_bsn
+from app.harrie5.services.bsn import BSNOpvragenService
+from app.harrie5.utils import format
 
-_CONFIG = configparser.ConfigParser()
-with open('bsn-config.conf', 'r') as config_file:
-    _CONFIG.read_file(config_file)
-
-_BSN_SERVICE = BSNOpvragenService(_CONFIG)
+_BSN_SERVICE = BSNOpvragenService()
 
 
 def transformArgs():
@@ -43,7 +39,7 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
     if bsn is None or bsn == '':
         raise TypeError()
 
-    bsn = format_bsn(bsn)
+    bsn = format.bsn(bsn)
 
     try:
         result = _BSN_SERVICE.request(bsn)
@@ -53,8 +49,7 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
 
     # we do not want to expose any details for people that have an indication
     # of secrecy
-    if ('IndicatieGeheim' in result and
-            result['IndicatieGeheim'].Werkelijk != 'Geen beperking'):
+    if 'IndicatieGeheim' in result and result['IndicatieGeheim'].Werkelijk != 'Geen beperking':
 
         return _EMPTY_DICT
 
@@ -63,30 +58,36 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
     # received via manual entry. This as agreed and verified
 
     try:
+        # fmt: off
         year_of_birth_int = int(result['Geboortedatum'].Werkelijk[:4]) \
                 if result['Geboortedatum'] is not None and result['Geboortedatum'].Werkelijk is not None else None
+        # fmt: on
     except Exception:
         logging.warning('could not parse date of birth')
         year_of_birth_int = None
 
     try:
+        # fmt: off
         postal_code_int = int(result['Postcode'].Werkelijk[:4]) \
                 if result['Postcode'] is not None and result['Postcode'].Werkelijk is not None else None
+        # fmt: on
     except Exception:
         logging.warning('could not parse postal code')
         postal_code_int = None
 
-    return asdict(ReturnRecord(
-        result['Geslachtsaanduiding'].Werkelijk.lower(),
-        year_of_birth_int,
-        result['Geboortedatum'].Werkelijk,
-        postal_code_int,
-        result['Woonplaatsnaam'].Werkelijk,
-        result['GemeenteVanInschrijving'].Werkelijk,
-    ))
+    return asdict(
+        ReturnRecord(
+            result['Geslachtsaanduiding'].Werkelijk.lower(),
+            year_of_birth_int,
+            result['Geboortedatum'].Werkelijk,
+            postal_code_int,
+            result['Woonplaatsnaam'].Werkelijk,
+            result['GemeenteVanInschrijving'].Werkelijk,
+        )
+    )
 
 
-class Bsn_transformTest(TestCase):
+class BsnTransformTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact
     """
@@ -96,22 +97,23 @@ class Bsn_transformTest(TestCase):
             transform()
 
     def test_bsn_fail(self):
-        self.assertDictEqual(
-            asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))
+        self.assertDictEqual(asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))
 
+    @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_good(self):
         t = transform('123456782', {'bsn': True})
         self.assertDictEqual(
-            asdict(ReturnRecord(
-                'm',
-                2000,
-                1234,
-                'Test_Woonplaatsnaam',
-                'Test_Gemeente van inschrijving'
-            )),
-            t
+            asdict(
+                ReturnRecord(
+                    gender='m',
+                    year_of_birth=2000,
+                    postal_code_digits=1234,
+                    city='Test_Woonplaatsnaam',
+                    region='Test_Gemeente van inschrijving',
+                )
+            ),
+            t,
         )
 
     def runTest(self):
         """Required, makes that every test is run"""
-        pass

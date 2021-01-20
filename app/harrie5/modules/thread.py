@@ -1,10 +1,13 @@
+import sys
 import threading
 import queue
 import logging
 import psycopg2
 
+from app.harrie5.config import config
 
-class Singleton():
+
+class Singleton:
     __instance = None
     __itemlist = {}
 
@@ -48,8 +51,8 @@ class Singleton():
         del val
 
 
-class Thread(threading.Thread):
-
+class HarrieThread(threading.Thread):
+    """Extends threading,Thread to do some general setup that most modules(threads) in Harrie5 use."""
     def __new__(cls, *args, **kwargs):
         """Evil hack to get all arguments the constructor was called with
         into a inistantiated objects property.
@@ -58,28 +61,16 @@ class Thread(threading.Thread):
         newThread.__dict__['__initargs__'] = (args, kwargs)
         return newThread
 
-    def __init__(self, inQueue=None, outQueue=None, config=None):
+    def __init__(self, inQueue=None, outQueue=None):
         super().__init__(daemon=True)
-        self._constructarrgs = [inQueue, outQueue, config]
+        self._constructarrgs = [inQueue, outQueue]
         self.inQueue = inQueue
         self.name = self.__class__.__name__
         logging.debug('Starting module {}'.format(self.name))
-        self.queuelimit = 1000
-        self._config = config
         if outQueue is None:
-            if config is not None:
-                self.queuelimit = int(config['main']['queuelimit'])
-            self.outQueue = queue.Queue(self.queuelimit)
+            self.outQueue = queue.Queue(int(config['main']['queuelimit']))
         else:
             self.outQueue = outQueue
-
-    @property
-    def config(self):
-        if self._config is None:
-            return None
-        if self.name in self._config.sections():
-            return self._config[self.name]
-        return self._config
 
     def processing(self, uuid):
         with Singleton.get_instance() as mylist:
@@ -112,35 +103,46 @@ class Thread(threading.Thread):
                 message.moduleStart(self.name)
                 self.processing(message.uuid)
                 self.process(message)
+                self.finished(message.uuid)
                 self.outQueue.put(message)
                 message.moduleStop(self.name)
             except Exception as ex:
-                logging.debug(
-                    'got exception "{}", msg#{}'.format(str(ex), message.uuid))
-                message.setError(str(ex))
+                # This catches almost any thread, when we're debugging, print the stacktrace
+                if config['main']['loglevel'].upper() == 'DEBUG':
+                    import traceback
+
+                    traceback.print_exc(file=sys.stderr)
+                logging.debug('got exception "{}", msg#{}'.format(str(ex), message.uuid))
+                message.error = str(ex)
             finally:
-                self.finished(message.uuid)
                 self.inQueue.task_done()
 
     def check_timeout(self, timeout):
         self.join(timeout=timeout)
         if self.is_alive():
             return
-        
+
         logging.debug('Thread {} stopped'.format(self.name))
         raise TimeoutError
 
 
-class DBThread(Thread):
-    def __init__(self, inQueue=None, outQueue=None, config=None):
-        super().__init__(inQueue, outQueue, config)
-        if config is not None:
-            self.dbconfig = config['database']
+class DBThread(HarrieThread):
+    def __init__(self, inQueue=None, outQueue=None):
+        super().__init__(inQueue, outQueue)
+        self.dbconfig = config['database']
         self._connection = None
 
     @property
     def connection(self):
         if self._connection is None:
             # Get relevant DB items from config
-            self._connection = psycopg2.connect(**self.dbconfig)
+            # fmt: off
+            self._connection = psycopg2.connect(
+                **{
+                    k: v
+                    for k, v
+                    in config['database'].items()
+                    if k not in config.defaults()
+                })
+            # fmt: on
         return self._connection

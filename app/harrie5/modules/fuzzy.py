@@ -14,7 +14,7 @@ from textdistance import JaroWinkler
 import unidecode
 
 # In Dutch, the character 'y' can be synonymous to the character sequence 'ij', so we test also with ij replaced by y
-_IJ_RE = re.compile('\w*(ij)\w*')
+_IJ_RE = re.compile(r'\w*(ij)\w*')
 
 _SIMILARITY_CALCULATOR = JaroWinkler()
 
@@ -78,7 +78,7 @@ def match(s1: str, s2: str, min_score: float = 0.85) -> Tuple[bool, float]:
     return False, similarity
 
 
-def match_with_suffix(s1: str, s2:str, fix: Union[str, None], min_score: float = 0.85) -> Tuple[bool, float]:
+def match_with_suffix(s1: str, s2: str, fix: Union[str, None], min_score: float = 0.85) -> Tuple[bool, float]:
     """
     Check if s1 and s2 are matching, but with the additional feature that we also try combining these with a pre- or
     post-fix.

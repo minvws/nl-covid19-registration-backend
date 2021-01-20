@@ -1,2 +1,0 @@
-
-from .regexmatcher import RegexMatcher

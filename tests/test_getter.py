@@ -1,29 +1,28 @@
+import os
 import unittest
 from unittest.mock import Mock
 import socket
 from threading import Thread
 import queue
-import json
 import requests
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from app.harrie5.modules import Get
-from app.harrie5.modules.get import Session
-
-import tests.__init__ as __init__
-config = __init__.config
+from app.harrie5.config import config
+from app.harrie5.model import Vaccination
+from app.harrie5.modules.get import Get
+from app.harrie5.utils.api import HarrieSession
 
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == '/' + config['Get']['api_get_random']:
+        if self.path == '/' + config['Vaccination']['api_get_random']:
             # Return a response with an HTTP 200 status.
             self.send_response(requests.codes.ok)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
             with open('test.msg', 'r') as infile:
                 self.wfile.write(infile.read().encode())
-        elif self.path == '/' + config['Get']['api_get_count']:
+        elif self.path == '/' + config['Vaccination']['api_get_count']:
             self.send_response(requests.codes.ok)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
@@ -49,15 +48,13 @@ def get_free_port():
 
 
 class TestGet(unittest.TestCase):
-
+    @unittest.skipIf(not os.path.isfile('test.msg'), "test.msg not found, cannot run test.")
     def setUp(self):
         self.errorQueue = queue.Queue()
         # Configure mock server.
         self.mock_server_port = get_free_port()
         self.mock_url = 'http://localhost:{}'.format(self.mock_server_port)
-        self.mock_server = HTTPServer(
-            ('localhost', self.mock_server_port),
-            MockServerRequestHandler)
+        self.mock_server = HTTPServer(('localhost', self.mock_server_port), MockServerRequestHandler)
 
         # Start running mock server in a separate thread.
         # Daemon threads automatically shut down when the main process exits.
@@ -69,9 +66,9 @@ class TestGet(unittest.TestCase):
         return '{}/{}'.format(self.mock_url, path)
 
     def test_get_message(self):
-        Session.join = Mock()
-        Session.join.side_effect = self.side_effect_join
-        getter = Get(self.errorQueue, config=config)
+        HarrieSession.join = Mock()
+        HarrieSession.join.side_effect = self.side_effect_join
+        getter = Get(Vaccination, self.errorQueue)
         # Get decoded message from the outQueue
         try:
             newMessage = getter.outQueue.get(timeout=5)

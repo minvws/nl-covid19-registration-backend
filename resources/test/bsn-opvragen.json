@@ -1,0 +1,97 @@
+{
+  "Vraag": {
+    "BSN": "123456782"
+  },
+  "Antwoord": {
+    "Persoon": {
+      "BSN": "123456782",
+      "Voornamen": {
+        "_value_1": "Test_Voornamen",
+        "Afwijkend": false
+      },
+      "Voorletter": null,
+      "AdellijkeTitelPredikaat": "H",
+      "VoorvoegselGeslachtsnaam": {
+        "_value_1": "van der",
+        "Afwijkend": false
+      },
+      "Geslachtsnaam": {
+        "_value_1": "Test_Geslachtsnaam",
+        "Afwijkend": false
+      },
+      "Geboortedatum": {
+        "_value_1": "20000229",
+        "Afwijkend": false
+      },
+      "Geboorteplaats": {
+        "_value_1": "Test_Geboorteplaats",
+        "Afwijkend": false
+      },
+      "Geboorteland": {
+        "_value_1": "Test_Geboorteland",
+        "Afwijkend": false
+      },
+      "Geslachtsaanduiding": {
+        "_value_1": "M",
+        "Afwijkend": false
+      },
+      "AanduidingGegevensInOnderzoekPersoon": null,
+      "DatumIngangOnderzoekPersoon": null
+    },
+    "Adres": {
+      "GemeenteVanInschrijving": {
+        "_value_1": "Test_Gemeente van inschrijving",
+        "Afwijkend": false
+      },
+      "FunctieAdres": "Woonadres",
+      "Gemeentedeel": "Test_Gemeentedeel",
+      "Straatnaam": {
+        "_value_1": "Test_Straatnaam",
+        "Afwijkend": false
+      },
+      "Huisnummer": {
+        "_value_1": "12345",
+        "Afwijkend": false
+      },
+      "Huisletter": {
+        "_value_1": "A",
+        "Afwijkend": false
+      },
+      "Huisnummertoevoeging": {
+        "_value_1": "III",
+        "Afwijkend": false
+      },
+      "AanduidingBijHuisnummer": {
+        "_value_1": "to",
+        "Afwijkend": false
+      },
+      "Postcode": {
+        "_value_1": "1234AB",
+        "Afwijkend": false
+      },
+      "Locatiebeschrijving": "Test_Locatiebeschrijving",
+      "LandVanwaarIngeschreven": "Test_Land vanwaar ingeschreven",
+      "AanduidingGegevensInOnderzoekAdres": null,
+      "DatumIngangOnderzoekAdres": null,
+      "Woonplaatsnaam": "Test_Woonplaatsnaam",
+      "Regel1AdresBuitenland": null,
+      "Regel2AdresBuitenland": null,
+      "Regel3AdresBuitenland": null,
+      "LandAdresBuitenland": null,
+      "DatumAanvangAdresBuitenland": null
+    },
+    "Inschrijving": {
+      "OmschrijvingRedenOpschorting": null,
+      "IndicatieGeheim": "Geen beperking"
+    },
+    "Overlijden": null
+  },
+  "Resultaat": "G",
+  "Melding": [
+    {
+      "_value_1": "BSN gevonden. Controleert u zorgvuldig of het resultaat bij de juiste persoon hoort voor u deze gegevens verder gebruikt.",
+      "Soort": "G",
+      "Code": "3002"
+    }
+  ]
+}

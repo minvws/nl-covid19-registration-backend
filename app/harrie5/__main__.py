@@ -1,94 +1,84 @@
 #!/bin/env python
 
-
 import logging
+import os
 from logging.handlers import SysLogHandler  # noqa: F401
-import time
-import configparser
+from logging import Formatter
+from app.harrie5.config import config
 import argparse
-import queue
-
-from .modules.error import Error
-from .modules.get import Get
-from .modules.decryptsmime import DecryptSMIME
-from .modules.decryptec import DecryptEC
-from .modules.enrich import Enrich
-from .modules.validate import Validate
-from .modules.write import Write
-from .modules.notify import Notify
-from .modules.administrators import AdminRegistration
+import importlib
+from typing import List
 
 
-def main():
+def configure_application():
     parser = argparse.ArgumentParser(prog='Harrie5')
-    parser.add_argument('-c', '--config',
-                        help='Configuration file',
-                        default='harrie5.conf',
-                        type=argparse.FileType('r'))
-    parser.add_argument('--message',
-                        help='Process only message with uuid <value>')
+    #  nargs='?' makes the argument optional, in that case the default is used.
+    parser.add_argument('stream', help='Stream to start, default=vaccinations', default='vaccinations', nargs='?')
+    parser.add_argument(
+        '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
+    )
+    parser.add_argument('--message', help='Process only message with uuid <value>')
+
     # TODO: BSN is not yet handled anywhere
-    parser.add_argument('--bsn',
-                        help=('message shoudl contain bsn <value>'
-                              'only in combination with --message'))
+    # The idea was that it will handle 1 message, only for that exact BSN. Intended for diagnosis only.
+    parser.add_argument('--bsn', help='message should contain bsn <value>' 'only in combination with --message')
     args = parser.parse_args()
+
     if args.bsn is not None and args.message is None:
         parser.error('--bsn requires --message.')
-    config = configparser.ConfigParser()
+
     config.read_file(args.config)
-    logging.basicConfig(
-        level=getattr(logging, config['main']['loglevel'].upper()),
-        format=config['main']['logformat'])
-    logging.handlers.SysLogHandler(address=(config['main']['loglocation']))
+
+    # setup logging
+    logger = logging.getLogger()  # Get the 'root' logger
+    logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
+    logHandler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
+    logger.addHandler(logHandler)
+
+    logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
+
     # Some modules tend to spew lots of (possibly private) data
     # We'll set the loglevel to CRITICAL for those.
     logging.getLogger("zeep").setLevel(logging.CRITICAL)
     logging.getLogger("urllib3").setLevel(logging.CRITICAL)
     logging.getLogger("requests").setLevel(logging.CRITICAL)
 
-    # First setup the needed queues
-    queueLimit = int(config['main']['queuelimit'])
-    errorQueue = queue.Queue(queueLimit)
-    receivedQueue = queue.Queue(queueLimit)
-    SMIMEdecryptedQueue = queue.Queue(queueLimit)
-    ECdecryptedQueue = queue.Queue(queueLimit)
-    enrichedQueue = queue.Queue(queueLimit)
-    validatedQueue = queue.Queue(queueLimit)
-    writtenQueue = queue.Queue(queueLimit)
-    notifyErrorQueue = queue.Queue(queueLimit)
+    # sanity check requested stream
+    streams = available_streams()
+    logging.debug(f'Available streams are: {streams}')
+    if args.stream not in streams:
+        raise ValueError(f'Requested stream {args.stream} does not exist. Available streams: {streams}.')
 
-    # Now setup threads
-    threads = [
-        Error(errorQueue, notifyErrorQueue, config=config),
-        Get(errorQueue, receivedQueue, config=config, message=args.message),
-        DecryptSMIME(receivedQueue, SMIMEdecryptedQueue, config=config),
-        DecryptEC(SMIMEdecryptedQueue, ECdecryptedQueue, config=config),
-        Validate(ECdecryptedQueue, validatedQueue, config=config),
-        Enrich(validatedQueue, enrichedQueue, config=config),
-        Write(enrichedQueue, writtenQueue, config=config),
-        Notify(inQueues=(writtenQueue, notifyErrorQueue), config=config)
+    logging.info(f'Harrie5 starting stream {args.stream}')
+    return args.stream
+
+
+def start_stream(stream_name: str) -> None:
+    # Separated for increased testability.
+    # There are many other errors that can occur when importing modules, such as permission errors, missing files
+    # and such. As such we keep the ImportError
+    try:
+        # this is not an fstring due to a talk about somebody creating a webserver in an fstring. Awesome, and in
+        # this case let's not go that route with importlib.
+        # We're not importing dynamically as we do not want crashing streams to hinder other streams.
+        # Streams can be seen as separate applications under the same architecture in a mono repo.
+        module = importlib.import_module('app.harrie5.streams.{}'.format(stream_name), 'start')
+        module.start()
+    except ImportError as e:
+        raise Exception(f'Could not import stream {stream_name}. Import Exception: {e}.')
+    # On purpose not the rest of the exceptions are caught to improve traceability in new exceptions.
+
+
+def available_streams() -> List[str]:
+    files = os.listdir('app/harrie5/streams/')
+    # plain names of the file list, such as account_request, administrators and vaccinations (and others in the future)
+    # To keep the code lean, we expect deployments to be successful, not running introspection and such.
+    return [
+        f.replace('.py', '') for f in files if not f.startswith('.') and not f.startswith('_') and f.endswith('.py')
     ]
-    if config['main'].getboolean('run_admin_reg_thread'):
-        # Admin registration can also run standalone, only
-        # start it when it is configured.
-        threads.append(AdminRegistration(config))
-    threads = {t.name: (t, t.__initargs__) for t in threads}
-    while True:
-        monitor_threads(threads)
-        time.sleep(.5)
-
-
-def monitor_threads(threads):
-    for (name, (thread, (args, kwargs))) in threads.items():
-        try:
-            thread.check_timeout(timeout=0.0)
-        except TimeoutError:
-            logging.warning("Dead thread detected: {}".format(name))
-            newThread = type(thread)(*args, **kwargs)
-            del thread
-            threads[name] = (newThread, newThread.__initargs__)
-            logging.warning("Thread {} was restarted".format(name))
 
 
 if __name__ == '__main__':
-    main()
+    logging.debug('Welcome to Harrie5!')
+    requested_stream = configure_application()
+    start_stream(stream_name=requested_stream)

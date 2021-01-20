@@ -1,0 +1,20 @@
+#!/usr/bin/env python
+"""
+Very simple script to produce a config file from the j2 template and a json
+file containing the variables.
+
+Note: The j2 config file is used by ansible during deployment. If you add variables they
+have to be added in the ansible as well!
+"""
+
+from jinja2 import Template
+import json
+
+with open('dev.conf.json', 'r') as infile:
+    vars = json.load(infile)
+
+with open('harrie5.conf.j2', 'r') as infile:
+    template = Template(infile.read())
+
+with open('harrie5.conf', 'w') as outfile:
+    print(template.render(**vars), file=outfile)

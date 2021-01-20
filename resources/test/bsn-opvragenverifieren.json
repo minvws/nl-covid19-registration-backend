@@ -1,0 +1,109 @@
+{
+  "Vraag": {
+    "Persoon": {
+      "BSN": "123456782",
+      "Voornamen": null,
+      "Voorletter": null,
+      "VoorvoegselGeslachtsnaam": null,
+      "Geslachtsnaam": "Test_Geslachtsnaam",
+      "Geboortedatum": "20010000",
+      "Geboorteplaats": null,
+      "Geboorteland": null,
+      "Geslachtsaanduiding": "M"
+    },
+    "Adres": null
+  },
+  "Antwoord": {
+    "Persoon": {
+      "BSN": "123456782",
+      "Voornamen": {
+        "_value_1": "Test_Voornamen",
+        "Afwijkend": false
+      },
+      "Voorletter": null,
+      "AdellijkeTitelPredikaat": "H",
+      "VoorvoegselGeslachtsnaam": {
+        "_value_1": "van der",
+        "Afwijkend": false
+      },
+      "Geslachtsnaam": {
+        "_value_1": "Test_Geslachtsnaam",
+        "Afwijkend": false
+      },
+      "Geboortedatum": {
+        "_value_1": "20000229",
+        "Afwijkend": false
+      },
+      "Geboorteplaats": {
+        "_value_1": "Test_Geboorteplaats",
+        "Afwijkend": false
+      },
+      "Geboorteland": {
+        "_value_1": "Test_Geboorteland",
+        "Afwijkend": false
+      },
+      "Geslachtsaanduiding": {
+        "_value_1": "M",
+        "Afwijkend": false
+      },
+      "AanduidingGegevensInOnderzoekPersoon": null,
+      "DatumIngangOnderzoekPersoon": null
+    },
+    "Adres": {
+      "GemeenteVanInschrijving": {
+        "_value_1": "Test_Gemeente van inschrijving",
+        "Afwijkend": false
+      },
+      "FunctieAdres": "Woonadres",
+      "Gemeentedeel": "Test_Gemeentedeel",
+      "Straatnaam": {
+        "_value_1": "Test_Straatnaam",
+        "Afwijkend": false
+      },
+      "Huisnummer": {
+        "_value_1": "12345",
+        "Afwijkend": false
+      },
+      "Huisletter": {
+        "_value_1": "A",
+        "Afwijkend": false
+      },
+      "Huisnummertoevoeging": {
+        "_value_1": "III",
+        "Afwijkend": false
+      },
+      "AanduidingBijHuisnummer": {
+        "_value_1": "to",
+        "Afwijkend": false
+      },
+      "Postcode": {
+        "_value_1": "1234AB",
+        "Afwijkend": false
+      },
+      "Locatiebeschrijving": "Test_Locatiebeschrijving",
+      "LandVanwaarIngeschreven": "Test_Land vanwaar ingeschreven",
+      "AanduidingGegevensInOnderzoekAdres": null,
+      "DatumIngangOnderzoekAdres": null,
+      "Woonplaatsnaam": "Test_Woonplaatsnaam",
+      "Regel1AdresBuitenland": "Test_Regel1Adresbuitenland",
+      "Regel2AdresBuitenland": "Test_Regel2Adresbuitenland",
+      "Regel3AdresBuitenland": "Test_Regel3Adresbuitenland",
+      "LandAdresBuitenland": "Test_LandAdresBuitenland",
+      "DatumAanvangAdresBuitenland": "20050905"
+    },
+    "Inschrijving": {
+      "OmschrijvingRedenOpschorting": null,
+      "IndicatieGeheim": "Geen beperking"
+    },
+    "Overlijden": null
+  },
+  "Resultaat": "G",
+  "Melding": [
+    {
+      "_value_1": "Verificatie gelukt.",
+      "Soort": "G",
+      "Code": "2003"
+    }
+  ],
+  "LokaalKenmerk": null
+}

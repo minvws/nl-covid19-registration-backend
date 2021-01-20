@@ -7,8 +7,8 @@ _DATUM_REGEXS = [
     re.compile('[12][0-9]{7}'),  # jjjjmmdd
     re.compile('[12][0-9]{5}00'),  # jjjjmm00
     re.compile('[12][0-9]{3}0000'),  # jjjj0000
-    re.compile('0{8}')  # 00000000
-    ]
+    re.compile('0{8}'),  # 00000000
+]
 
 _BSN_REGEX = re.compile('[0-9]{9}')
 _VOORNAMEN_REGEX = re.compile('[a-zA-Z]+( [a-zA-Z]+)*')
@@ -26,15 +26,9 @@ def validate_bsn(bsn: str) -> Tuple[bool, Union[str, None]]:
     if _BSN_REGEX.fullmatch(bsn) is None:
         return False, 'bsn voldoet niet aan format'
 
-    tot = sum(
-        [
-            int(dec) * mul
-            for dec, mul
-            in zip(bsn, range(9, 1, -1))
-        ]
-    )
+    tot = sum([int(dec) * mul for dec, mul in zip(bsn, range(9, 1, -1))])
     # Add the last digit * -1
-    tot += int(bsn[8])*-1
+    tot += int(bsn[8]) * -1
     # result should be divisible by eleven
     if tot % 11 != 0:
         return False, 'bsn voldoet niet aan 11-test'
@@ -47,6 +41,7 @@ class Persoon:
     """
     The Persoon object, containing the attributes that can be passed into the verify / retrieve service
     """
+
     BSN: str = ''
     Voornamen: str = ''
     Voorletter: str = ''
@@ -70,7 +65,7 @@ class Persoon:
             Geboortedatum=self.Geboortedatum,
             Geboorteplaats=unidecode(self.Geboorteplaats),
             Geboorteland=unidecode(self.Geboorteland),
-            Geslachtsaanduiding=self.Geslachtsaanduiding
+            Geslachtsaanduiding=self.Geslachtsaanduiding,
         )
 
     def validate(self) -> Tuple[bool, List[str]]:
@@ -135,6 +130,7 @@ class Adres:
     """
     The Adres object, containing the attributes that can be passed into the verify / retrieve service.
     """
+
     GemeenteVanInschrijving: str = ''
     Straatnaam: str = ''
     Huisnummer: str = ''
@@ -154,7 +150,7 @@ class Adres:
             Huisletter=unidecode(self.Huisletter),
             Huisnummertoevoeging=unidecode(self.Huisnummertoevoeging),
             AanduidingBijHuisnummer=unidecode(self.AanduidingBijHuisnummer),
-            Postcode=self.Postcode
+            Postcode=self.Postcode,
         )
 
     def validate(self) -> Tuple[bool, List[str]]:
@@ -212,6 +208,7 @@ class Resultaat:
     """
     The result for an attribute as these are
     """
+
     Afwijkend: bool
     Opgegeven: str
     Werkelijk: str
@@ -222,5 +219,6 @@ class Melding:
     """
     The error message that may have come up
     """
+
     Soort: str
     Code: str

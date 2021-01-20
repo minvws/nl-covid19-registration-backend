@@ -29,36 +29,27 @@ def transform(birthdate):
     return retDict
 
 
-class Year_of_birthTest(TestCase):
+class YearOfBirthTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact
     """
+
     def test_transform_no_args(self):
-        """transform without arguments raises TypeError
-        """
+        """transform without arguments raises TypeError"""
         with self.assertRaises(TypeError):
             transform()
 
     def test_correct(self):
-        """transform two calls with valid input
-        """
-        self.assertEqual(transform(
-            birthdate='12-01-2001'
-            )['year_of_birth'], 2001)
-        self.assertEqual(transform(
-            '01011970'
-            )['year_of_birth'], 1970)
+        """transform two calls with valid input"""
+        self.assertEqual(transform(birthdate='12-01-2001')['year_of_birth'], 2001)
+        self.assertEqual(transform('01011970')['year_of_birth'], 1970)
 
     def test_bytes(self):
-        """validate bytes format is accepted
-        """
-        self.assertEqual(transform(
-            b'99\\99\\9090'
-            )['year_of_birth'], 9090)
+        """validate bytes format is accepted"""
+        self.assertEqual(transform(b'99\\99\\9090')['year_of_birth'], 9090)
 
     def test_valueerror(self):
-        """validate nan raises ValueError
-        """
+        """validate nan raises ValueError"""
         with self.assertRaises(ValueError):
             transform('123pipo')
         with self.assertRaises(ValueError):
@@ -66,4 +57,3 @@ class Year_of_birthTest(TestCase):
 
     def runTest(self):
         """Required, makes that every test is run"""
-        pass

@@ -15,24 +15,22 @@ def validate(bsn, bsn_required):
     return True
 
 
-class Bsn_matchTest(TestCase):
+class BsnMatchTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact
     """
+
     def test_no_args(self):
-        """validate without arguments raises TypeError
-        """
+        """validate without arguments raises TypeError"""
         with self.assertRaises(TypeError):
             validate()
 
     def test_correct(self):
-        """validate two calls with equal args
-        """
+        """validate two calls with equal args"""
         self.assertTrue(validate(bsn='111222333', bsn_required='111222333'))
         self.assertTrue(validate('123456782', '123456782'))
 
     def test_incorrect(self):
-        """validate not equal args will raise exception
-        """
+        """validate not equal args will raise exception"""
         with self.assertRaises(Exception):
             validate('123456782', '111222333')

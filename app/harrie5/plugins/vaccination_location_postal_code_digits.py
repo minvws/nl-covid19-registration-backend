@@ -1,4 +1,3 @@
-
 """
 TODO: Vaccination location is not known yet, make it 0 for now
 """

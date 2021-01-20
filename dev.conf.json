@@ -1,0 +1,33 @@
+{
+    "software_run_dir": "",
+    "app": {
+        "h4_url": "https://braniebananie.nl:4443",
+        "h4_cert_file": "waarisbrenno.crt",
+        "h4_key_file": "waarisbrenno.key",
+        "ec_priv_key_file": ".ec.priv",
+        "db_key_file": "keikozeiko.key",
+        "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
+        "log": {
+            "level": "DEBUG"
+        },
+        "db": {
+            "host": "localhost",
+            "port": 5432,
+            "username": "zeiko",
+            "password": "",
+            "database": "backend_db",
+            "sslmode": "false",
+            "ssl_root_cert": null,
+            "ssl_cert": null,
+            "ssl_key": null
+        },
+        "bsn": {
+            "server_cert_file": "resources/cert/bsn-server-test-crt.key",
+            "wsdl_env": "dev"
+        },
+        "kvk": {
+            "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
+            "wsdl_env": "dev"
+        }
+    }
+}

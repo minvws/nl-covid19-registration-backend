@@ -1,0 +1,7 @@
+# pip install -r requirements.dev.txt
+black
+bandit
+mypy
+autoflake
+coverage
+Jinja2
