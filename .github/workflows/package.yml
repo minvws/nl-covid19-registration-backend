@@ -13,7 +13,7 @@ jobs:
         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
       - uses: actions/checkout@v1
       - name: Create tar
-        run: tar -czf harrie5_${{ env.RELEASE_VERSION }}.tar.gz ./app ./tools ./resources ./requirements.txt ./run.sh ./harrie5.conf.j2
+        run: tar -czf harrie5_${{ env.RELEASE_VERSION }}.tar.gz ./app ./tools ./resources ./requirements.txt ./run*.sh ./harrie5.conf.j2
       - name: Upload release tar
         uses: actions/upload-artifact@v1
         with:
