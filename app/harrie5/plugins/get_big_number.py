@@ -7,19 +7,7 @@ from typing import Any, Dict, List, Union
 
 from app.harrie5.config import config
 
-# Get the private key and derive the public key from it.
-with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
-    private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
-    public = private.public_key
-
-# Create a encrypting SealedBox and keyid from public key
-keyid = nacl.hash.blake2b(public.encode(), encoder=Base64Encoder).decode()
-encbox = nacl.public.SealedBox(public)
-
-# Create a decrypting SealedBox from private key
-decbox = nacl.public.SealedBox(private)
-
-_conn = None
+memoryTable = None
 
 
 def encrypt(box: nacl.public.SealedBox, item: str) -> str:
@@ -47,21 +35,30 @@ def transformArgs() -> List[str]:
     return ['bsn']
 
 
-def transform(bsn: str) -> Dict[str, str]:
-    global _conn
-    if _conn is None:
-        logging.debug('BSN BIG query, get connection')
-        _conn = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
+def load_all():
+    # Get the private key and derive the public key from it.
+    with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
+        private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
+        #public = private.public_key
+    # Create a encrypting SealedBox and keyid from public key
+    # keyid = nacl.hash.blake2b(public.encode(), encoder=Base64Encoder).decode()
+    # Create a decrypting SealedBox from private key
+    decbox = nacl.public.SealedBox(private)
 
-    enc_bsn = encrypt(encbox, bsn)
-    big = None
-    # TODO: What are we gonna do when keys are rotated?
-    sql_select = 'SELECT big FROM bsn_big_encrypted WHERE keyid=%s AND bsn=%s'
-
+    _conn = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
     with _conn.cursor() as getCursor:
-        getCursor.execute(sql_select, (enc_bsn))
-        (big,) = getCursor.fetchone()
-    big = decrypt(decbox, big)
+        # TODO: key rollover support.
+        getCursor.execute('SELECT bsn, big FROM bsn_big_encrypted')
+        for row in getCursor.fetchall():
+            bsn, big = row
+            memoryTable[decrypt(decbox, bsn)] = decrypt(decbox, big)
+
+
+def transform(bsn: str) -> Dict[str, str]:
+    if memoryTable is None:
+        logging.debug('BSN BIG query, get connection')
+        load_all()
+    big = memoryTable.get(bsn, None)
     if big is None:
         logging.debug('Could not find BIG number')
-    return {'big_nummer': big}
+    return {'big_nummer': big if not None else ''}
