@@ -91,7 +91,7 @@ class DecryptSMIME(HarrieThread):
             recipient_infos = content['recipient_infos'][0]
             if HSM.label == 'KEY MAN key':
                 # This is a yubikey, set serial to label
-                serial = self.label
+                serial = HSM.label
             else:
                 # This is not a yubikey, use serial from content
                 serial = '{:040X}'.format(recipient_infos['rid']['serial_number'])
