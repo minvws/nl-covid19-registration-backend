@@ -1,5 +1,6 @@
 from app.harrie5.model import Message
 import logging
+import json
 import queue
 from typing import Union
 import psycopg2
@@ -60,6 +61,8 @@ class WriteAccountRequests(DBThread):
             # decode bytes
             if isinstance(value, bytes):
                 value = value.decode()
+            if isinstance(value, dict):
+                value = json.dumps(value)
             values[field] = value
 
         logging.debug('msg#{} Write to DB'.format(message.uuid))
