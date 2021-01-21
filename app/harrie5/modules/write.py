@@ -58,7 +58,7 @@ class WriteAccountRequests(DBThread):
         logging.debug('msg#{} Get fields'.format(message.uuid))
 
         # Is this not so nice? please improve. prio = low
-        values['request_data'] = self.request_data
+        values['request_data'] = message.request_data
         values['external_id'] = message.uuid
 
         logging.debug('msg#{} Write to DB'.format(message.uuid))
@@ -68,7 +68,7 @@ class WriteAccountRequests(DBThread):
             # create a values placeholder with a bunsh of '%s' strings
             fieldvalues = ', '.join(['%s'] * len(values))
             # format the SQL statement
-            sql = 'INSERT INTO {} ({}, created_at = CURRENT_TIMESTAMP) VALUES ({});'
+            sql = 'INSERT INTO {} ({}) VALUES ({});'
             sql = sql.format('account_requests', fieldnames, fieldvalues)
             try:
                 cursor.execute(sql, tuple(values.values()))
@@ -98,7 +98,7 @@ class WriteMetrics(DBThread):
                 # fmt: off
                 metricSql = (
                     'INSERT INTO processing_metrics '
-                    '(source, runtime, created_at = CURRENT_TIMESTAMP) '
+                    '(source, runtime) '
                     'VALUES (%s, %s);'
                 )
                 # fmt: on
