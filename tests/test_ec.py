@@ -60,7 +60,7 @@ class TestEC(unittest.TestCase):
             # message id should be 1
             self.assertEqual(newMessage.uuid, 1)
             # ec_decrypted should contain the decoded text
-            self.assertEqual(newMessage.ec_decrypted['note'].decode('ascii'), text)
+            self.assertEqual(newMessage.ec_decrypted['note'], text)
             # Stop the thread
             self.testQueue.put('stop')
             decryptor.join()
@@ -94,7 +94,7 @@ class TestEC(unittest.TestCase):
             # message id should be 1
             self.assertEqual(newMessage.uuid, 1)
             # ec_decrypted should contain the decoded text
-            self.assertEqual(newMessage.ec_decrypted['organisations'][0]['expected_vaccinations'].decode('ascii'), text)
+            self.assertEqual(newMessage.ec_decrypted['organisations'][0]['expected_vaccinations'], text)
             # Stop the thread
             self.testQueue.put('stop')
             decryptor.join()

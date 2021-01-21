@@ -34,7 +34,8 @@ class DecryptEC(HarrieThread):
             logging.warning('Field unencrypted')
             return value
         else:
-            return self.box.decrypt(value, encoder=Base64Encoder)
+            value_decrypted = self.box.decrypt(value, encoder=Base64Encoder)
+            return value_decrypted.decode() if isinstance(value_decrypted, bytes) else value_decrypted
 
     def process(self, message: Message):
         """EC decrypt the EC encrypted fields in message"""

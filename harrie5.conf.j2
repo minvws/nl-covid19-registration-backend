@@ -96,8 +96,8 @@ api_post_sync = account_request/mark/{id}
 decrypt_fields = bsn, expected_vaccinations, organisations[].expected_vaccinations
 
 # Plugins applicable to this data
-validate_plugins = bsn, bsn_is_not_test
-enrich_plugins = bsn_transform, get_big_number, remove_bsn, jsonize_ecdecrypt
+validate_plugins =
+enrich_plugins = get_big_number, remove_bsn, jsonize_ecdecrypt
 # Fields that must be stored in an encrypted blob
 encrypt_fields = bsn
 
