@@ -56,14 +56,10 @@ class WriteAccountRequests(DBThread):
     def process(self, message: Message):
         values = {}
         logging.debug('msg#{} Get fields'.format(message.uuid))
-        for field in self.fields:
-            value = getattr(message, field, '')
-            # decode bytes
-            if isinstance(value, bytes):
-                value = value.decode()
-            if isinstance(value, dict):
-                value = json.dumps(value)
-            values[field] = value
+
+        # Is this not so nice? please improve. prio = low
+        values['request_data'] = self.request_data
+        values['external_id'] = message.uuid
 
         logging.debug('msg#{} Write to DB'.format(message.uuid))
         with self.connection.cursor() as cursor:
