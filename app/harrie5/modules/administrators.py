@@ -61,7 +61,7 @@ class AdminRegistration(threading.Thread):
     def connection(self):
         if self._connection is None:
             # Get relevant DB items from config
-            self._connection = psycopg2.connect(**self.dbconfig)
+            self._connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
         return self._connection
 
     def getStock(self, skip):

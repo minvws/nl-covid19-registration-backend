@@ -3,7 +3,7 @@ import traceback
 import io
 import queue
 import logging
-from typing import Dict, List, Tuple, Union
+from typing import Dict, List, Tuple, Union, Any
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -56,7 +56,7 @@ class Message:
     @property
     def external_id(self) -> str:
         """External message id, uuid was assigned by another system"""
-        return self._uuid
+        return self.uuid
 
     @property
     def fields(self) -> List:
@@ -75,7 +75,7 @@ class Message:
         self._error = message
         with io.StringIO() as trc:
             traceback.print_exc(file=trc)
-            self._exception = trc.getvalue()
+            self.exception = trc.getvalue()
         if self.errQueue is not None:
             self.errQueue.put(self)
 

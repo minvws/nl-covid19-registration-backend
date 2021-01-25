@@ -136,13 +136,5 @@ class DBThread(HarrieThread):
     def connection(self):
         if self._connection is None:
             # Get relevant DB items from config
-            # fmt: off
-            self._connection = psycopg2.connect(
-                **{
-                    k: v
-                    for k, v
-                    in config['database'].items()
-                    if k not in config.defaults()
-                })
-            # fmt: on
+            self._connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
         return self._connection

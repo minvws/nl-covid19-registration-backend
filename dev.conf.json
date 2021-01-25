@@ -1,13 +1,15 @@
 {
+    "env": "dev",
     "software_run_dir": "",
     "app": {
         "h4_url": "https://braniebananie.nl:4443",
-        "h4_cert_file": "waarisbrenno.crt",
-        "h4_key_file": "waarisbrenno.key",
-        "ec_priv_key_file": ".ec.priv",
-        "db_key_file": "keikozeiko.key",
+        "h4_cert_file": "certs/waarisbrenno.crt",
+        "h4_key_file": "certs/waarisbrenno.key",
+        "ec_priv_key_file": "certs/.ec.priv",
+        "db_key_file": "certs/keikozeiko.key",
         "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
         "log": {
+            "location": "/dev/log",
             "level": "DEBUG"
         },
         "db": {
@@ -20,6 +22,11 @@
             "ssl_root_cert": null,
             "ssl_cert": null,
             "ssl_key": null
+        },
+        "hsm": {
+            "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
+            "slot_label": "KEY MAN key",
+            "pin_file": "secrets/yubikey.pin"
         },
         "bsn": {
             "server_cert_file": "resources/cert/bsn-server-test-crt.key",

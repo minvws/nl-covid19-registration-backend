@@ -2,22 +2,22 @@
 # Communication with Harrie4
 # https://github.com/91divoc-ln/harrie-4/blob/main/docs/REQUIREMENTS.md
 harrie4_host = {{ app.h4_url  }}
-harrie4_cert = certs/{{ app.h4_cert_file }}
-harrie4_key = certs/{{ app.h4_key_file }}
+harrie4_cert = {{ app.h4_cert_file }}
+harrie4_key = {{ app.h4_key_file }}
 
 # Fields that are encrypted with an Elliptic Curve (EC) inside a message.
 # File that contains the key to decrypt the fields
-ec_priv_key_file = certs/{{ app.ec_priv_key_file }}
+ec_priv_key_file = {{ app.ec_priv_key_file }}
 
 # Configuration properties concerning the HSM interface
 # pkcs_module = /usr/lib64/pkcs11/libsofthsm2.so # SoftHSM on Fedora
 # pkcs_module = /usr/lib64/pkcs11/opensc-pkcs11.so # Yubikey on Fedora
-pkcs_module = /usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so
-hsm_slot_label = KEY MAN key
-hsm_pin_file = secrets/yubikey.pin
+pkcs_module = {{ app.hsm.pkcs_module }}
+hsm_slot_label = {{ app.hsm.slot_label }}
+hsm_pin_file = {{ app.hsm.pin_file }}
 
 # Key file used for encrypting private data
-encrypt_key_file = certs/{{ app.db_key_file }}
+encrypt_key_file = {{ app.db_key_file }}
 # static hash key is used for more entropy only
 static_hash_key = {{ app.static_hash_key }}
 
@@ -29,12 +29,12 @@ queuelimit = 1000
 
 
 [main]
-loglevel = {{ app.log.level  }}
+loglevel = {{ app.log.level }}
 logformat = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
 
 # Location used by the syslog handler.
 # /dev/log is a Unix domain socket which, on Fedora 33 and Ubuntu 20.04, sends logs to the syslog.
-loglocation = /dev/log
+loglocation = {{ app.log.location }}
 
 
 [AdminRegistration]
@@ -65,7 +65,7 @@ decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
 enrich_plugins = vaccination_number, postal_code, year_of_birth, bsn_transform,
                  selection_criterion, type_of_identification,
                  vaccination_location_postal_code_digits
-validate_plugins = bsn, selection_criterion, bsn_is_not_test
+validate_plugins = bsn, {% if env == 'prod' %}bsn_is_not_test{% else %}bsn_is_test{% endif %}
 
 # Fields that must be stored in an encrypted blob
 encrypt_fields = bsn, zorgnummer, date_of_vaccination, date_of_birth, note, surname, location
@@ -96,8 +96,9 @@ api_post_sync = account_request/mark/{id}
 decrypt_fields = bsn, expected_vaccinations, organisations[].expected_vaccinations
 
 # Plugins applicable to this data
-validate_plugins =
-enrich_plugins = get_big_number, remove_bsn, jsonize_ecdecrypt
+enrich_plugins = get_big_number, big, remove_bsn
+validate_plugins = bsn, {% if env == 'prod' %}bsn_is_not_test{% else %}bsn_is_test{% endif %}
+
 # Fields that must be stored in an encrypted blob
 encrypt_fields = bsn
 

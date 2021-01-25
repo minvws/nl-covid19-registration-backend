@@ -40,6 +40,6 @@ class Enrich(HarrieThread):
                     val,
                 )
             for key, value in plug.transform(*args).items():
-                if getattr(message, key, None) is not None:
+                if key in message.ec_decrypted:
                     logging.debug('Overwriting {} property'.format(key))
-                setattr(message, key, value)
+                message.ec_decrypted[key] = value

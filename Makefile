@@ -81,7 +81,7 @@ run-vaccinations: venv
     # Replaces run.sh.
 	@. .venv/bin/activate; . .env; python3 -m app.harrie5 --stream=vaccinations
 
-config: ## Create a development comfig file
+config: ## Create a development config file
 config: harrie5.conf.j2 dev.conf.json
 	@. .venv/bin/activate; python3 -m tools.create_conf
 
