@@ -90,11 +90,11 @@ class ExportRow:
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox,
                  bsn_service: BSNOpvragenService, charge_number_service: ChargeNumberService,
-                 *args):
+                 row_data):
         self._bsn_service = bsn_service
         self._charge_number_service = charge_number_service
 
-        self._row = dict(zip(ExportRow.table_columns, args))
+        self._row = dict(zip(ExportRow.table_columns, row_data))
         self._decrypted = self._decrypt(keyid, box)
 
     def _decrypt(self, keyid, box) -> dict:
@@ -206,7 +206,7 @@ class Exporter:
                     exported_ids.append(row.get_id())
                     amount += 1
                 except Exception:
-                    logging.warning(f"could not export vaccination with id {row_data['id']}")
+                    logging.warning(f"could not export vaccination with id {row_data[0]}")
 
         csvfile.seek(0)
         output = "Header;CIMS-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
