@@ -60,7 +60,7 @@ class ChargeNumberService:
         if not valid_alternatives:
             raise ValueError('could not recuperate batch number')
 
-        if len(valid_alternatives) == 0:
+        if len(valid_alternatives) == 1:
             return valid_alternatives[0]
 
         logging.warning(f'found {len(valid_alternatives)} valid alternatives for batch number {batch_number}')
@@ -112,14 +112,14 @@ class ExportRow:
         try:
             method = getattr(self, f"_get_{col_name}")
             return method()
-        except KeyError:
+        except AttributeError:
             return ""
 
     def get_csv_row(self):
         return [self.get_csv_column(col_name) for col_name in self.csv_columns]
 
     def validate(self):
-        for name, method in inspect.getmembers(self.__class__, predicate=inspect.ismethod):
+        for name, method in inspect.getmembers(self, predicate=inspect.ismethod):
             if name.startswith("_validate_"):
                 method()
 
@@ -131,9 +131,9 @@ class ExportRow:
             bdate = self._decrypted['date_of_birth_bsn']
         else:
             bsn = self._bsn_service.request(self._decrypted['bsn'])
-            if bsn['date_of_birth_bsn'] is None:
+            if bsn['Geboortedatum'] is None:
                 raise ValueError('BSN response does not contain date of birth')
-            bdate = bsn['date_of_birth_bsn'].Werkelijk
+            bdate = bsn['Geboortedatum'].Werkelijk
 
         return f"{bdate[-2:]}-{bdate[4:6]}-{bdate[:4]}"
 
@@ -161,7 +161,7 @@ class ExportRow:
         return self._row['selection_criterion']
 
     def _get_jab_date(self):
-        return datetime.strptime(self._row['date_of_vaccination'], _DATABASE_DATE_FORMAT)
+        return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d")
 
     def _validate_jab_after_delivery(self):
         batch_number = self._get_batchnummer()
