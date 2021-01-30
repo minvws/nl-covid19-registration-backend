@@ -34,7 +34,7 @@ class Notify(HarrieThread):
                 "datetime": datetime.now(),
                 "message": message.notification,
             }
-            retVal = self.session.post(self.api_notification, data=notification)
+            retVal = self.session.post(self.api_notification, json=notification)
 
     def run(self):
         """Notify uses a different run loop, it can receive work

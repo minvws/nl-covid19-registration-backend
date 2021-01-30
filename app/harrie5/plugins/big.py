@@ -48,9 +48,7 @@ def validate(big_nummer: str) -> bool:
     return big_info is not None
 
 
-def transform(big_nummer: str, validations: Dict[str, bool]) -> Dict[str, Any]:
-    if not validations.get("big", False):
-        return _EMPTY_DICT
+def transform(big_nummer: str) -> Dict[str, Any]:
 
     try:
         big_info = _BIG_SERVICE.retrieve(big_nummer)

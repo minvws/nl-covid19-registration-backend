@@ -58,7 +58,7 @@ class ChargeNumberService:
                 valid_alternatives.append(r['batch_number'])
 
         if not valid_alternatives:
-            raise ValueError('could not recuperate batch number')
+            raise ValueError('could not recuperate batch number ("{}")'.format(batch_number))
 
         if len(valid_alternatives) == 1:
             return valid_alternatives[0]
@@ -205,8 +205,8 @@ class Exporter:
                     csvwriter.writerow(row.get_csv_row())
                     exported_ids.append(row.get_id())
                     amount += 1
-                except Exception:
-                    logging.warning(f"could not export vaccination with id {row_data[0]}")
+                except Exception as e:
+                    logging.warning("could not export vaccination with id {}: {}".format(row_data[0], str(e)))
 
         csvfile.seek(0)
         output = "Header;CIMS-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
@@ -219,7 +219,6 @@ class Exporter:
         """
         Mark records as exported
         """
-        result = False
         try:
             with self.conn.cursor() as cursor:
                 cursor.execute(
@@ -232,12 +231,9 @@ class Exporter:
                         "execute insertexport (%s, %s, %s, %s);", (id, exported_at, recipient, initiator)
                     )
             self.conn.commit()
-            result = True
         except Exception as e:
             self.conn.rollback()
-            print("Marking the exported records as exported failed!", e)
-        return result
-
+            raise Exception("Marking the exported records as exported failed!", e)
 
 def encrypt(data, certificate):
     p = Popen(
@@ -252,9 +248,9 @@ def encrypt(data, certificate):
     output = p.communicate()  # Read encrypted data from stdout of the openssl process
     error = output[1].decode('utf-8')
     if len(error) > 0:
-        raise Exception("OpenSSL returned an error, something went wrong!", error)
+        raise Exception("OpenSSL returned an error", error)
     if p.returncode != 0:
-        raise Exception("OpenSSL returned a non zero return code, something went wrong!")
+        raise Exception("OpenSSL returned a non zero return code", p.returncode)
     encrypted_data = output[0].decode('utf-8')
     return encrypted_data
 
@@ -268,6 +264,7 @@ if __name__ == '__main__':
     parser.add_argument('-E', '--certificate', help='Path to an encryption certificate', default=None, type=str, required=False)
     parser.add_argument('-i', '--initiator', help='Initiator of the export action', default='not specified', type=str)
     parser.add_argument('-r', '--recipient', help='Recipient of the exported data', default='not specified', type=str)
+    parser.add_argument('-o', '--output', help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.pem])', default=None, type=str, required=False)
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
@@ -280,14 +277,14 @@ if __name__ == '__main__':
     elif args.certificate:
         print("Error: encryption certificate provided but encryption disabled, please use -E only in combination with -e")
         exit(1)
-        
+
     # Load keys
     keyfile = config['DEFAULT']['encrypt_key_file']
     try:
         with open(keyfile, 'r') as infile:
             key = infile.read().strip()
-    except IOError:
-        raise Exception('Fatal: encrypt_key file could not be read. Aborting.')
+    except IOError as e:
+        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', e)
     keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
@@ -311,5 +308,11 @@ if __name__ == '__main__':
     if encryption_cert:
         data = encrypt(data, encryption_cert)
 
-    if exporter.mark(ids, exported_at, args.initiator, args.recipient):  # After the records have been marked as exported...
-        print(data)  # ... print the exported data
+    output_filename = args.output if args.output else "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), ".pem" if encryption_cert else "")
+
+    with open(output_filename, "w") as output_file:
+        output_file.write(data)
+
+    exporter.mark(ids, exported_at, args.initiator, args.recipient)
+
+    print(output_filename)

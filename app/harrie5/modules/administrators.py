@@ -113,7 +113,7 @@ class AdminRegistration(threading.Thread):
 
     def register(self, **kwargs):
         id = kwargs.pop('id')
-        res = self._session.post(self.api_post_admin_url, data=kwargs)
+        res = self._session.post(self.api_post_admin_url, json=kwargs)
         self.write(id, **res)
 
     def run(self):
