@@ -15,7 +15,7 @@ from typing import Any, Dict
 from app.harrie5.config import config
 from app.harrie5.services.kvk import KvKOphalenInschrijvingService
 
-_KVK_SERVICE = KvKOphalenInschrijvingService()
+_KVK_SERVICE = None  # KvKOphalenInschrijvingService()
 _EMPTY_DICT = dict()
 
 

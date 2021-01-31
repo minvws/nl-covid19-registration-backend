@@ -264,7 +264,7 @@ if __name__ == '__main__':
     parser.add_argument('-E', '--certificate', help='Path to an encryption certificate', default=None, type=str, required=False)
     parser.add_argument('-i', '--initiator', help='Initiator of the export action', default='not specified', type=str)
     parser.add_argument('-r', '--recipient', help='Recipient of the exported data', default='not specified', type=str)
-    parser.add_argument('-o', '--output', help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.pem])', default=None, type=str, required=False)
+    parser.add_argument('-o', '--output', help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])', default=None, type=str, required=False)
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
@@ -308,7 +308,7 @@ if __name__ == '__main__':
     if encryption_cert:
         data = encrypt(data, encryption_cert)
 
-    output_filename = args.output if args.output else "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), ".pem" if encryption_cert else "")
+    output_filename = args.output if args.output else "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), ".smime" if encryption_cert else "")
 
     with open(output_filename, "w") as output_file:
         output_file.write(data)
