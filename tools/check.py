@@ -130,7 +130,7 @@ class Row:
     def _check_bsn_online(self):
         from app.harrie5.plugins.bsn import validate as BSNValidate
         try:
-            return BSNValidate(self._decrypt()['bsn'], self._decrypt['surname'], self._decrypt['date_of_birth'])
+            return BSNValidate(self._decrypted['bsn'], self._decrypted['surname'], self._decrypted['date_of_birth'])
         except Exception as e:
             return False, str(e)
 
