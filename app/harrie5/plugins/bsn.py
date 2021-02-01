@@ -54,8 +54,7 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
       - 'hendrix' ~ 'van hendrix' (similarity 0.8311688311688311)
     """
     if not bsn or not year_of_birth or not surname:
-        logging.error('received insufficient data to validate against')
-        return False
+        raise Exception('received insufficient data to validate against')
 
     year_of_birth = format.year_of_birth(year_of_birth)
     bsn = format.bsn(bsn)
@@ -85,15 +84,18 @@ class BsnTest(TestCase):
             validate()
 
     def test_bsn_fail(self):
-        self.assertRaises(validate('123', 'Test_Geslachtsnaam', '2000'))
+        with self.assertRaises(Exception):
+            validate('123', 'Test_Geslachtsnaam', '2000')
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_someone_else(self):
-        self.assertRaises(validate('123456782', 'Deze Niet', '2000'))
+        with self.assertRaises(Exception):
+            validate('123456782', 'Deze Niet', '2000')
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_different_year(self):
-        self.assertRaises(validate('123456782', 'Test_Geslachtsnaam', '1980'))
+        with self.assertRaises(Exception):
+            validate('123456782', 'Test_Geslachtsnaam', '1980')
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_close_by_name(self):

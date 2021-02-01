@@ -13,7 +13,6 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
-from app.harrie5.plugins.bsn import validate as BSNValidate
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
@@ -44,7 +43,7 @@ class Row:
         "payload",
         "exported_at",
         "recipient",
-        "initiator"
+        "initiator",
     ]
 
     @classmethod
@@ -129,8 +128,9 @@ class Row:
         return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d")
 
     def _check_bsn_online(self):
+        from app.harrie5.plugins.bsn import validate as BSNValidate
         try:
-            return BSNValidate(self._row['bsn'], self._row['surname'], self._row['year_of_birth'])
+            return BSNValidate(self._decrypt()['bsn'], self._decrypt['surname'], self._decrypt['date_of_birth'])
         except Exception as e:
             return False, str(e)
 
@@ -309,7 +309,7 @@ if __name__ == '__main__':
     data = filter_decrypted(data, decrypted_search)
     if checkbsn:
         for index in range(len(data)):
-            data[index].row['bsn_checked'] =  data[index]._check_bsn_online()
+            data[index]._row['bsn_checked'] =  data[index]._check_bsn_online()
 
     amount = len(data)
 
@@ -334,8 +334,11 @@ if __name__ == '__main__':
         "type_of_identification",
         "exported_at",
         "recipient",
-        "initiator"
+        "initiator",
     ]
+
+    if checkbsn:
+        fields.append("bsn_checked")
 
     if private:
         decrypted_fields = [
