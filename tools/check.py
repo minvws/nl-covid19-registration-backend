@@ -41,6 +41,9 @@ class Row:
         "region",
         "type_of_identification",
         "payload",
+        "exported_at",
+        "recipient",
+        "initiator"
     ]
 
     @classmethod
@@ -63,7 +66,8 @@ class Row:
                 where += " NOT"
             where += " EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
 
-        return "SELECT {} FROM vaccinations v{} ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), where, amount)
+        return "SELECT {} FROM vaccinations LEFT JOIN exported ON exported.vaccinations_id = vaccinations.id v{} " \
+               "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), where, amount)
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox, bsn_service: BSNOpvragenService, row_data):
         self._bsn_service = bsn_service
@@ -313,6 +317,9 @@ if __name__ == '__main__':
         "city",
         "region",
         "type_of_identification",
+        "exported_at",
+        "recipient",
+        "initiator"
     ]
 
     if private:
