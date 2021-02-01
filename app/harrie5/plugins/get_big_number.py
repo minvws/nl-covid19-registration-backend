@@ -40,7 +40,7 @@ def load_all():
     # Get the private key and derive the public key from it.
     with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
         private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
-        #public = private.public_key
+        # public = private.public_key
     # Create a encrypting SealedBox and keyid from public key
     # keyid = nacl.hash.blake2b(public.encode(), encoder=Base64Encoder).decode()
     # Create a decrypting SealedBox from private key

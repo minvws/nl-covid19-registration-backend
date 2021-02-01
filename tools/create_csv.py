@@ -4,7 +4,7 @@ import json
 import argparse
 import csv
 import io
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 import pytz
 from subprocess import PIPE, Popen
 import re
@@ -20,7 +20,7 @@ from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 
 
-_RE_ONLY_NUMBERS = re.compile('\D+')
+_RE_ONLY_NUMBERS = re.compile(r'\D+')
 _FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -234,6 +234,7 @@ class Exporter:
         except Exception as e:
             self.conn.rollback()
             raise Exception("Marking the exported records as exported failed!", e)
+
 
 def encrypt(data, certificate):
     p = Popen(

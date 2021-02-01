@@ -63,14 +63,14 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
     try:
         r = _BSN_SERVICE.request(bsn)
     except ValueError as e:
-        logging.info(f'failed to retrieve persoon data from bsn; errors {e}')
-        return False
+        raise Exception('failed to retrieve persoon data from bsn; errors {e}')
 
     if r['Geboortedatum'].Werkelijk[:4] != year_of_birth:
-        logging.info('failed because year of birth not identical')
-        return False
+        raise Exception('failed because year of birth not identical')
 
     matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, surname, r['VoorvoegselGeslachtsnaam'].Werkelijk)
+    if not matched:
+        raise Exception('failed because name is not identical or fuzzy matching')
     return matched
 
 
@@ -85,15 +85,15 @@ class BsnTest(TestCase):
             validate()
 
     def test_bsn_fail(self):
-        self.assertFalse(validate('123', 'Test_Geslachtsnaam', '2000'))
+        self.assertRaises(validate('123', 'Test_Geslachtsnaam', '2000'))
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_someone_else(self):
-        self.assertFalse(validate('123456782', 'Deze Niet', '2000'))
+        self.assertRaises(validate('123456782', 'Deze Niet', '2000'))
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_different_year(self):
-        self.assertFalse(validate('123456782', 'Test_Geslachtsnaam', '1980'))
+        self.assertRaises(validate('123456782', 'Test_Geslachtsnaam', '1980'))
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_close_by_name(self):
