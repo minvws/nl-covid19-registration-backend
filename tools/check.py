@@ -66,7 +66,7 @@ class Row:
                 where += " NOT"
             where += " EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
 
-        return "SELECT {} FROM vaccinations LEFT JOIN exported ON exported.vaccinations_id = vaccinations.id v{} " \
+        return "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {} " \
                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), where, amount)
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox, bsn_service: BSNOpvragenService, row_data):
