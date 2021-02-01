@@ -13,6 +13,7 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
+from app.harrie5.plugins.bsn import validate as BSNValidate
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
@@ -127,6 +128,11 @@ class Row:
     def _get_jab_date(self):
         return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d")
 
+    def _check_bsn_online(self):
+        try:
+            return BSNValidate(self._row['bsn'], self._row['surname'], self._row['year_of_birth'])
+        except Exception as e:
+            return False, str(e)
 
 class Query:
     def __init__(self, keyid, box, conn, bsn_service: BSNOpvragenService):
@@ -171,6 +177,7 @@ if __name__ == '__main__':
     # Non-encrypted query parameters
     parser.add_argument('-m', '--maximum', help='Maximum amount of records', default=42, type=int, required=False)
     parser.add_argument('-X', '--private', help='Show private information', action='store_true')
+    parser.add_argument('-x', '--checkbsn', help='Check BSN online', action='store_true')
     parser.add_argument('-E', '--exported', help='Only return exported records', action='store_true')
     parser.add_argument('-N', '--notexported', help='Only return non-exported records', action='store_true')
     parser.add_argument('-i', '--id', help='Database identifier', default=None, type=int, required=False)
@@ -209,6 +216,10 @@ if __name__ == '__main__':
     private = False
     if args.private:
         private = True
+
+    checkbsn = False
+    if args.checkbsn:
+        checkbsn = True
 
     search = {}
 
@@ -296,6 +307,10 @@ if __name__ == '__main__':
 
     amount_unfiltered = len(data)
     data = filter_decrypted(data, decrypted_search)
+    if checkbsn:
+        for index in range(len(data)):
+            data[index].row['bsn_checked'] =  data[index]._check_bsn_online()
+
     amount = len(data)
 
     fields = [
