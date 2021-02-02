@@ -48,26 +48,18 @@ class Row:
 
     @classmethod
     def sql(cls, search, amount, is_exported=None):
-        where = ""
+        wheres = []
         items = list(search.keys())
-        if len(items) > 0:
-            where += " WHERE"
         for index in range(len(items)):
-            where += " {} = %s".format(items[index])
-            if index < len(items) - 1:
-                where += " AND"
+            wheres += [" {} ".format(items[index]) + ("is null" if search[items[index]] == 'null' else "= %s")]
+            if search[items[index]] == 'null':
+                del items[index]
 
         if is_exported is not None:
-            if where != "":
-                where += " AND"
-            else:
-                where += " WHERE"
-            if is_exported:
-                where += " NOT"
-            where += " EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
+            wheres += [("NOT " if is_exported else "") + "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
 
-        return "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {} " \
-               "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), where, amount)
+        return "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
+               "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), "WHERE" if wheres else "", " AND ".join(wheres), amount)
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox, bsn_service: BSNOpvragenService, row_data):
         self._bsn_service = bsn_service
@@ -134,6 +126,7 @@ class Row:
         except Exception as e:
             return False, str(e)
 
+
 class Query:
     def __init__(self, keyid, box, conn, bsn_service: BSNOpvragenService):
         self.keyid = keyid
@@ -152,6 +145,7 @@ class Query:
                     rows.append(Row(self.keyid, self.box, self.bsn_service, row_data))
                 except Exception as e:
                     logging.warning("could not process vaccination with id {}: {}".format(row_data[0], str(e)))
+        self.conn.commit()
         return rows
 
 
@@ -187,7 +181,7 @@ if __name__ == '__main__':
     parser.add_argument('-a', '--applicator', help='Applicator', default=None, type=str, required=False)
     parser.add_argument('-A', '--agb', help='Database identifier', default=None, type=str, required=False)
     parser.add_argument('-s', '--selection', help='Selection criterion', default=None, type=int, required=False)
-    parser.add_argument('-y', '--year', help='Year of birth', default=None, type=int, required=False)
+    parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
     parser.add_argument('-1', '--first', help='First vaccination (YYYY-MM-DD)', default=None, type=str, required=False)  # DATE
     parser.add_argument('-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False)  # DATE
@@ -309,7 +303,15 @@ if __name__ == '__main__':
     data = filter_decrypted(data, decrypted_search)
     if checkbsn:
         for index in range(len(data)):
-            data[index]._row['bsn_checked'] =  data[index]._check_bsn_online()
+            data[index]._row['bsn_checked'] = data[index]._check_bsn_online()
+    if private:
+        for index in range(len(data)):
+            data[index]._decrypted['bsn_date_of_birth'] = None
+            data[index]._decrypted['bsn_surname'] = None
+            bsn = bsn_service.request(data[index]._decrypted['bsn'])
+            if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
+                data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
+                data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
 
     amount = len(data)
 
@@ -349,6 +351,8 @@ if __name__ == '__main__':
             'note',
             'surname',
             'location',
+            'bsn_date_of_birth',
+            'bsn_surname'
         ]
     else:
         decrypted_fields = [
