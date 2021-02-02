@@ -51,7 +51,10 @@ class Row:
         wheres = []
         items = list(search.keys())
         for index in range(len(items)):
-            wheres += [" {} ".format(items[index]) + ("is null" if search[items[index]] == 'null' else "= %s")]
+            if isinstance(search[items[index]], tuple):
+                wheres += [" {} ".format(items[index]) + "in(%s)"]
+            else:
+                wheres += [" {} ".format(items[index]) + ("is null" if search[items[index]] == 'null' else "= %s")]
             if search[items[index]] == 'null':
                 del items[index]
 
@@ -175,6 +178,7 @@ if __name__ == '__main__':
     parser.add_argument('-E', '--exported', help='Only return exported records', action='store_true')
     parser.add_argument('-N', '--notexported', help='Only return non-exported records', action='store_true')
     parser.add_argument('-i', '--id', help='Database identifier', default=None, type=int, required=False)
+    parser.add_argument('--idfromfile', help='Database identifier', default=None, type=str, required=False)
     parser.add_argument('-e', '--external', help='UUID', default=None, type=str, required=False)
     parser.add_argument('-l', '--lot', help='Lot number', default=None, type=str, required=False)
     parser.add_argument('-v', '--vaccinename', help='Vaccine name', default=None, type=str, required=False)
@@ -219,6 +223,8 @@ if __name__ == '__main__':
 
     if args.id:
         search["id"] = args.id
+    if args.idfromfile:
+        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])
     if args.external:
         search["external_id"] = args.external
     if args.lot:
