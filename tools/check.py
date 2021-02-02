@@ -52,7 +52,7 @@ class Row:
         items = list(search.keys())
         for index in range(len(items)):
             if isinstance(search[items[index]], tuple):
-                wheres += [" {} ".format(items[index]) + "in(%s)"]
+                wheres += [" {} ".format(items[index]) + "in %s"]
             else:
                 wheres += [" {} ".format(items[index]) + ("is null" if search[items[index]] == 'null' else "= %s")]
             if search[items[index]] == 'null':
