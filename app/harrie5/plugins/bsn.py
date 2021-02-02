@@ -68,9 +68,14 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
         raise Exception('failed because year of birth not identical')
 
     matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, surname, r['VoorvoegselGeslachtsnaam'].Werkelijk)
-    if not matched:
-        raise Exception('failed because name is not identical or fuzzy matching')
-    return matched
+    if matched:
+        return matched
+    pattern = re.compile(r'\w+')
+    for namepart in re.findall(pattern, surname):
+        matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, namepart, r['VoorvoegselGeslachtsnaam'].Werkelijk)
+        if matched:
+            return matched
+    raise Exception('failed because name is not identical or fuzzy matching')
 
 
 class BsnTest(TestCase):

@@ -18,3 +18,4 @@ requirements.old
 .coverage
 htmlcov
 harrie5.conf
+secrets
