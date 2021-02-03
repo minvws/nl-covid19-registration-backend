@@ -228,7 +228,7 @@ if __name__ == '__main__':
     logging.warning("Tools/check started in %s mode with search %s and private_search %s",
                     "private" if private else "unprivileged",
                     str(search),
-                    str(decsearchlist.keys()))
+                    str(decrypted_search.keys()))
 
     # Load keys
     keyfile = config['DEFAULT']['encrypt_key_file']
