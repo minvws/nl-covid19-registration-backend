@@ -54,7 +54,7 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
       - 'hendrix' ~ 'van hendrix' (similarity 0.8311688311688311)
     """
     if not bsn or not year_of_birth or not surname:
-        raise Exception('received insufficient data to validate against')
+        raise Exception('BSN: Received insufficient data to validate against.')
 
     year_of_birth = format.year_of_birth(year_of_birth)
     bsn = format.bsn(bsn)
@@ -62,10 +62,10 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
     try:
         r = _BSN_SERVICE.request(bsn)
     except ValueError as e:
-        raise Exception('failed to retrieve persoon data from bsn; errors {e}')
+        raise Exception('BSN: Failed to retrieve persoon data from BSN.')
 
     if r['Geboortedatum'].Werkelijk[:4] != year_of_birth:
-        raise Exception('failed because year of birth not identical')
+        raise Exception('BSN: Failed because year of birth not identical.')
 
     matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, surname, r['VoorvoegselGeslachtsnaam'].Werkelijk)
     if matched:
@@ -75,7 +75,7 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
         matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, namepart, r['VoorvoegselGeslachtsnaam'].Werkelijk)
         if matched:
             return matched
-    raise Exception('failed because name is not identical or fuzzy matching')
+    raise Exception('BSN: Failed because name is not identical or fuzzy matching.')
 
 
 class BsnTest(TestCase):

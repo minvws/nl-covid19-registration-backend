@@ -89,6 +89,22 @@ class Message:
         """Indication if message is still EC encrypted"""
         return self.ec_decrypted is None
 
+    @property
+    def source(self) -> str:
+        return self.ec_decrypted.get('source', 'unknown')
+
+    @property
+    def row_number(self) -> str:
+        return self.ec_decrypted.get('row_number', None)
+
+    @property
+    def filename(self) -> str:
+        return self.ec_decrypted.get('filename', None)
+
+    @property
+    def datetime(self) -> str:
+        return self.ec_decrypted.get('datetime', None)
+
     def __getattr__(self, name: str) -> object:
         """Return a message field as property, will automatically get the
         best result

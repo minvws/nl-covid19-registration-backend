@@ -21,7 +21,7 @@ def transform(postal_code):
         if match := getdigits.match(postal_code):
             retDict['postal_code_digits'] = int(match['digits'])
         else:
-            raise ValueError('Could not extract digits from postal code')
+            raise ValueError('Postal Code: could not extract digits from postal code.')
     return retDict
 
 

@@ -9,7 +9,6 @@ from app.harrie5.utils import format
 
 _BSN_SERVICE = BSNOpvragenService()
 
-
 def transformArgs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives

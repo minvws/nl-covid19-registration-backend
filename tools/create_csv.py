@@ -4,8 +4,7 @@ import json
 import argparse
 import csv
 import io
-from datetime import datetime, timedelta
-import pytz
+from datetime import datetime, timezone, timedelta
 from subprocess import PIPE, Popen
 import re
 import logging
@@ -303,7 +302,7 @@ if __name__ == '__main__':
     charge_number_service = ChargeNumberService()
 
     exporter = Exporter(keyid, box, conn, bsn_service, charge_number_service)
-    exported_at = datetime.now().replace(tzinfo=pytz.timezone("Europe/Amsterdam"))
+    exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
     data, ids = exporter.export(exported_at)
 
     if encryption_cert:

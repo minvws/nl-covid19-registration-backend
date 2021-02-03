@@ -25,7 +25,7 @@ def transform(birthdate):
     if match := getyear.match(birthdate):
         retDict['year_of_birth'] = int(match['year'])
     else:
-        raise ValueError('Could not extract year from birthdate')
+        raise ValueError('Year of Birth: Could not extract year from birthdate.')
     return retDict
 
 

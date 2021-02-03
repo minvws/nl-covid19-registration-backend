@@ -114,6 +114,7 @@ class HarrieThread(threading.Thread):
                     traceback.print_exc(file=sys.stderr)
                 logging.debug('got exception "{}", msg#{}'.format(str(ex), message.uuid))
                 message.error = str(ex)
+                message.notification = str(ex)
             finally:
                 self.inQueue.task_done()
 

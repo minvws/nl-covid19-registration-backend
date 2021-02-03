@@ -3,7 +3,6 @@ from app.harrie5.model import Message
 from datetime import datetime
 import logging
 import queue
-import pytz
 from app.harrie5.modules.thread import HarrieThread
 
 from app.harrie5.utils.api import HarrieSession
@@ -32,8 +31,12 @@ class Notify(HarrieThread):
         if message.notification and self.api_notification is not None:
             notification = {
                 "registrant": message.registrant,
-                "datetime": datetime.now(pytz.timezone("Europe/Amsterdam")).isoformat(),
+                "datetime": datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo).isoformat(timespec='seconds'),
                 "message": message.notification,
+                "source": message.source,
+                "source_row": message.row_number,
+                "source_filename": message.filename,
+                "source_submitted_at": message.datetime
             }
             retVal = self.session.post(self.api_notification, json=notification)
 
