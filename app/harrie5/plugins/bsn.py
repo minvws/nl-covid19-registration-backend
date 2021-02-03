@@ -1,7 +1,7 @@
 import unittest
 from unittest import TestCase
 import re
-import logging
+from unidecode import unidecode
 from app.harrie5.utils import format
 
 from app.harrie5.services.bsn import BSNOpvragenService
@@ -71,10 +71,15 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
     if matched:
         return matched
     pattern = re.compile(r'\w+')
-    for namepart in re.findall(pattern, surname):
+    for namepart in re.findall(pattern, surname) + re.findall(pattern, unidecode(surname)):
         matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, namepart, r['VoorvoegselGeslachtsnaam'].Werkelijk)
         if matched:
             return matched
+    for namepart in re.findall(pattern, r['Geslachtsnaam'].Werkelijk) + re.findall(pattern, unidecode(r['Geslachtsnaam'].Werkelijk)):
+        matched, _ = fuzzy.match_with_suffix(namepart, surname, r['VoorvoegselGeslachtsnaam'].Werkelijk)
+        if matched:
+            return matched
+
     raise Exception('BSN: Failed because name is not identical or fuzzy matching.')
 
 
