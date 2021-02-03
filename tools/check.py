@@ -3,8 +3,10 @@
 import json
 import argparse
 from datetime import datetime
-import re
 import logging
+from logging.handlers import SysLogHandler  # noqa: F401
+from logging import Formatter
+
 
 import psycopg2
 import nacl.secret
@@ -14,7 +16,6 @@ import app.harrie5.modules  # noqa: F401 Need to import modules because of circu
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 
-_RE_ONLY_NUMBERS = re.compile(r'\D+')
 _FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -83,45 +84,6 @@ class Row:
     def get_decrypted(self, field):
         return self._decrypted[field]
 
-    def get_id(self):
-        return self._row['id']
-
-    def _get_bsn(self):
-        return self._decrypted['bsn']
-
-    def _get_geboortedatum(self):
-        if 'date_of_birth_bsn' in self._decrypted:
-            bdate = self._decrypted['date_of_birth_bsn']
-        else:
-            bsn = self._bsn_service.request(self._decrypted['bsn'])
-            if bsn['Geboortedatum'] is None:
-                raise ValueError('BSN response does not contain date of birth')
-            bdate = bsn['Geboortedatum'].Werkelijk
-
-        return f"{bdate[-2:]}-{bdate[4:6]}-{bdate[:4]}"
-
-    def _get_geslachtsnaam(self):
-        return self._decrypted['surname']
-
-    def _get_datum_toediening(self):
-        date = self._decrypted['date_of_vaccination']
-        return f"{date[-2:]}-{date[5:7]}-{date[:4]}"
-
-    def _get_batchnummer(self):
-        batch_number = self._row['lot_number']
-        return batch_number
-
-    def _get_agb_code(self):
-        agb_code = self._row['agb_code']
-        # Remove all non-digit characters and add leading zeros
-        return '{0!s:>08}'.format(re.sub(_RE_ONLY_NUMBERS, "", agb_code))
-
-    def _get_selectie_criterium(self):
-        return self._row['selection_criterion']
-
-    def _get_jab_date(self):
-        return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d")
-
     def _check_bsn_online(self):
         from app.harrie5.plugins.bsn import validate as BSNValidate
         try:
@@ -167,6 +129,14 @@ def filter_decrypted(data, search):
 
 
 if __name__ == '__main__':
+    logger = logging.getLogger()  # Get the 'root' logger
+    logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
+    logHandler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
+    logger.addHandler(logHandler)
+
+    logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
+    logging.warning("Tools/check started")
+
     parser = argparse.ArgumentParser(prog='check')
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
@@ -195,8 +165,8 @@ if __name__ == '__main__':
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
     # Decrypted fields
-    parser.add_argument('-b', '--bsn', help='BSN (decrypted)', default=None, type=str, required=False)
-    parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', default=None, type=str, required=False)
+    parser.add_argument('-b', '--bsn', help='BSN (decrypted) will be read from input', action='store_true')
+    parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', action='store_true')
     parser.add_argument('-V', '--dateofvaccination', help='Date of vaccination (YYYY-MM-DD) (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-n', '--note', help='Note (decrypted)', default=None, type=str, required=False)
@@ -205,73 +175,54 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    exported = None
-    if args.exported:
-        exported = True
-    if args.notexported:
-        exported = False
-
-    private = False
-    if args.private:
-        private = True
-
-    checkbsn = False
-    if args.checkbsn:
-        checkbsn = True
+    exported = True if args.exported else (False if args.notexported else None)
+    private = True if args.private else False
+    checkbsn = True if args.checkbsn else False
 
     search = {}
-
-    if args.id:
-        search["id"] = args.id
-    if args.idfromfile:
-        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])
-    if args.external:
-        search["external_id"] = args.external
-    if args.lot:
-        search["lot_number"] = args.lot
-    if args.vaccinename:
-        search["vaccine_name"] = args.vaccinename
-    if args.applicator:
-        search["applicator"] = args.applicator
-    if args.agb:
-        search["agb_code"] = args.agb
-    if args.selection:
-        search["selection_criterion"] = args.selection
-    if args.year:
-        search["year_of_birth"] = args.year
-    if args.first:
-        search["first_vaccination"] = args.first
-    if args.second:
-        search["second_vaccination"] = args.second
-    if args.gender:
-        search["gender"] = args.gender
-    if args.postal:
-        search["postal_code_digits"] = args.postal
-    if args.locationpostal:
-        search["vaccination_location_postal_code_digits"] = args.locationpostal
-    if args.city:
-        search["city"] = args.city
-    if args.region:
-        search["region"] = args.region
-    if args.identification:
-        search["type_of_identification"] = args.identification
-
     decrypted_search = {}
 
+    searchlist = {"id": "id",
+                  "external_id": "external",
+                  "lot_number": "lot",
+                  "vaccine_name": "vaccinename",
+                  "applicator": "applicator",
+                  "agb_code": "agb",
+                  "selection_criterion": "selection",
+                  "year_of_birth": "year",
+                  "first_vaccination": "first",
+                  "second_vaccination": "second",
+                  "gender": "gender",
+                  "postal_code_digits": "postal",
+                  "vaccination_location_postal_code_digits": "locationpostal",
+                  "city": "city",
+                  "region": "region",
+                  "type_of_identification": "identification",
+                  }
+    decsearchlist = {"date_of_vaccination": "dateofvaccination",
+                     "date_of_birth": "dateofbirth",
+                     "note": "note",
+                     "surname": "surname",
+                     "location": "location",
+                     }
+
+    # First the specials
+    if args.idfromfile:
+        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])
     if args.bsn:
-        decrypted_search["bsn"] = args.bsn
+        decrypted_search["bsn"] = input('Please enter BSN: ')
     if args.zorgnummer:
-        decrypted_search["zorgnummer"] = args.zorgnummer
-    if args.dateofvaccination:
-        decrypted_search["date_of_vaccination"] = args.dateofvaccination
-    if args.dateofbirth:
-        decrypted_search["date_of_birth"] = args.dateofbirth
-    if args.note:
-        decrypted_search["note"] = args.note
-    if args.surname:
-        decrypted_search["surname"] = args.surname
-    if args.location:
-        decrypted_search["location"] = args.location
+        decrypted_search["zorgnummer"] = input('Please enter zorgnummer: ')
+
+    # Now the normals
+    for key in searchlist:
+        value = getattr(args, searchlist[key], None)
+        if value:
+            search[key] = value
+    for key in decsearchlist:
+        value = getattr(args, decsearchlist[key], None)
+        if value:
+            decrypted_search[key] = value
 
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
