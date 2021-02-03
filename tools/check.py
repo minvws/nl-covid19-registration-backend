@@ -129,13 +129,6 @@ def filter_decrypted(data, search):
 
 
 if __name__ == '__main__':
-    logger = logging.getLogger()  # Get the 'root' logger
-    logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
-    logHandler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
-    logger.addHandler(logHandler)
-
-    logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
-    logging.warning("Tools/check started")
 
     parser = argparse.ArgumentParser(prog='check')
     parser.add_argument(
@@ -225,6 +218,17 @@ if __name__ == '__main__':
             decrypted_search[key] = value
 
     config.read_file(args.config)  # Load configuration file into the global configuration object
+    # Setup logging
+    logger = logging.getLogger()  # Get the 'root' logger
+    logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
+    logHandler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
+    logger.addHandler(logHandler)
+
+    logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
+    logging.warning("Tools/check started in %s mode with search %s and private_search %s",
+                    "private" if private else "unprivileged",
+                    str(search),
+                    str(decsearchlist.keys()))
 
     # Load keys
     keyfile = config['DEFAULT']['encrypt_key_file']
@@ -336,6 +340,7 @@ if __name__ == '__main__':
 
     print()
     print("Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
+    logging.warning("Tools/check ended records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
 
     if too_many_results:
         print()
