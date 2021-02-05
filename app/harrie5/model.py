@@ -165,5 +165,9 @@ class Vaccination(Message):
     pass
 
 
+class VaccinationRedo(Message):
+    pass
+
+
 class AccountRequest(Message):
     pass

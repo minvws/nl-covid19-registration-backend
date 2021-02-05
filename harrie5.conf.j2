@@ -82,6 +82,36 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
                orig_message, city, region, digest, type_of_identification,
                digest, payload, orig_message, vaccination_location_postal_code_digits
 
+[VaccinationRedo]
+# Fiels that are encrypted in input
+decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
+                 date_of_vaccination, lot_number, location, vaccine_name,
+                 vaccination_number, agb_code, applicator, 
+                 applicator_function, selection_criterion, note, filename,
+                 row_number, type
+
+# Plugins applicable to this data
+enrich_plugins = vaccination_number, postal_code, year_of_birth,
+                 selection_criterion, type_of_identification,
+                 vaccination_location_postal_code_digits
+validate_plugins =
+
+# Fields that must be stored in an encrypted blob
+encrypt_fields = bsn, zorgnummer, date_of_vaccination, date_of_birth, note, surname, location, registrant, datetime
+
+# field names created for encrypted values
+enc_blob_name = payload
+enc_digest_name = digest
+enc_original_payload = orig_message
+
+# Fields that may be stored in plain text
+write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
+               selection_criterion, year_of_birth, postal_code_digits, 
+               first_vaccination, second_vaccination, gender, payload,
+               orig_message, city, region, digest, type_of_identification,
+               digest, payload, orig_message, vaccination_location_postal_code_digits
+
+
 
 [AccountRequest]
 # API get calls to retrieve data, at random, by id and a count of available data
