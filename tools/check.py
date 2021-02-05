@@ -275,7 +275,7 @@ if __name__ == '__main__':
     if checkbsn:
         for index, value in enumerate(data):
             data[index]._row['bsn_checked'] = data[index]._check_bsn_online()
-            if updatevalided and data[index]._row['bsn_checked'][0]:
+            if updatevalided and isinstance(data[index]._row['bsn_checked'], bool) and data[index]._row['bsn_checked']:
                 exporter.updaterecord(data[index]._row['id'], True)
 
     if private:
