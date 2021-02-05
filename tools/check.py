@@ -45,7 +45,6 @@ class Row:
         "exported_at",
         "recipient",
         "initiator",
-        "registrant",
     ]
 
     @classmethod
@@ -203,13 +202,13 @@ if __name__ == '__main__':
                   "region": "region",
                   "type_of_identification": "identification",
                   "validated": "uncheckedrecords",
-                  "registrant": "registrant",
                   }
     decsearchlist = {"date_of_vaccination": "dateofvaccination",
                      "date_of_birth": "dateofbirth",
                      "note": "note",
                      "surname": "surname",
                      "location": "location",
+                     "registrant": "registrant",
                      }
 
     # First the specials
@@ -317,7 +316,6 @@ if __name__ == '__main__':
         "exported_at",
         "recipient",
         "initiator",
-        "registrant",
     ]
 
     if checkbsn:
@@ -333,13 +331,17 @@ if __name__ == '__main__':
             'surname',
             'location',
             'bsn_date_of_birth',
-            'bsn_surname'
+            'bsn_surname',
+            'registrant',
+            'datetime'
         ]
     else:
         decrypted_fields = [
             'date_of_vaccination',
             'note',
             'location',
+            'registrant',
+            'datetime'
         ]
 
     print()

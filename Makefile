@@ -32,6 +32,10 @@ test: venv
 	# Skip the pretty report
 	# @. .venv/bin/activate; . .env; coverage html
 
+badges:
+	# run after qa tools are done. Most useful in the build process.
+	. .venv/bin/activate; coverage-badge -o zeiko_code_coverage.svg
+
 requirements: ## Create a new requirements file, use with care!
 requirements: .venv/bin/activate 
 	@cp requirements.txt requirements.old

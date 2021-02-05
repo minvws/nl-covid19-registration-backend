@@ -5,3 +5,4 @@ mypy
 autoflake
 coverage
 Jinja2
+coverage-badge
