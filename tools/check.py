@@ -45,6 +45,7 @@ class Row:
         "exported_at",
         "recipient",
         "initiator",
+        "registrant",
     ]
 
     @classmethod
@@ -165,6 +166,7 @@ if __name__ == '__main__':
     parser.add_argument('-C', '--city', help='City', default=None, type=str, required=False)
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
+    parser.add_argument('-R', '--registrant', help='Email of the registrant', default=None, type=str, required=False)
     # Decrypted fields
     parser.add_argument('-b', '--bsn', help='BSN (decrypted) will be read from input', action='store_true')
     parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', action='store_true')
@@ -201,6 +203,7 @@ if __name__ == '__main__':
                   "region": "region",
                   "type_of_identification": "identification",
                   "validated": "uncheckedrecords",
+                  "registrant": "registrant",
                   }
     decsearchlist = {"date_of_vaccination": "dateofvaccination",
                      "date_of_birth": "dateofbirth",
@@ -314,6 +317,7 @@ if __name__ == '__main__':
         "exported_at",
         "recipient",
         "initiator",
+        "registrant",
     ]
 
     if checkbsn:
