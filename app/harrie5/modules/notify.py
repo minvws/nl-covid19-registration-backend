@@ -3,6 +3,8 @@ from app.harrie5.model import Message
 from datetime import datetime
 import logging
 import queue
+import json
+
 from app.harrie5.modules.thread import HarrieThread
 
 from app.harrie5.utils.api import HarrieSession
@@ -29,10 +31,17 @@ class Notify(HarrieThread):
             msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
             raise Exception(msg)
         if message.notification and self.api_notification is not None:
+            notification_content = {
+                'message' : message.notification,
+                'year_of_birth' : message.ec_decrypted['date_of_birth'],
+                'surname': message.ec_decrypted['surname'],
+                'note': message.ec_decrypted['note'],
+            }
+
             notification = {
                 "registrant": message.registrant,
                 "datetime": datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo).isoformat(timespec='seconds'),
-                "message": message.notification,
+                "message": json.dumps(notification_content),
                 "source": message.source,
                 "source_row": message.row_number,
                 "source_filename": message.filename,

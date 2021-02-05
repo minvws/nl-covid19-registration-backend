@@ -113,11 +113,17 @@ class Query:
         self.conn.commit()
         return rows
 
+    def updaterecord(self, primaryid, validated):
+        with self.conn.cursor() as cursor:
+            sql="UPDATE vaccinations set validated = %s where id = %s"
+            cursor.execute(sql, (validated, primaryid))
+        self.conn.commit()
+
+
 
 def filter_decrypted(data, search):
     output = []
-    for index in range(len(data)):
-        entry = data[index]
+    for entry in data:
         skip = False
         for field in search:
             if not entry.get_decrypted(field) == search[field]:
@@ -138,6 +144,8 @@ if __name__ == '__main__':
     parser.add_argument('-m', '--maximum', help='Maximum amount of records', default=42, type=int, required=False)
     parser.add_argument('-X', '--private', help='Show private information', action='store_true')
     parser.add_argument('-x', '--checkbsn', help='Check BSN online', action='store_true')
+    parser.add_argument('-u', '--uncheckedrecords', help='only unchecked records', default=None, type=int, required=False)
+    parser.add_argument('-U', '--updatevalided', help='Update validated (needs -x explicitly set)', action='store_true')
     parser.add_argument('-E', '--exported', help='Only return exported records', action='store_true')
     parser.add_argument('-N', '--notexported', help='Only return non-exported records', action='store_true')
     parser.add_argument('-i', '--id', help='Database identifier', default=None, type=int, required=False)
@@ -169,8 +177,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     exported = True if args.exported else (False if args.notexported else None)
-    private = True if args.private else False
-    checkbsn = True if args.checkbsn else False
+    private = bool(args.private)
+    checkbsn = bool(args.checkbsn)
+    updatevalided = bool(args.updatevalided) and bool(checkbsn)
 
     search = {}
     decrypted_search = {}
@@ -191,6 +200,7 @@ if __name__ == '__main__':
                   "city": "city",
                   "region": "region",
                   "type_of_identification": "identification",
+                  "validated": "uncheckedrecords",
                   }
     decsearchlist = {"date_of_vaccination": "dateofvaccination",
                      "date_of_birth": "dateofbirth",
@@ -263,10 +273,13 @@ if __name__ == '__main__':
     amount_unfiltered = len(data)
     data = filter_decrypted(data, decrypted_search)
     if checkbsn:
-        for index in range(len(data)):
+        for index, value in enumerate(data):
             data[index]._row['bsn_checked'] = data[index]._check_bsn_online()
+            if updatevalided and data[index]._row['bsn_checked'][0]:
+                exporter.updaterecord(data[index]._row['id'], True)
+
     if private:
-        for index in range(len(data)):
+        for index, value in enumerate(data):
             data[index]._decrypted['bsn_date_of_birth'] = None
             data[index]._decrypted['bsn_surname'] = None
             bsn = bsn_service.request(data[index]._decrypted['bsn'])
@@ -324,15 +337,15 @@ if __name__ == '__main__':
 
     print()
 
-    for index in range(len(data)):
+    for record in data:
         print("---- [ Result #{:<8} ] ------------------------------------------------------------------------------------------------------".format(index))
-        for n in range(len(fields)):
-            value = data[index].get_field(fields[n])
+        for n, _ in enumerate(fields):
+            value = record.get_field(fields[n])
             if not value:
                 value = "NULL"
             print("{:<40} | {}".format(fields[n], value))
-        for n in range(len(decrypted_fields)):
-            value = data[index].get_decrypted(decrypted_fields[n])
+        for n, _ in enumerate(decrypted_fields):
+            value = record.get_decrypted(decrypted_fields[n])
             if not value:
                 value = "NULL"
             print("{:<40} | {}".format("* " + decrypted_fields[n], value))
