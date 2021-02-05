@@ -337,18 +337,14 @@ if __name__ == '__main__':
 
     print()
 
-    for record in data:
-        print("---- [ Result #{:<8} ] ------------------------------------------------------------------------------------------------------".format(index))
-        for n, _ in enumerate(fields):
-            value = record.get_field(fields[n])
-            if not value:
-                value = "NULL"
-            print("{:<40} | {}".format(fields[n], value))
-        for n, _ in enumerate(decrypted_fields):
-            value = record.get_decrypted(decrypted_fields[n])
-            if not value:
-                value = "NULL"
-            print("{:<40} | {}".format("* " + decrypted_fields[n], value))
+    for index, record in enumerate(data):
+        print("---- [ Result #{:<8} {}] ".format(index, "-" * 52))
+        for field in fields:
+            value = record.get_field(field)
+            print("{:<40} | {}".format(field, value if value else "NULL"))
+        for field in decrypted_fields:
+            value = record.get_decrypted(field)
+            print("{:<40} | {}".format("* " + field, value if value else "NULL"))
         print()
 
     print()
