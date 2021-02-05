@@ -48,12 +48,6 @@ class WriteVaccinations(DBThread):
                 self.connection.commit()
 
 class WriteUpdateVaccinations(WriteVaccinations):
-    def __init__(self, cls: Message, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        super().__init__(inQueue, outQueue)
-        # Get fields that should be stored encrypted
-        self.fields = cls.getFields('write_fields')
-        self.start()
-    
     def process(self, message: Message):
         values = {}
         logging.debug('msg#{} Get fields'.format(message.uuid))
@@ -69,7 +63,7 @@ class WriteUpdateVaccinations(WriteVaccinations):
         logging.debug('msg#{} Write to DB'.format(message.uuid))
         with self.connection.cursor() as cursor:
             # All empty fields should not be updated
-            for field in values.keys():
+            for field in list(values.keys()):
                 if not values[field]:
                     del(values[field])
             # create a comma seperated list of fieldnames
@@ -81,7 +75,7 @@ class WriteUpdateVaccinations(WriteVaccinations):
             # get identifier.
             values['uuid'] = message.uuid
             # format the SQL statement
-            sql = 'UPDATE {} SET ({}) WHERE external_id=%(uuid)s;'
+            sql = 'UPDATE {} SET {} WHERE external_id=%(uuid)s;'
             sql = sql.format('vaccinations', fieldnamesandvalues)
 
             try:

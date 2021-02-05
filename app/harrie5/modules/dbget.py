@@ -11,10 +11,11 @@ import psycopg2
 class DBGet(DBThread):
     def __init__(self, cls: Message, errQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
         """Get thread does not have/use inQueue, it retrieves data from
-        harrie-4
+        database
         """
         super().__init__(outQueue=outQueue)
         self.errQueue = errQueue
+        self.cls = cls
         self.start()
 
     def run(self):
