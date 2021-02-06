@@ -18,10 +18,10 @@ def validateArgs():
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
     """
-    return ['bsn', 'surname', 'date_of_birth']
+    return ['bsn', 'surname', 'date_of_birth', 'type']
 
 
-def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
+def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:
     """
     Validate if a person with the given attributes exists.
 
@@ -53,6 +53,9 @@ def validate(bsn: str, surname: str, year_of_birth: str) -> bool:
       - 'hendricks' ~ 'hendrix' similarity 0.9047619047619048
       - 'hendrix' ~ 'van hendrix' (similarity 0.8311688311688311)
     """
+    if not type == "bsn":
+        return False # Registration type is not BSN, do not validate
+
     if not bsn or not year_of_birth or not surname:
         raise Exception('BSN: Received insufficient data to validate against.')
 

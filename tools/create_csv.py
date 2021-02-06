@@ -85,6 +85,7 @@ class ExportRow:
         FROM vaccinations v
         WHERE type_of_identification = 'bsn'
         AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)
+        AND validated = TRUE;
         """ % ", ".join(cls.table_columns)
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox,
