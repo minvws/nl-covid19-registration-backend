@@ -3,6 +3,7 @@ import time
 
 from app.harrie5.config import config
 
+from app.harrie5.streams._util import monitor_threads
 
 from app.harrie5.modules.error import Error
 from app.harrie5.modules.dbget import DBGet
@@ -19,8 +20,8 @@ from app.harrie5.model import VaccinationRedo
 def start():
     # First setup the needed queues
     queueLimit = int(config['main']['queuelimit'])
-    errorQueue = queue.Queue(queueLimit)
-    receivedQueue = queue.Queue(queueLimit)
+    errorQueue = queue.Queue()  # Fill my memory please
+    receivedQueue = queue.Queue()  # Don't block please
     SMIMEdecryptedQueue = queue.Queue(queueLimit)
     ECdecryptedQueue = queue.Queue(queueLimit)
     enrichedQueue = queue.Queue(queueLimit)
@@ -43,4 +44,5 @@ def start():
 
     threads = {t.name: (t, t.__initargs__) for t in threads}
     while True:
+        monitor_threads(threads)
         time.sleep(0.5)

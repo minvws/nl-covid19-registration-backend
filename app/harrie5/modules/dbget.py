@@ -28,3 +28,5 @@ class DBGet(DBThread):
                 logging.debug('Created msg#{}'.format(uuid))
                 self.outQueue.put(message)
             self.connection.commit()
+        while True:
+            time.sleep(3600)
