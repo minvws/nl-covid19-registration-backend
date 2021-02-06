@@ -62,6 +62,8 @@ class Row:
         if is_exported is not None:
             wheres += [("NOT " if is_exported else "") + "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
 
+        wheres += ["version is not null"]
+
         return "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), "WHERE" if wheres else "", " AND ".join(wheres), amount)
 

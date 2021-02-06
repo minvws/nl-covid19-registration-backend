@@ -13,6 +13,7 @@ from app.harrie5.modules.enrich import Enrich
 from app.harrie5.modules.validate import Validate
 from app.harrie5.modules.encrypt import Encrypt
 from app.harrie5.modules.write import WriteUpdateVaccinations
+from app.harrie5.modules.cleanqueue import CleanQueue
 
 from app.harrie5.model import VaccinationRedo
 
@@ -40,6 +41,7 @@ def start():
         Enrich(VaccinationRedo, validatedQueue, enrichedQueue),
         Encrypt(VaccinationRedo, enrichedQueue, encryptedQueue),
         WriteUpdateVaccinations(VaccinationRedo, encryptedQueue, writtenQueue),
+        CleanQueue(VaccinationRedo, inQueues=(writtenQueue, )),
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}
