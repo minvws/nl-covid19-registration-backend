@@ -309,6 +309,8 @@ if __name__ == '__main__':
                         postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
                         if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
                             exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
+                    if bsn['Geslachtsaanduiding'] and data[index]._row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():
+                        exporter.updaterecord('gender', data[index]._row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
             except ValueError:  # bsn voldoet niet aan formaat
                 pass
 
