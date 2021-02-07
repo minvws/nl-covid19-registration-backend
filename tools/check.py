@@ -146,7 +146,7 @@ if __name__ == '__main__':
     parser.add_argument('-m', '--maximum', help='Maximum amount of records', default=42, type=int, required=False)
     parser.add_argument('-X', '--private', help='Show private information', action='store_true')
     parser.add_argument('-x', '--checkbsn', help='Check BSN online', action='store_true')
-    parser.add_argument('-u', '--uncheckedrecords', help='only unchecked records', default=None, type=int, required=False)
+    parser.add_argument('-u', '--uncheckedrecords', help='only unchecked records', default=None, type=str, required=False)
     parser.add_argument('-U', '--updatevalided', help='Update validated (needs -x explicitly set)', action='store_true')
     parser.add_argument('-E', '--exported', help='Only return exported records', action='store_true')
     parser.add_argument('-N', '--notexported', help='Only return non-exported records', action='store_true')

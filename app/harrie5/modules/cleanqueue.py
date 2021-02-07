@@ -10,7 +10,6 @@ class CleanQueue(Notify):
         harrie-4. It can have multiple inQueue's
         """
         super().__init__(cls, inQueues)
-        self.start()
 
     def process(self, message: Message):
         pass
