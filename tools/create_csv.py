@@ -4,7 +4,7 @@ import json
 import argparse
 import csv
 import io
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from subprocess import PIPE, Popen
 import re
 import logging
@@ -21,17 +21,17 @@ from app.harrie5.config import config
 
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
-_FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
+_FIRST_EVER = date(2021, 1, 6)
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
 
 class Postcode2Service:
     table_columns = ["location", "pc2"]
-    
+
     def __init__(self, conn):
         self.conn = conn
         self.locations = {}
-        
+
         # Load translation table
         with self.conn.cursor() as cursor:
             cursor.execute(self.sql())
@@ -55,50 +55,67 @@ class Postcode2Service:
             raise Exception("unknown location " + location)
 
 class ChargeNumberService:
-    def __init__(self):
-        with open('resources/master-data/charge-numbers.csv', 'r') as f:
-            self.charge_numbers = [row for row in csv.DictReader(f, delimiter=";")]
-        self.by_batch_number = {row['batch_number']: row for row in self.charge_numbers}
+    table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date", "created_at", "updated_at"]
+
+    def __init__(self, conn):
+        self.conn = conn
+        self.charge_numbers = []
+
+        # Load table
+        with self.conn.cursor() as cursor:
+            cursor.execute(self.sql())
+            for row_data in cursor.fetchall():
+                row = dict(zip(self.table_columns, row_data))
+                self.charge_numbers.append(row)
+
+        self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
         self.first_delivery = {
-            row['batch_number']: datetime.strptime(row['first_delivery_date'], _EXPORT_DATE_FORMAT)
+            row['lot_number']: row['entry_date']
             for row in self.charge_numbers
         }
 
-    def to_valid_batch_number(self, batch_number: str) -> str:
-        if not batch_number:
+    @classmethod
+    def sql(cls):
+        return "SELECT %s FROM public.vaccine_batches;" % ", ".join(cls.table_columns)
+
+    def to_valid_lot_number(self, lot_number: str) -> str:
+        if not lot_number:
             raise ValueError('cannot convert empty batch number to valid batch number')
 
-        batch_number = batch_number.upper()
-        batch_number = batch_number.replace(" ", "")
+        lot_number = lot_number.upper()
+        lot_number = lot_number.replace(" ", "")
 
         valid_alternatives = []
         for r in self.charge_numbers:
-            if r['batch_number'] == batch_number:
-                return batch_number
+            if r['lot_number'] == lot_number:
+                return lot_number
 
             # catch cases where people have entered '6795' --> EJ6795
             # 6795... moderna 300046795 --> 300046795
-            if r['batch_number'].find(batch_number) >= 0:
-                valid_alternatives.append(r['batch_number'])
+            if r['lot_number'].find(lot_number) >= 0:
+                valid_alternatives.append(r['lot_number'])
 
             # 'Pfizer-BioNTech EJ6795'  --> EJ6795
-            elif batch_number.find(r['batch_number']) >= 0:
-                valid_alternatives.append(r['batch_number'])
+            elif lot_number.find(r['lot_number']) >= 0:
+                valid_alternatives.append(r['lot_number'])
 
         if not valid_alternatives:
-            raise ValueError('could not recuperate batch number ("{}")'.format(batch_number))
+            raise ValueError('could not recuperate batch number ("{}")'.format(lot_number))
 
         if len(valid_alternatives) == 1:
             return valid_alternatives[0]
 
-        logging.warning(f'found {len(valid_alternatives)} valid alternatives for batch number {batch_number}')
+        logging.warning(f'found {len(valid_alternatives)} valid alternatives for batch number {lot_number}')
         return sorted(valid_alternatives, key=lambda b: len(b))[0]
 
-    def get_first_delivery_date(self, batch_number: str) -> datetime:
-        return self.first_delivery[batch_number]
+    def get_first_delivery_date(self, lot_number: str) -> date:
+        return self.first_delivery[lot_number]
 
-    def get_charge_number(self, batch_number: str) -> str:
-        return self.by_batch_number[batch_number]['charge_number']
+    def get_lot_number(self, lot_number: str) -> str:
+        return self.by_lot_number[lot_number]['lot_number']
+
+    def get_hpk_code(self, lot_number: str) -> str:
+        return self.by_lot_number[lot_number]['hpk_code']
 
 
 class ExportRow:
@@ -181,12 +198,12 @@ class ExportRow:
         return f"{date[-2:]}-{date[5:7]}-{date[:4]}"
 
     def _get_vaccinnaam(self):
-        batch_number = self._get_batchnummer()
-        return self._charge_number_service.get_charge_number(batch_number)
+        lot_number = self._get_batchnummer()
+        return self._charge_number_service.get_hpk_code(lot_number)
 
     def _get_batchnummer(self):
-        batch_number = self._charge_number_service.to_valid_batch_number(self._row['lot_number'])
-        return batch_number
+        lot_number = self._charge_number_service.to_valid_lot_number(self._row['lot_number'])
+        return lot_number
 
     def _get_agb_code(self):
         agb_code = self._row['agb_code']
@@ -197,11 +214,11 @@ class ExportRow:
         return self._row['selection_criterion']
 
     def _get_jab_date(self):
-        return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d")
-    
+        return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d").date()
+
     def _get_postcode2(self):
         return self._postcode2_service.location_to_postcode2(self._decrypted['location'])
-    
+
     def _get_vaccination_number(self):
         if self._row["first_vaccination"] and (not self._row["second_vaccination"]):
             return 1
@@ -211,14 +228,14 @@ class ExportRow:
             raise Exception("Record is both first and second vaccination, database error?!")
 
     def _validate_jab_after_delivery(self):
-        batch_number = self._get_batchnummer()
-        assert self._charge_number_service.get_first_delivery_date(batch_number) <= self._get_jab_date()
+        lot_number = self._get_batchnummer()
+        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date()
 
     def _validate_after_first_ever(self):
         assert _FIRST_EVER <= self._get_jab_date()
 
     def _validate_before_tomorrow(self):
-        assert self._get_jab_date() < datetime.now() + timedelta(days=1)
+        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date()
 
 
 class Exporter:
@@ -354,7 +371,7 @@ if __name__ == '__main__':
     # fmt: on
 
     bsn_service = BSNOpvragenService()
-    charge_number_service = ChargeNumberService()
+    charge_number_service = ChargeNumberService(conn)
     postcode2_service = Postcode2Service(conn)
 
     exporter = Exporter(keyid, box, conn, bsn_service, charge_number_service, postcode2_service)
@@ -363,7 +380,7 @@ if __name__ == '__main__':
 
     if encryption_cert:
         data = encrypt(data, encryption_cert)
-        
+
     if args.dpv210:
         default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"), ".smime" if encryption_cert else "")
     else:

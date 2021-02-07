@@ -295,19 +295,22 @@ if __name__ == '__main__':
         for index, value in enumerate(data):
             data[index]._decrypted['bsn_date_of_birth'] = None
             data[index]._decrypted['bsn_surname'] = None
-            bsn = bsn_service.request(data[index]._decrypted['bsn'])
-            if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
-                data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
-                data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
-            if updatevalided:
-                if bsn['Woonplaatsnaam'] and data[index]._row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
-                    exporter.updaterecord('city', data[index]._row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                if bsn['GemeenteVanInschrijving'] and data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
-                    exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
-                if bsn['Postcode']:
-                    postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
-                    if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
-                        exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
+            try:
+                bsn = bsn_service.request(data[index]._decrypted['bsn'])
+                if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
+                    data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
+                    data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
+                if updatevalided:
+                    if bsn['Woonplaatsnaam'] and data[index]._row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
+                        exporter.updaterecord('city', data[index]._row['id'], bsn['Woonplaatsnaam'].Werkelijk)
+                    if bsn['GemeenteVanInschrijving'] and data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
+                        exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
+                    if bsn['Postcode'].Werkelijk:
+                        postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
+                        if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
+                            exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
+            except ValueError:  # bsn voldoet niet aan formaat
+                pass
 
     amount = len(data)
 
