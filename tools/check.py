@@ -68,7 +68,7 @@ class Row:
         wheres += ["version is not null"]
 
         return ("SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
-                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), 
+                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns),
                                                    "WHERE " if wheres else "", " AND ".join(wheres), amount),
                 search)
 
@@ -120,9 +120,9 @@ class Query:
         self.conn.commit()
         return rows
 
-    def updaterecord(self, primaryid, validated):
+    def updaterecord(self, field, primaryid, validated):
         with self.conn.cursor() as cursor:
-            sql="UPDATE vaccinations set validated = %s where id = %s"
+            sql="UPDATE vaccinations set {} = %s where id = %s".format(field)
             cursor.execute(sql, (validated, primaryid))
         self.conn.commit()
 
@@ -286,9 +286,10 @@ if __name__ == '__main__':
             data[index]._row['bsn_checked'] = data[index]._check_bsn_online()
             if updatevalided:
                 if isinstance(data[index]._row['bsn_checked'], bool) and data[index]._row['bsn_checked']:
-                    exporter.updaterecord(data[index]._row['id'], True)
+                    exporter.updaterecord('validated', data[index]._row['id'], True)
                 else:
-                    exporter.updaterecord(data[index]._row['id'], False)
+                    exporter.updaterecord('validated', data[index]._row['id'], False)
+
 
     if private:
         for index, value in enumerate(data):
@@ -298,6 +299,14 @@ if __name__ == '__main__':
             if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
                 data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
                 data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
+            if updatevalided:
+                if data[index]._row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
+                    exporter.updaterecord('city', data[index]._row['id'], bsn['Woonplaatsnaam'].Werkelijk)
+                if data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
+                    exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
+                postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
+                if postal_code_int is not None and data[index]._row['postal_code_digits'] != postal_code_int:
+                    exporter.updaterecord('postal_code_digits', data[index]._row['id'], False)
 
     amount = len(data)
 

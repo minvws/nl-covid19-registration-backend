@@ -40,7 +40,7 @@ class Notify(HarrieThread):
 
             notification = {
                 "registrant": message.registrant,
-                "datetime": datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo).isoformat(timespec='seconds'),
+                "datetime": message.datetime,
                 "message": json.dumps(notification_content),
                 "source": message.source,
                 "source_row": message.row_number,
