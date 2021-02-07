@@ -9,6 +9,7 @@ from subprocess import PIPE, Popen
 import re
 import logging
 import inspect
+import random
 
 import psycopg2
 import nacl.secret
@@ -24,6 +25,34 @@ _FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
 
+class Postcode2Service:
+    table_columns = ["location", "pc2"]
+    
+    def __init__(self, conn):
+        self.conn = conn
+        self.locations = {}
+        
+        # Load translation table
+        with self.conn.cursor() as cursor:
+            cursor.execute(self.sql())
+            for row_data in cursor.fetchall():
+                row = dict(zip(self.table_columns, row_data))
+                location = row[self.table_columns[0]]
+                postcode = row[self.table_columns[1]]
+                if not location in self.locations:
+                    self.locations[location] = []
+                self.locations[location].append(postcode)
+
+    @classmethod
+    def sql(cls):
+        return "SELECT %s FROM public.locations;" % ", ".join(cls.table_columns)
+
+    def location_to_postcode2(self, location: str) -> str:
+        if location in self.locations:
+            postcodes = self.locations[location]
+            return postcodes[0] if len(postcodes) == 1 else postcodes[random.randint(0,len(postcodes) - 1)]
+        else:
+            raise Exception("unknown location " + location)
 
 class ChargeNumberService:
     def __init__(self):
@@ -73,26 +102,29 @@ class ChargeNumberService:
 
 
 class ExportRow:
-    table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth", "selection_criterion"]
-    csv_columns = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
+    table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth", "selection_criterion", "first_vaccination", "second_vaccination"]
+    csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
                    "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
                    "selectie_criterium"]
+    csv_columns_210 = ["external_id", "geboortejaar", "geslachtsnaam", "postcode2", "datum_toediening", "vaccinnaam",
+                    "batchnummer", "selectie_criterium", "vaccination_number"]
 
     @classmethod
-    def sql(cls):
+    def sql(cls, dpv210):
         return """
-        SELECT %s
+        SELECT {}
         FROM vaccinations v
-        WHERE type_of_identification = 'bsn'
+        WHERE type_of_identification = '{}'
         AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)
         AND validated = TRUE;
-        """ % ", ".join(cls.table_columns)
+        """.format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn")
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox,
                  bsn_service: BSNOpvragenService, charge_number_service: ChargeNumberService,
-                 row_data):
+                 postcode2_service: Postcode2Service, row_data):
         self._bsn_service = bsn_service
         self._charge_number_service = charge_number_service
+        self._postcode2_service = postcode2_service
 
         self._row = dict(zip(ExportRow.table_columns, row_data))
         self._decrypted = self._decrypt(keyid, box)
@@ -115,8 +147,9 @@ class ExportRow:
         except AttributeError:
             return ""
 
-    def get_csv_row(self):
-        return [self.get_csv_column(col_name) for col_name in self.csv_columns]
+    def get_csv_row(self, dpv210):
+        columns = self.csv_columns_210 if dpv210 else self.csv_columns_161
+        return [self.get_csv_column(col_name) for col_name in columns]
 
     def validate(self):
         for name, method in inspect.getmembers(self, predicate=inspect.ismethod):
@@ -136,6 +169,9 @@ class ExportRow:
             bdate = bsn['Geboortedatum'].Werkelijk
 
         return f"{bdate[-2:]}-{bdate[4:6]}-{bdate[:4]}"
+    
+    def _get_geboortejaar(self):
+        return self._decrypted['date_of_birth']
 
     def _get_geslachtsnaam(self):
         return self._decrypted['surname']
@@ -162,6 +198,17 @@ class ExportRow:
 
     def _get_jab_date(self):
         return datetime.strptime(self._decrypted['date_of_vaccination'], "%Y-%m-%d")
+    
+    def _get_postcode2(self):
+        return self._postcode2_service.location_to_postcode2(self._decrypted['location'])
+    
+    def _get_vaccination_number(self):
+        if self._row["first_vaccination"] and (not self._row["second_vaccination"]):
+            return 1
+        elif (not self._row["first_vaccination"]) and self._row["second_vaccination"]:
+            return 2
+        else:
+            raise Exception("Record is both first and second vaccination, database error?!")
 
     def _validate_jab_after_delivery(self):
         batch_number = self._get_batchnummer()
@@ -176,14 +223,17 @@ class ExportRow:
 
 class Exporter:
     def __init__(self, keyid, box, conn,
-                 bsn_service: BSNOpvragenService, charge_number_service: ChargeNumberService):
+                 bsn_service: BSNOpvragenService,
+                 charge_number_service: ChargeNumberService,
+                 postcode2_service: Postcode2Service):
         self.keyid = keyid
         self.box = box
         self.conn = conn
         self.bsn_service = bsn_service
         self.charge_number_service = charge_number_service
+        self.postcode2_service = postcode2_service
 
-    def export(self, exported_at):
+    def export(self, exported_at, dpv210):
         """
         Export all vaccinations that have not yet been exported
 
@@ -195,21 +245,24 @@ class Exporter:
         exported_ids = []
         amount = 0
         with self.conn.cursor() as cursor:
-            cursor.execute(ExportRow.sql())
+            cursor.execute(ExportRow.sql(dpv210))
             for row_data in cursor.fetchall():
                 try:
                     row = ExportRow(self.keyid, self.box, self.bsn_service, self.charge_number_service,
-                                    row_data)
+                                    self.postcode2_service, row_data)
                     row.validate()
 
-                    csvwriter.writerow(row.get_csv_row())
+                    csvwriter.writerow(row.get_csv_row(dpv210))
                     exported_ids.append(row.get_id())
                     amount += 1
                 except Exception as e:
                     logging.warning("could not export vaccination with id {}: {}".format(row_data[0], str(e)))
 
         csvfile.seek(0)
-        output = "Header;CIMS-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
+        if dpv210:
+            output = "Header;CIMS210-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
+        else:
+            output = "Header;CIMS-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
         for line in csvfile:
             output += line.strip() + "\n"
 
@@ -266,6 +319,7 @@ if __name__ == '__main__':
     parser.add_argument('-i', '--initiator', help='Initiator of the export action', default='not specified', type=str)
     parser.add_argument('-r', '--recipient', help='Recipient of the exported data', default='not specified', type=str)
     parser.add_argument('-o', '--output', help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])', default=None, type=str, required=False)
+    parser.add_argument('-n', '--dpv210', help='Export DPV210 (anonymous data)', action='store_true')
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
@@ -301,19 +355,26 @@ if __name__ == '__main__':
 
     bsn_service = BSNOpvragenService()
     charge_number_service = ChargeNumberService()
+    postcode2_service = Postcode2Service(conn)
 
-    exporter = Exporter(keyid, box, conn, bsn_service, charge_number_service)
+    exporter = Exporter(keyid, box, conn, bsn_service, charge_number_service, postcode2_service)
     exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
-    data, ids = exporter.export(exported_at)
+    data, ids = exporter.export(exported_at, args.dpv210)
 
     if encryption_cert:
         data = encrypt(data, encryption_cert)
+        
+    if args.dpv210:
+        default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"), ".smime" if encryption_cert else "")
+    else:
+        default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), ".smime" if encryption_cert else "")
 
-    output_filename = args.output if args.output else "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), ".smime" if encryption_cert else "")
+    output_filename = args.output if args.output else default_filename
 
     with open(output_filename, "w") as output_file:
         output_file.write(data)
 
-    exporter.mark(ids, exported_at, args.initiator, args.recipient)
+    if not args.dpv210:
+        exporter.mark(ids, exported_at, args.initiator, args.recipient)
 
     print(output_filename)
