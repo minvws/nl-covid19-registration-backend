@@ -1,5 +1,6 @@
 #!/bin/env python3
 
+import copy
 import json
 import argparse
 from datetime import datetime
@@ -52,7 +53,7 @@ class Row:
     @classmethod
     def sql(cls, search, amount, is_exported=None):
         wheres = []
-        for item in search:
+        for item in copy.copy(search):
             if isinstance(search[item], tuple):
                 wheres += ["{} ".format(item) + "in %s"]
             else:
