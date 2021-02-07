@@ -14,6 +14,17 @@ jobs:
 
     runs-on: ubuntu-20.04
 
+    services:
+      postgres:
+        image: postgres:12.5
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ci_db_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+
     steps:
     - uses: actions/checkout@v2
     - name: Set up Python 3.8
@@ -24,12 +35,94 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install flake8
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-        if [ -f requirements.dev.txt ]; then pip install -r requirements.dev.txt; fi
-        make
-    - name: Test with unittest
+        sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
+    - name: Lint with flake8
       run: |
-        make test
+        # stop the build if there are Python syntax errors or undefined names
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    - name: Generate venv
+      run: make venv
+    - name: Install requirements
+      run: |
+        make requirements
+        make requirements-dev
+    - name: Audit with bandid
+      run: make audit
+    - name: Create softhsm
+      run: |
+        PIN=0000
+        export GNUTLS_PIN=$PIN
+        export GNUTLS_SO_PIN=$PIN
+        PWD=$(pwd)
+        export SOFTHSM2_CONF=$PWD/softhsm2.conf
+        mkdir tokens
+        {
+          echo "directories.tokendir = $PWD/tokens/"
+          echo "objectstore.backend = file"
+          echo "log.level = ERROR"
+          echo "slots.removable = false"
+        } > softhsm2.conf
+        softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
+        TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
+        p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --outfile "ontvanger.pub" --login
+        openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > ontvanger.pem
+        LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
+        p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
+        p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
+        export SOFTHSM2_CONF=$PWD/softhsm2.conf
+    - name: Fill Jinja2 config
+      run: |
+        echo '{
+                  "software_run_dir": "",
+                  "app": {
+                      "h4_url": "https://harrie4.localdev:8444",
+                      "h4_cert_file": "certs/harrie4.localdev.crt",
+                      "h4_key_file": "certs/harrie4.localdev.key",
+                      "ec_priv_key_file": "certs/ec.priv",
+                      "db_key_file": "secrets/db.key",
+                      "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
+                      "log": {
+                          "location": "/dev/log",
+                          "level": "DEBUG"
+                      },
+                      "db": {
+                          "host": "localhost",
+                          "port": 5432,
+                          "username": "postgres",
+                          "password": "postgres",
+                          "database": "ci_db_test",
+                          "sslmode": false,
+                          "ssl_root_cert": null,
+                          "ssl_cert": null,
+                          "ssl_key": null
+                      },
+                      "hsm": {
+                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+                          "slot_label": "token",
+                          "pin_file": "certs/hsm.pin"
+                      },
+                      "bsn": {
+                          "server_cert_file": "resources/cert/bsn-server-test-crt.key",
+                          "wsdl_env": "dev"
+                      },
+                      "kvk": {
+                          "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
+                          "wsdl_env": "dev"
+                      },
+                      "export": {
+                          "certificate": "certs/export.pem"
+                      }
+                  }
+              }' > dev.conf.json
+        make config
+    - name: Create EC keypair
+      run: |
+        mkdir secrets
+        php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+    - name: Test with unittest
+      run: make test
     - name: Make Coverage Badge
       run: make badges
     - name: Copy code coverage to reporting server
@@ -42,11 +135,3 @@ jobs:
         port: "22"
         source: "zeiko_code_coverage.svg,README.md"
         target: "~/html/badges/"
-    - name: Lint with flake8
-      run: |
-        rm -r .venv
-        # stop the build if there are Python syntax errors or undefined names
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-  

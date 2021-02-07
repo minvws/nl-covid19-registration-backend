@@ -15,6 +15,7 @@ ontvanger42.pem
 db_data
 resources/cert
 requirements.old
+requirements-dev
 .coverage
 htmlcov
 harrie5.conf

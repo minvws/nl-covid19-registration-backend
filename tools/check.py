@@ -52,22 +52,24 @@ class Row:
     @classmethod
     def sql(cls, search, amount, is_exported=None):
         wheres = []
-        items = list(search.keys())
-        for index in range(len(items)):
-            if isinstance(search[items[index]], tuple):
-                wheres += [" {} ".format(items[index]) + "in %s"]
+        for item in search:
+            if isinstance(search[item], tuple):
+                wheres += ["{} ".format(item) + "in %s"]
             else:
-                wheres += [" {} ".format(items[index]) + ("is null" if search[items[index]] == 'null' else "= %s")]
-            if search[items[index]] == 'null':
-                del items[index]
+                wheres += ["{} ".format(item) + ("is null" if search[item] == 'null' else "= %s")]
+            if search[item] == 'null':
+                del search[item]
 
         if is_exported is not None:
-            wheres += [(" NOT " if is_exported else " ") + "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
+            wheres += [("NOT " if is_exported else " ") +\
+                        "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
 
-        wheres += [" version is not null"]
+        wheres += ["version is not null"]
 
-        return "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
-               "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), "WHERE" if wheres else "", " AND ".join(wheres), amount)
+        return ("SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
+                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns), 
+                                                   "WHERE " if wheres else "", " AND ".join(wheres), amount),
+                search)
 
     def __init__(self, keyid: str, box: nacl.secret.SecretBox, bsn_service: BSNOpvragenService, row_data):
         self._bsn_service = bsn_service
@@ -106,7 +108,7 @@ class Query:
     def export(self, search, amount, is_exported):
         rows = []
         with self.conn.cursor() as cursor:
-            sql = Row.sql(search, amount, is_exported)
+            (sql, search) = Row.sql(search, amount, is_exported)
             values = tuple(search.values())
             cursor.execute(sql, values)
             for row_data in cursor.fetchall():

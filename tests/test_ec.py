@@ -77,8 +77,9 @@ class TestEC(unittest.TestCase):
             message.rsa_decrypted = {
                 'organisations': [
                     {'Not_this_one': ciphertext.decode(), 'expected_vaccinations': ciphertext.decode()},
-                    {'empty': 'dict'}
-                ]}
+                    {'empty': 'dict'},
+                ]
+            }
             # put encrypted message on the queue
             self.testQueue.put(message)
             # Create the EC decryptor
