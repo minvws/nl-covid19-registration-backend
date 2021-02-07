@@ -305,8 +305,8 @@ if __name__ == '__main__':
                 if data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
                     exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
                 postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
-                if postal_code_int is not None and data[index]._row['postal_code_digits'] != postal_code_int:
-                    exporter.updaterecord('postal_code_digits', data[index]._row['id'], False)
+                if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
+                    exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
 
     amount = len(data)
 
