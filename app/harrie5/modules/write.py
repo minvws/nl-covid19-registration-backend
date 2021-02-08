@@ -18,6 +18,7 @@ class WriteVaccinations(DBThread):
 
     def process(self, message: Message):
         values = {}
+        values['version'] = config['main']['version']
         logging.debug('msg#{} Get fields'.format(message.uuid))
         for field in self.fields:
             value = getattr(message, field, '')
