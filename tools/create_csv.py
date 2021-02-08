@@ -114,8 +114,11 @@ class ChargeNumberService:
     def get_lot_number(self, lot_number: str) -> str:
         return self.by_lot_number[lot_number]['lot_number']
 
-    def get_hpk_code(self, lot_number: str) -> str:
-        return self.by_lot_number[lot_number]['hpk_code']
+    def get_entry_date(self, lot_number: str) -> date:
+        return self.by_lot_number[lot_number]['entry_date']
+
+    def get_expiration_date(self, lot_number: str) -> date:
+        return self.by_lot_number[lot_number]['expiration_date']
 
 
 class ExportRow:
@@ -186,7 +189,7 @@ class ExportRow:
             bdate = bsn['Geboortedatum'].Werkelijk
 
         return f"{bdate[-2:]}-{bdate[4:6]}-{bdate[:4]}"
-    
+
     def _get_geboortejaar(self):
         return self._decrypted['date_of_birth']
 
@@ -219,10 +222,18 @@ class ExportRow:
     def _get_postcode2(self):
         return self._postcode2_service.location_to_postcode2(self._decrypted['location'])
 
+    def _get_first_vaccination(self):
+        return self._row["first_vaccination"]
+
+    def _get_second_vaccination(self):
+        return self._row["second_vaccination"]
+
     def _get_vaccination_number(self):
-        if self._row["first_vaccination"] and (not self._row["second_vaccination"]):
+        first = self._get_first_vaccination()
+        second = self._get_second_vaccination()
+        if first and (not second):
             return 1
-        elif (not self._row["first_vaccination"]) and self._row["second_vaccination"]:
+        elif (not first) and second:
             return 2
         else:
             raise Exception("Record is both first and second vaccination, database error?!")
@@ -237,6 +248,27 @@ class ExportRow:
     def _validate_before_tomorrow(self):
         assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date()
 
+    def _validate_vaccination_date_after_lot_entry(self):
+        lot_number = self._get_batchnummer()
+        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number)
+
+    # Validation disabled because Annejan: "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
+    #def _validate_vaccination_date_before_lot_expiration(self):
+    #    lot_number = self._get_batchnummer()
+    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number)
+
+    def _validate_vaccination_date_equal_to_encrypted_vaccination_date(self):
+        first = self._get_first_vaccination()
+        second = self._get_second_vaccination()
+        check = self._get_jab_date()
+        if first:
+          if first != check:
+              raise Exception("First vaccination date doesn't match the encrypted vaccination date")
+        elif second:
+          if second != check:
+              raise Exception("Second vaccination date doesn't match the encrypted vaccination date")
+        else:
+          raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
 
 class Exporter:
     def __init__(self, keyid, box, conn,

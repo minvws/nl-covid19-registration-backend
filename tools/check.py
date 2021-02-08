@@ -187,7 +187,7 @@ if __name__ == '__main__':
     exported = True if args.exported else (False if args.notexported else None)
     private = bool(args.private)
     checkbsn = bool(args.checkbsn)
-    updatevalided = bool(args.updatevalided) and bool(checkbsn)
+    updatevalided = bool(args.updatevalided)
 
     search = {}
     decrypted_search = {}
@@ -289,30 +289,31 @@ if __name__ == '__main__':
                     exporter.updaterecord('validated', data[index]._row['id'], True)
                 else:
                     exporter.updaterecord('validated', data[index]._row['id'], False)
+    if updatevalided:
+        try:
+            bsn = bsn_service.request(data[index]._decrypted['bsn'])
+            if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
+                data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
+                data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
+            if updatevalided:
+                if bsn['Woonplaatsnaam'] and data[index]._row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
+                    exporter.updaterecord('city', data[index]._row['id'], bsn['Woonplaatsnaam'].Werkelijk)
+                if bsn['GemeenteVanInschrijving'] and data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
+                    exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
+                if bsn['Postcode'].Werkelijk:
+                    postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
+                    if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
+                        exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
+                if bsn['Geslachtsaanduiding'] and data[index]._row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():
+                    exporter.updaterecord('gender', data[index]._row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
+        except ValueError:  # bsn voldoet niet aan formaat
+            pass
 
 
     if private:
         for index, value in enumerate(data):
             data[index]._decrypted['bsn_date_of_birth'] = None
             data[index]._decrypted['bsn_surname'] = None
-            try:
-                bsn = bsn_service.request(data[index]._decrypted['bsn'])
-                if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
-                    data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
-                    data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
-                if updatevalided:
-                    if bsn['Woonplaatsnaam'] and data[index]._row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
-                        exporter.updaterecord('city', data[index]._row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                    if bsn['GemeenteVanInschrijving'] and data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
-                        exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
-                    if bsn['Postcode'].Werkelijk:
-                        postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
-                        if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
-                            exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
-                    if bsn['Geslachtsaanduiding'] and data[index]._row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():
-                        exporter.updaterecord('gender', data[index]._row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
-            except ValueError:  # bsn voldoet niet aan formaat
-                pass
 
     amount = len(data)
 
