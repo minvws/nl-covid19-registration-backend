@@ -1,3 +1,5 @@
+from unittest import TestCase
+
 import logging
 import psycopg2
 import nacl.public
@@ -63,4 +65,46 @@ def transform(bsn: str) -> Dict[str, str]:
     big = memoryTable.get(bsn, None)
     if big is None:
         logging.debug('Could not find BIG number')
-    return {'big_nummer': big if not None else ''}
+    return {'big_nummer': big if not big is None else ''}
+
+class GetBigNumberTest(TestCase):
+    """Unittests
+    Included in the plugin file to keep plugins compact
+    """
+
+    def setUp(self) -> None:
+        with open('harrie5.conf', 'r') as conf:
+            config.read_file(conf)
+
+        self.bsn_big_table = {
+            '1234567890': '89914839301',
+            '9876543210': '89914839301',
+        }
+
+        global memoryTable
+        memoryTable = self.bsn_big_table
+    
+    def test_validate_too_short(self):
+        bsn_too_short = '4353'
+        r = transform(bsn_too_short)
+        self.assertEqual(r['big_nummer'], '')
+
+    def test_validate_non_numerics(self):
+        bsn_non_numerics = '435A'
+        r = transform(bsn_non_numerics)
+        self.assertEqual(r['big_nummer'], '')
+
+    def test_validate_non_existing(self):
+        bsn_non_existing = '567894321'
+        r = transform(bsn_non_existing)
+        self.assertEqual(r['big_nummer'], '')
+
+    def test_bsn_to_big_number_transform(self):
+        fake_bsn = list(self.bsn_big_table.keys())[0]
+        actual_big = self.bsn_big_table[fake_bsn]
+
+        r = transform(fake_bsn)
+        self.assertEqual(r['big_nummer'], actual_big)
+
+    def runTest(self):
+        """Required, makes that every test is run"""

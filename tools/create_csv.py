@@ -4,12 +4,13 @@ import json
 import argparse
 import csv
 import io
-from datetime import datetime, timezone, timedelta, date
+from datetime import datetime, timedelta, date
 from subprocess import PIPE, Popen
 import re
 import logging
 import inspect
 import random
+import sys
 
 import psycopg2
 import nacl.secret
@@ -51,8 +52,7 @@ class Postcode2Service:
         if location in self.locations:
             postcodes = self.locations[location]
             return postcodes[0] if len(postcodes) == 1 else postcodes[random.randint(0,len(postcodes) - 1)]
-        else:
-            raise Exception("unknown location " + location)
+        raise Exception("unknown location " + location)
 
 class ChargeNumberService:
     table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date", "created_at", "updated_at"]
@@ -67,6 +67,7 @@ class ChargeNumberService:
             for row_data in cursor.fetchall():
                 row = dict(zip(self.table_columns, row_data))
                 self.charge_numbers.append(row)
+        self.conn.commit()
 
         self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
         self.first_delivery = {
@@ -233,10 +234,9 @@ class ExportRow:
         second = self._get_second_vaccination()
         if first and (not second):
             return 1
-        elif (not first) and second:
+        if (not first) and second:
             return 2
-        else:
-            raise Exception("Record is both first and second vaccination, database error?!")
+        raise Exception("Record is both first and second vaccination, database error?!")
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
@@ -262,13 +262,13 @@ class ExportRow:
         second = self._get_second_vaccination()
         check = self._get_jab_date()
         if first:
-          if first != check:
-              raise Exception("First vaccination date doesn't match the encrypted vaccination date")
+            if first != check:
+                raise Exception("First vaccination date doesn't match the encrypted vaccination date")
         elif second:
-          if second != check:
-              raise Exception("Second vaccination date doesn't match the encrypted vaccination date")
+            if second != check:
+                raise Exception("Second vaccination date doesn't match the encrypted vaccination date")
         else:
-          raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
+            raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
 
 class Exporter:
     def __init__(self, keyid, box, conn,
@@ -380,7 +380,7 @@ if __name__ == '__main__':
             encryption_cert = config['export']['certificate']
     elif args.certificate:
         print("Error: encryption certificate provided but encryption disabled, please use -E only in combination with -e")
-        exit(1)
+        sys.exit(1)
 
     # Load keys
     keyfile = config['DEFAULT']['encrypt_key_file']

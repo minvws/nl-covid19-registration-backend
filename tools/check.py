@@ -149,7 +149,8 @@ if __name__ == '__main__':
     )
     # Non-encrypted query parameters
     parser.add_argument('-m', '--maximum', help='Maximum amount of records', default=42, type=int, required=False)
-    parser.add_argument('-X', '--private', help='Show private information', action='store_true')
+    parser.add_argument('-X', '--private', help='Use private information', action='store_true')
+    parser.add_argument('-XXX', '--showprivate', help='Show private information', action='store_true')
     parser.add_argument('-x', '--checkbsn', help='Check BSN online', action='store_true')
     parser.add_argument('-u', '--uncheckedrecords', help='only unchecked records', default=None, type=str, required=False)
     parser.add_argument('-U', '--updatevalided', help='Update validated (needs -x explicitly set)', action='store_true')
@@ -185,7 +186,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     exported = True if args.exported else (False if args.notexported else None)
-    private = bool(args.private)
+    showprivate = bool(args.showprivate)
+    private = bool(args.private) or showprivate
+
     checkbsn = bool(args.checkbsn)
     updatevalided = bool(args.updatevalided)
 
@@ -249,6 +252,9 @@ if __name__ == '__main__':
                     str(search),
                     str(decrypted_search.keys()))
 
+    if showprivate:
+        logging.warning("Tools/check showing private data.")
+
     # Load keys
     keyfile = config['DEFAULT']['encrypt_key_file']
     try:
@@ -281,6 +287,12 @@ if __name__ == '__main__':
 
     amount_unfiltered = len(data)
     data = filter_decrypted(data, decrypted_search)
+
+    if private:
+        for index, value in enumerate(data):
+            data[index]._decrypted['bsn_date_of_birth'] = None
+            data[index]._decrypted['bsn_surname'] = None
+
     if checkbsn:
         for index, value in enumerate(data):
             data[index]._row['bsn_checked'] = data[index]._check_bsn_online()
@@ -289,6 +301,7 @@ if __name__ == '__main__':
                     exporter.updaterecord('validated', data[index]._row['id'], True)
                 else:
                     exporter.updaterecord('validated', data[index]._row['id'], False)
+
     if updatevalided:
         try:
             bsn = bsn_service.request(data[index]._decrypted['bsn'])
@@ -310,10 +323,6 @@ if __name__ == '__main__':
             pass
 
 
-    if private:
-        for index, value in enumerate(data):
-            data[index]._decrypted['bsn_date_of_birth'] = None
-            data[index]._decrypted['bsn_surname'] = None
 
     amount = len(data)
 
@@ -376,9 +385,10 @@ if __name__ == '__main__':
         for field in fields:
             value = record.get_field(field)
             print("{:<40} | {}".format(field, value if value else "NULL"))
-        for field in decrypted_fields:
-            value = record.get_decrypted(field)
-            print("{:<40} | {}".format("* " + field, value if value else "NULL"))
+        if showprivate:
+            for field in decrypted_fields:
+                value = record.get_decrypted(field)
+                print("{:<40} | {}".format("* " + field, value if value else "NULL"))
         print()
 
     print()

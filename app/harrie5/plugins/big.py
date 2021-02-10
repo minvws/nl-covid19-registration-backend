@@ -79,11 +79,13 @@ class BIGTest(TestCase):
         self.assertFalse(validate('aap'))
 
     def test_validate_non_existing(self):
-        self.assertIsNone(validate('99999999999'))
+        self.assertFalse(validate('99999999999'))
 
-    def test_updating(self):
-        result = transform('1234567890A', validations={'big': True})
-        self.assertEqual('1234567890A', result['BIGnumber'])
+    def test_big_transform(self):
+        result = transform('89914839301')
+        self.assertEqual('89914839301', result['ArticleRegistration']['ArticleRegistrationExtApp'][0]['ArticleRegistrationNumber'])
+        self.assertEqual('Schenkeveld', result['BirthSurname'])
+        self.assertEqual('V', result['Gender'])
 
     def runTest(self):
         """Required, makes that every test is run"""
