@@ -115,7 +115,6 @@ class AdminRegistration(threading.Thread):
         id = kwargs.pop('id')
         try:
             res = self._session.post(self.api_post_admin_url, json=kwargs)
-            logging.debug("post res: {}".format(res))
             self.write(id, **res)
         except Exception as ex:
             raise Exception('Error: Status {} could not process admin: {}.'.format(ex.response.status_code,ex.response.json()))
