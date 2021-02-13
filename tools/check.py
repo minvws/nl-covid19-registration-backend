@@ -3,7 +3,6 @@
 import copy
 import json
 import argparse
-from datetime import datetime
 import logging
 from logging.handlers import SysLogHandler  # noqa: F401
 from logging import Formatter
@@ -17,9 +16,14 @@ import app.harrie5.modules  # noqa: F401 Need to import modules because of circu
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 
-_FIRST_EVER = datetime(2021, 1, 6, 0, 0, 0, 0)
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
+
+# Some modules tend to spew lots of (possibly private) data
+# We'll set the loglevel to CRITICAL for those.
+logging.getLogger("zeep").setLevel(logging.CRITICAL)
+logging.getLogger("urllib3").setLevel(logging.CRITICAL)
+logging.getLogger("requests").setLevel(logging.CRITICAL)
 
 
 class Row:
@@ -302,7 +306,7 @@ if __name__ == '__main__':
                 else:
                     exporter.updaterecord('validated', data[index]._row['id'], False)
 
-    if updatevalided:
+    if updatevalided or showprivate:
         try:
             bsn = bsn_service.request(data[index]._decrypted['bsn'])
             if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:

@@ -22,9 +22,16 @@ from app.harrie5.config import config
 
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
-_FIRST_EVER = date(2021, 1, 6)
+_FIRST_EVER = datetime.strptime(config['main']['first_vaccination_date'], "%Y-%m-%d").date()
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
+
+# Some modules tend to spew lots of (possibly private) data
+# We'll set the loglevel to CRITICAL for those.
+logging.getLogger("zeep").setLevel(logging.CRITICAL)
+logging.getLogger("urllib3").setLevel(logging.CRITICAL)
+logging.getLogger("requests").setLevel(logging.CRITICAL)
+
 
 class Postcode2Service:
     table_columns = ["location", "pc2"]

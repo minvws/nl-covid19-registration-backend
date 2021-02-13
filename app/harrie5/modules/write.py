@@ -17,8 +17,10 @@ class WriteVaccinations(DBThread):
         self.start()
 
     def process(self, message: Message):
-        values = {}
-        values['version'] = config['main']['version']
+        values = {
+            'version': config['main']['version'],
+            'validated': True
+        }
         logging.debug('msg#{} Get fields'.format(message.uuid))
         for field in self.fields:
             value = getattr(message, field, '')
@@ -50,7 +52,9 @@ class WriteVaccinations(DBThread):
 
 class WriteUpdateVaccinations(WriteVaccinations):
     def process(self, message: Message):
-        values = {}
+        values = {
+            'version': config['main']['version']
+        }
         logging.debug('msg#{} Get fields'.format(message.uuid))
         for field in self.fields:
             value = getattr(message, field, '')
@@ -58,8 +62,6 @@ class WriteUpdateVaccinations(WriteVaccinations):
             if isinstance(value, bytes):
                 value = value.decode()
             values[field] = value
-
-        values['version'] = config['main']['version']
 
         logging.debug('msg#{} Write to DB'.format(message.uuid))
         with self.connection.cursor() as cursor:

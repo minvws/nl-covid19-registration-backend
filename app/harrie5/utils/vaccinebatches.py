@@ -1,0 +1,90 @@
+#!/bin/env python3
+
+from datetime import datetime, timezone, timedelta, date
+import logging
+import psycopg2
+import nacl.secret
+import nacl.hash
+from nacl.encoding import Base64Encoder
+import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
+from app.harrie5.services.bsn import BSNOpvragenService
+from app.harrie5.config import config
+
+
+class ChargeNumberService:
+    table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date", "created_at", "updated_at"]
+
+    def __init__(self):
+        # fmt: off
+        self.conn = psycopg2.connect(**{
+            k: v
+            for k, v
+            in config['database'].items()
+            if k not in config.defaults()
+        })
+        # fmt: on
+        self.initialize()
+
+    @classmethod
+    def sql(cls):
+        # TODO: Double check if this line is secure.
+        return ("SELECT " + (", ".join(cls.table_columns)) +  # nosec
+                " FROM public.vaccine_batches;")
+
+    def initialize(self):
+        self.charge_numbers = []
+        with self.conn.cursor() as cursor:
+            cursor.execute(self.sql())
+            for row_data in cursor.fetchall():
+                row = dict(zip(self.table_columns, row_data))
+                self.charge_numbers.append(row)
+
+        self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
+        self.first_delivery = {
+            row['lot_number']: row['entry_date']
+            for row in self.charge_numbers
+        }
+
+    def to_valid_lot_number(self, lot_number: str) -> str:
+        if not lot_number:
+            raise ValueError('cannot convert empty batch number to valid batch number')
+
+        lot_number = lot_number.upper()
+        lot_number = lot_number.replace(" ", "")
+        lot_number = lot_number.replace("EMO0", "EM0")
+        lot_number = lot_number.replace("EMO", "EM0")
+
+        valid_alternatives = []
+        for r in self.charge_numbers:
+            if r['lot_number'] == lot_number:
+                return lot_number
+
+            # catch cases where people have entered '6795' --> EJ6795
+            # 6795... moderna 300046795 --> 300046795
+            if r['lot_number'].find(lot_number) >= 0:
+                valid_alternatives.append(r['lot_number'])
+
+            # 'Pfizer-BioNTech EJ6795'  --> EJ6795
+            elif lot_number.find(r['lot_number']) >= 0:
+                valid_alternatives.append(r['lot_number'])
+
+        if not valid_alternatives:
+            raise ValueError('could not recuperate batch number ("{}")'.format(lot_number))
+
+        if len(valid_alternatives) == 1:
+            return valid_alternatives[0]
+
+        logging.warning(f'found {len(valid_alternatives)} valid alternatives for batch number {lot_number}')
+        return sorted(valid_alternatives, key=lambda b: len(b))[0]
+
+    def get_first_delivery_date(self, lot_number: str) -> date:
+        return self.first_delivery[lot_number]
+
+    def get_lot_number(self, lot_number: str) -> str:
+        return self.by_lot_number[lot_number]['lot_number']
+
+    def get_entry_date(self, lot_number: str) -> date:
+        return self.by_lot_number[lot_number]['entry_date']
+
+    def get_expiration_date(self, lot_number: str) -> date:
+        return self.by_lot_number[lot_number]['expiration_date']

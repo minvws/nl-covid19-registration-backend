@@ -37,6 +37,7 @@ logformat = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
 loglocation = {{ app.log.location }}
 
 version = {{ software_version }}
+first_vaccination_date = 2021-01-06
 
 [AdminRegistration]
 # path where the administrator features can be reached on the host url
@@ -66,7 +67,7 @@ decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
 enrich_plugins = vaccination_number, postal_code, year_of_birth, bsn_transform,
                  selection_criterion, type_of_identification,
                  vaccination_location_postal_code_digits
-validate_plugins = bsn, {% if env == 'prod' %}bsn_is_not_test{% else %}bsn_is_test{% endif %}
+validate_plugins = bsn, {% if env == 'prod' %}bsn_is_not_test{% else %}bsn_is_test{% endif %}, vaccination_lot
 
 # Fields that must be stored in an encrypted blob
 encrypt_fields = bsn, zorgnummer, date_of_vaccination, date_of_birth, note, surname, location, registrant, datetime
