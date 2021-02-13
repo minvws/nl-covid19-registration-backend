@@ -22,7 +22,6 @@ from app.harrie5.config import config
 
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
-_FIRST_EVER = datetime.strptime(config['main']['first_vaccination_date'], "%Y-%m-%d").date()
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
 
@@ -250,7 +249,7 @@ class ExportRow:
         assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date()
 
     def _validate_after_first_ever(self):
-        assert _FIRST_EVER <= self._get_jab_date()
+        assert first_ever <= self._get_jab_date()
 
     def _validate_before_tomorrow(self):
         assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date()
@@ -378,6 +377,8 @@ if __name__ == '__main__':
     parser.add_argument('-n', '--dpv210', help='Export DPV210 (anonymous data)', action='store_true')
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
+
+    first_ever = datetime.strptime(config['main']['first_vaccination_date'], "%Y-%m-%d").date()
 
     encryption_cert = None
     if args.encrypt:
