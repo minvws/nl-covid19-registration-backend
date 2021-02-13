@@ -37,7 +37,7 @@ badges:
 	. .venv/bin/activate; coverage-badge -o zeiko_code_coverage.svg
 
 requirements: ## Create a new requirements file, use with care!
-requirements: .venv/bin/activate 
+requirements: .venv/bin/activate
 	@cp requirements.txt requirements.old
 	@. .venv/bin/activate && pip freeze > requirements.txt
 
@@ -77,6 +77,10 @@ audit: venv requirements-dev ## Run security audit
     # Performs security audits, todo: should be performed in github actions as well, any should break the build.
 	@. .venv/bin/activate; . .env; python3 -m bandit -r ${pysrcdirs}
 
+lint: venv requirements-dev
+    # Do basic linting
+	@. .venv/bin/activate; . .env; pylint app tools tests
+
 run: venv
     # Replaces run.sh.
 	@. .venv/bin/activate; . .env; python3 -m app.harrie5
@@ -88,7 +92,6 @@ run-vaccinations: venv
 config: ## Create a development config file
 config: harrie5.conf.j2 dev.conf.json
 	@. .venv/bin/activate; python3 -m tools.create_conf
-
 
 harrie5.conf.j2 dev.conf.json:
 	@echo "Missing $@!"

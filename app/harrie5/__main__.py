@@ -31,6 +31,7 @@ def configure_application():
 
     # setup logging
     logger = logging.getLogger()  # Get the 'root' logger
+    logging.basicConfig(format='%(levelname)s:%(message)s')
     logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
     logHandler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
     logger.addHandler(logHandler)

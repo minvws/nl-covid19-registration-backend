@@ -88,7 +88,7 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
 # Fiels that are encrypted in input
 decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
                  date_of_vaccination, lot_number, location, vaccine_name,
-                 vaccination_number, agb_code, applicator, 
+                 vaccination_number, agb_code, applicator,
                  applicator_function, selection_criterion, note, filename,
                  row_number, type
 
@@ -108,13 +108,13 @@ enc_original_payload = orig_message
 
 # Fields that may be stored in plain text
 write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
-               selection_criterion, year_of_birth, postal_code_digits, 
+               selection_criterion, year_of_birth, postal_code_digits,
                first_vaccination, second_vaccination, gender, payload,
                orig_message, city, region, digest, type_of_identification,
                digest, payload, orig_message, vaccination_location_postal_code_digits
 
-api_post_sync = 
-api_post_notification = 
+api_post_sync =
+api_post_notification =
 
 
 [AccountRequest]
@@ -184,4 +184,4 @@ target_path = organization.kvk_info
 wsdl_environment = dev
 
 [export]
-certificate = {{ app.export.certificate }}
+certificate = {{ app.rivm_export.certificate }}

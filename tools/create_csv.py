@@ -11,20 +11,20 @@ import logging
 import inspect
 import random
 import sys
-
 import psycopg2
 import nacl.secret
 import nacl.hash
 from nacl.encoding import Base64Encoder
+
 import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
-
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
 
+logging.basicConfig(format='%(levelname)s:%(message)s')
 # Some modules tend to spew lots of (possibly private) data
 # We'll set the loglevel to CRITICAL for those.
 logging.getLogger("zeep").setLevel(logging.CRITICAL)

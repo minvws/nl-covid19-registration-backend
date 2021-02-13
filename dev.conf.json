@@ -36,7 +36,7 @@
             "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
             "wsdl_env": "dev"
         },
-        "export": {
+        "rivm_export": {
             "certificate": "certs/rivm.crt"
         }
     }
