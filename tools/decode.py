@@ -6,32 +6,32 @@ import argparse
 import configparser
 from pprint import pprint
 
-from app.harrie5.modules import DecryptSMIME
-from app.harrie5.modules import DecryptEC
-from app.harrie5.modules import Enrich
+from app.harrie5.modules.decryptsmime import DecryptSMIME
+from app.harrie5.modules.decryptec import DecryptEC
+from app.harrie5.modules.enrich import Enrich
 from app.harrie5.model import Message
 
 
-def run(cls, message, config, fields=None):
+def run(cls, mymessage, myconfig, fields=None):
     queue1 = queue.Queue(maxsize=1)
     queue2 = queue.Queue(maxsize=1)
-    errQueue = message.errQueue
-    queue1.put(message)
-    cls(queue1, queue2, config=config)
+    err_queue = mymessage.error_queue
+    queue1.put(mymessage)
+    cls(queue1, queue2, config=myconfig)
     try:
         message2 = queue2.get(timeout=1)
-        message = message2
+        mymessage = message2
         print('got message from queue')
-    except Exception:
+    except Exception:  # pylint: disable=W0703
         print('timed out')
-        if errQueue.full():
-            error = errQueue.get()
+        if err_queue.full():
+            error = err_queue.get()
             print(error.error)
             return False
 
     if isinstance(fields, list):
         return {
-            field: getattr(message, field, 'Not found')
+            field: getattr(mymessage, field, 'Not found')
             for field in fields
         }
 
@@ -40,7 +40,7 @@ def run(cls, message, config, fields=None):
         stopped = queue2.get(timeout=1)
         if stopped == 'stop':
             print('{} stopped'.format(cls.__name__))
-    except Exception:
+    except Exception:  # pylint: disable=W0703
         pass
     return True
 
@@ -71,4 +71,4 @@ if __name__ == '__main__':
     pprint(run(Enrich, message, config,
                [v.strip() for v in config['Enrich']['plugins'].split(',')]))
 
-    # validator = Validate(decrypterEC.outQueue, config=config)
+    # validator = Validate(decrypterEC.out_queue, config=config)

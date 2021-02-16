@@ -22,34 +22,34 @@ from app.harrie5.model import Vaccination
 
 def start():
     # First setup the needed queues
-    queueLimit = int(config['main']['queuelimit'])
-    errorQueue = queue.Queue(queueLimit)
-    receivedQueue = queue.Queue(queueLimit)
-    SMIMEdecryptedQueue = queue.Queue(queueLimit)
-    ECdecryptedQueue = queue.Queue(queueLimit)
-    enrichedQueue = queue.Queue(queueLimit)
-    validatedQueue = queue.Queue(queueLimit)
-    encryptedQueue = queue.Queue(queueLimit)
-    writtenQueue = queue.Queue(queueLimit)
-    metricsQueue = queue.Queue(queueLimit)
-    notifyErrorQueue = queue.Queue(queueLimit)
+    queue_limit = int(config['main']['queuelimit'])
+    error_queue = queue.Queue(queue_limit)
+    received_queue = queue.Queue(queue_limit)
+    smimedecrypted_queue = queue.Queue(queue_limit)
+    ecdecrypted_queue = queue.Queue(queue_limit)
+    enriched_queue = queue.Queue(queue_limit)
+    validated_queue = queue.Queue(queue_limit)
+    encrypted_queue = queue.Queue(queue_limit)
+    written_queue = queue.Queue(queue_limit)
+    metrics_queue = queue.Queue(queue_limit)
+    notifyerror_queue = queue.Queue(queue_limit)
 
     # Now setup threads
     threads = [
-        Error(errorQueue, notifyErrorQueue),
-        Get(Vaccination, errorQueue, receivedQueue),
-        DecryptSMIME(receivedQueue, SMIMEdecryptedQueue),
-        DecryptEC(Vaccination, SMIMEdecryptedQueue, ECdecryptedQueue),
-        Validate(Vaccination, ECdecryptedQueue, validatedQueue),
-        Enrich(Vaccination, validatedQueue, enrichedQueue),
-        Encrypt(Vaccination, enrichedQueue, encryptedQueue),
-        WriteVaccinations(Vaccination, encryptedQueue, writtenQueue),
-        WriteMetrics(Vaccination, writtenQueue, metricsQueue),
-        Notify(Vaccination, inQueues=(metricsQueue, notifyErrorQueue)),
+        Error(error_queue, notifyerror_queue),
+        Get(Vaccination, error_queue, received_queue),
+        DecryptSMIME(received_queue, smimedecrypted_queue),
+        DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue),
+        Validate(Vaccination, ecdecrypted_queue, validated_queue),
+        Enrich(Vaccination, validated_queue, enriched_queue),
+        Encrypt(Vaccination, enriched_queue, encrypted_queue),
+        WriteVaccinations(Vaccination, encrypted_queue, written_queue),
+        WriteMetrics(Vaccination, written_queue, metrics_queue),
+        Notify(Vaccination, in_queues=(metrics_queue, notifyerror_queue)),
         HeartBeat()
     ]
 
-    threads = {t.name: (t, t.__initargs__) for t in threads}
+    threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
     while True:
         monitor_threads(threads)
         time.sleep(0.5)

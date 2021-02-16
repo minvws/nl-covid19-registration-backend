@@ -1,19 +1,19 @@
-from app.harrie5.model import Message
 import logging
 import json
 import queue
 from typing import Union
 import psycopg2
 
+from app.harrie5.model import Message
 from app.harrie5.modules.thread import DBThread
 from app.harrie5.config import config
 
 
 class WriteVaccinations(DBThread):
-    def __init__(self, cls: Message, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        super().__init__(inQueue, outQueue)
+    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+        super().__init__(in_queue, out_queue)
         # Get fields that should be stored encrypted
-        self.fields = cls.getFields('write_fields')
+        self.fields = cls.get_fields('write_fields')
         self.start()
 
     def process(self, message: Message):
@@ -21,7 +21,7 @@ class WriteVaccinations(DBThread):
             'version': config['main']['version'],
             'validated': True
         }
-        logging.debug('msg#{} Get fields'.format(message.uuid))
+        logging.debug('msg#%s Get fields', message.uuid)
         for field in self.fields:
             value = getattr(message, field, '')
             # decode bytes
@@ -29,7 +29,7 @@ class WriteVaccinations(DBThread):
                 value = value.decode()
             values[field] = value
 
-        logging.debug('msg#{} Write to DB'.format(message.uuid))
+        logging.debug('msg#%s Write to DB', message.uuid)
         with self.connection.cursor() as cursor:
             # create a comma seperated list of fieldnames
             fieldnames = ', '.join(values)
@@ -40,12 +40,12 @@ class WriteVaccinations(DBThread):
             sql = sql.format('vaccinations', fieldnames, fieldvalues)
             try:
                 cursor.execute(sql, tuple(values.values()))
-            except psycopg2.IntegrityError:
+            except psycopg2.IntegrityError as error:
                 self.connection.rollback()
-                raise Exception('ERROR: Duplicate digest, already processed')
-            except Exception:
+                raise Exception('ERROR: Duplicate digest, already processed') from error
+            except Exception as error:
                 self.connection.rollback()
-                raise Exception('ERROR: While inserting data in backend_db')
+                raise Exception('ERROR: While inserting data in backend_db') from error
             else:
                 # commit the inserts
                 self.connection.commit()
@@ -55,7 +55,7 @@ class WriteUpdateVaccinations(WriteVaccinations):
         values = {
             'version': config['main']['version']
         }
-        logging.debug('msg#{} Get fields'.format(message.uuid))
+        logging.debug('msg#%s Get fields', message.uuid)
         for field in self.fields:
             value = getattr(message, field, '')
             # decode bytes
@@ -63,16 +63,12 @@ class WriteUpdateVaccinations(WriteVaccinations):
                 value = value.decode()
             values[field] = value
 
-        logging.debug('msg#{} Write to DB'.format(message.uuid))
+        logging.debug('msg#%s Write to DB', message.uuid)
         with self.connection.cursor() as cursor:
             # All empty fields should not be updated
             for field in list(values.keys()):
                 if not values[field]:
-                    del(values[field])
-            # create a comma seperated list of fieldnames
-            fieldnames = ', '.join(values)
-            # create a values placeholder with a bunsh of '%s' strings
-            fieldvalues = ', '.join(['%s'] * len(values))
+                    del values[field]
             # merge values and names
             fieldnamesandvalues = ', '.join(f"{name} = %({name})s" for name in values)
             # get identifier.
@@ -83,29 +79,29 @@ class WriteUpdateVaccinations(WriteVaccinations):
 
             try:
                 cursor.execute(sql, values)
-            except Exception:
+            except Exception as error:
                 self.connection.rollback()
-                raise Exception('ERROR: While updating data in backend_db')
+                raise Exception('ERROR: While updating data in backend_db') from error
             else:
                 # commit the inserts
                 self.connection.commit()
 
 class WriteAccountRequests(DBThread):
-    def __init__(self, cls: Message, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        super().__init__(inQueue, outQueue)
+    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+        super().__init__(in_queue, out_queue)
         # Get fields that should be stored encrypted
-        self.fields = cls.getFields('write_fields')
+        self.fields = cls.get_fields('write_fields')
         self.start()
 
     def process(self, message: Message):
         values = {}
-        logging.debug('msg#{} Get fields'.format(message.uuid))
+        logging.debug('msg#%s Get fields', message.uuid)
 
         # Is this not so nice? please improve. prio = low
         values['request_data'] = json.dumps(message.ec_decrypted)
         values['external_id'] = message.uuid
 
-        logging.debug('msg#{} Write to DB'.format(message.uuid))
+        logging.debug('msg#%s Write to DB', message.uuid)
         with self.connection.cursor() as cursor:
             # create a comma seperated list of fieldnames
             fieldnames = ', '.join(values)
@@ -116,45 +112,44 @@ class WriteAccountRequests(DBThread):
             sql = sql.format('account_requests', fieldnames, fieldvalues)
             try:
                 cursor.execute(sql, tuple(values.values()))
-            except psycopg2.IntegrityError:
+            except psycopg2.IntegrityError as error:
                 self.connection.rollback()
-                raise Exception('ERROR: Duplicate digest, already processed')
-            except Exception:
+                raise Exception('ERROR: Duplicate digest, already processed') from error
+            except Exception as error:
                 self.connection.rollback()
-                raise Exception('ERROR: While inserting data in backend_db')
+                raise Exception('ERROR: While inserting data in backend_db') from error
             else:
                 # commit the inserts
                 self.connection.commit()
 
 
 class WriteMetrics(DBThread):
-    def __init__(self, cls: Message, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        super().__init__(inQueue, outQueue)
-        # TODO: Do i need the class in metrics? And the outqueue?
+    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+        super().__init__(in_queue, out_queue)
         self.cls = cls
         self.start()
 
     def process(self, message):
-        logging.debug('msg#{} Write metrics to DB'.format(message.uuid))
+        logging.debug('msg#%s Write metrics to DB', message.uuid)
         with self.connection.cursor() as cursor:
             try:
                 # insert the metrics
                 # fmt: off
-                metricSql = (
+                metric_sql = (
                     'INSERT INTO processing_metrics '
                     '(source, runtime) '
                     'VALUES (%s, %s);'
                 )
                 # fmt: on
                 # insert all of them
-                for k, v in message.metrics.items():
-                    cursor.execute(metricSql, tuple(v.values()))
-            except psycopg2.IntegrityError:
+                for _, metric in message.metrics.items():
+                    cursor.execute(metric_sql, tuple(metric.values()))
+            except psycopg2.IntegrityError as error:
                 self.connection.rollback()
-                raise Exception('ERROR: Duplicate digest, already processed')
-            except Exception:
+                raise Exception('ERROR: Duplicate digest, already processed') from error
+            except Exception as error:
                 self.connection.rollback()
-                raise Exception('ERROR: While inserting data in backend_db')
+                raise Exception('ERROR: While inserting data in backend_db') from error
             else:
                 # commit the inserts
                 self.connection.commit()

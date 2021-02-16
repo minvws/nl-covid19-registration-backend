@@ -119,7 +119,7 @@ class TestPath(unittest.TestCase):
         Validate(Vaccination, ECdecryptedQueue, validatedQueue),
         Enrich(Vaccination, validatedQueue, enrichedQueue),
         WriteVaccinations(Vaccination, enrichedQueue, writtenQueue),
-        Notify(Vaccination, inQueues=(writtenQueue,))
+        Notify(Vaccination, in_queues=(writtenQueue,))
         time.sleep(1)
         # errorQeuue should be empty
         with self.assertRaises(queue.Empty, msg='Error in getter'):

@@ -1,8 +1,6 @@
 from typing import Union
 from abc import ABC, abstractmethod
 
-from app.harrie5.config import config
-
 from requests import Session
 
 from zeep import Client
@@ -10,12 +8,15 @@ from zeep.transports import Transport
 from zeep.xsd import ComplexType, AnySimpleType
 from zeep.wsse.signature import Signature
 
+from app.harrie5.config import config
+
+
 _WSDL_DIRECTORY = 'resources/wsdl'
 _NAMESPACE = 'ns0'
 
 
 class AbstractService(ABC):
-    def __init__(self, config_section: str):
+    def __init__(self, config_section: str): #pylint: disable=unused-argument
         super().__init__()
 
     @abstractmethod
@@ -52,7 +53,9 @@ class AbstractSOAPService(AbstractService, ABC):
         self.client = Client(wsdl=self.wsdl, transport=self.transport)
 
     def call_api(self, message: Union[ComplexType, AnySimpleType]):
-        return self.service(message)
+        if callable(self.service):
+            return self.service(message) #pylint: disable=not-callable
+        raise Exception("Service is not available")
 
 
 class AbstractSecureSOAPService(AbstractSOAPService, ABC):

@@ -1,7 +1,7 @@
 from unittest import TestCase
 
 
-def validateArgs():
+def validateargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
@@ -23,7 +23,7 @@ class BsnMatchTest(TestCase):
     def test_no_args(self):
         """validate without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            validate()
+            validate()  # pylint: disable=no-value-for-parameter
 
     def test_correct(self):
         """validate two calls with equal args"""

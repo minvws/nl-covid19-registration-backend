@@ -1,17 +1,14 @@
 import unittest
 from unittest.mock import patch
 from threading import Thread
-import requests
 import socket
 import time
 import json
 import os
+import requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
-
-from app.harrie5.modules.administrators import AdminRegistration
-
 from tests.utils.regexmatcher import RegexMatcher
-
+from app.harrie5.modules.administrators import AdminRegistration
 from app.harrie5.config import config
 
 fakedata = {

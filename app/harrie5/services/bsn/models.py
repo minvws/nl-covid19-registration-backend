@@ -42,15 +42,15 @@ class Persoon:
     The Persoon object, containing the attributes that can be passed into the verify / retrieve service
     """
 
-    BSN: str = ''
-    Voornamen: str = ''
-    Voorletter: str = ''
-    VoorvoegselGeslachtsnaam: str = ''
-    Geslachtsnaam: str = ''
-    Geboortedatum: str = ''
-    Geboorteplaats: str = ''
-    Geboorteland: str = ''
-    Geslachtsaanduiding: str = ''
+    BSN: str = ''  # pylint: disable=invalid-name
+    Voornamen: str = ''  # pylint: disable=invalid-name
+    Voorletter: str = ''  # pylint: disable=invalid-name
+    VoorvoegselGeslachtsnaam: str = ''  # pylint: disable=invalid-name
+    Geslachtsnaam: str = ''  # pylint: disable=invalid-name
+    Geboortedatum: str = ''  # pylint: disable=invalid-name
+    Geboorteplaats: str = ''  # pylint: disable=invalid-name
+    Geboorteland: str = ''  # pylint: disable=invalid-name
+    Geslachtsaanduiding: str = ''  # pylint: disable=invalid-name
 
     def normalized(self):
         """
@@ -71,55 +71,55 @@ class Persoon:
     def validate(self) -> Tuple[bool, List[str]]:
         errors: List[str] = []
 
-        ok, error = validate_bsn(self.BSN)
-        if not ok:
+        okay, error = validate_bsn(self.BSN)
+        if not okay:
             errors.append(error)
 
-        p = self.normalized()
+        persoon = self.normalized()
 
-        if p.Voornamen:
-            if len(p.Voornamen) > 200:
+        if persoon.Voornamen:
+            if len(persoon.Voornamen) > 200:
                 errors.append('voornamen te lang')
-            if _VOORNAMEN_REGEX.fullmatch(p.Voornamen) is None:
+            if _VOORNAMEN_REGEX.fullmatch(persoon.Voornamen) is None:
                 errors.append('voornamen voldoen niet aan patroon')
 
-        if p.Voorletter:
-            if len(p.Voorletter) > 1:
+        if persoon.Voorletter:
+            if len(persoon.Voorletter) > 1:
                 errors.append('voorletter mag maar 1 letter lang zijn')
-            if _LETTER_REGEX.fullmatch(p.Voorletter) is None:
+            if _LETTER_REGEX.fullmatch(persoon.Voorletter) is None:
                 errors.append('voorletters voldoet niet aan patroon')
 
-        if p.VoorvoegselGeslachtsnaam:
-            if len(p.VoorvoegselGeslachtsnaam) > 10:
+        if persoon.VoorvoegselGeslachtsnaam:
+            if len(persoon.VoorvoegselGeslachtsnaam) > 10:
                 errors.append('voorvoegsel geslachtsnaam is te lang')
-            if _ALPHA_REGEX.fullmatch(p.VoorvoegselGeslachtsnaam) is None:
+            if _ALPHA_REGEX.fullmatch(persoon.VoorvoegselGeslachtsnaam) is None:
                 errors.append('voorvoegsel geslachtsnaam voldoet niet aan patroon')
-            if not p.Geslachtsnaam:
+            if not persoon.Geslachtsnaam:
                 errors.append('voorvoegsel geslachtsnaam kan niet worden gegeven zonder geslachtsnaam')
 
-        if p.Geslachtsnaam:
-            if len(p.Geslachtsnaam) > 200:
+        if persoon.Geslachtsnaam:
+            if len(persoon.Geslachtsnaam) > 200:
                 errors.append('geslachtsnaam te lang')
-            if _ALPHA_REGEX.fullmatch(p.Geslachtsnaam) is None:
+            if _ALPHA_REGEX.fullmatch(persoon.Geslachtsnaam) is None:
                 errors.append('geslachtsnaam voldoet niet aan patroon')
 
-        if p.Geboortedatum:
-            if all(map(lambda r: r.fullmatch(p.Geboortedatum) is None, _DATUM_REGEXS)):
+        if persoon.Geboortedatum:
+            if all(map(lambda r: r.fullmatch(persoon.Geboortedatum) is None, _DATUM_REGEXS)):
                 errors.append('ongeldige geboortedatum')
 
-        if p.Geboorteplaats:
-            if len(p.Geboorteplaats) > 40:
+        if persoon.Geboorteplaats:
+            if len(persoon.Geboorteplaats) > 40:
                 errors.append('geboorteplaats is te lang')
-            if _ALPHA_REGEX.fullmatch(p.Geboorteplaats) is None:
+            if _ALPHA_REGEX.fullmatch(persoon.Geboorteplaats) is None:
                 errors.append('geboorteplaats voldoet niet aan patroon')
 
-        if p.Geboorteland:
-            if len(p.Geboorteland) > 40:
+        if persoon.Geboorteland:
+            if len(persoon.Geboorteland) > 40:
                 errors.append('geboorteland is te lang')
-            if _ALPHA_REGEX.fullmatch(p.Geboorteland) is None:
+            if _ALPHA_REGEX.fullmatch(persoon.Geboorteland) is None:
                 errors.append('geboorteland voldoet niet aan patroon')
 
-        if p.Geslachtsaanduiding and p.Geslachtsaanduiding not in ['V', 'M', 'O']:
+        if persoon.Geslachtsaanduiding and persoon.Geslachtsaanduiding not in ['V', 'M', 'O']:
             errors.append('ongeldige geslachtsaanduiding')
 
         return len(errors) == 0, errors
@@ -131,13 +131,13 @@ class Adres:
     The Adres object, containing the attributes that can be passed into the verify / retrieve service.
     """
 
-    GemeenteVanInschrijving: str = ''
-    Straatnaam: str = ''
-    Huisnummer: str = ''
-    Huisletter: str = ''
-    Huisnummertoevoeging: str = ''
-    AanduidingBijHuisnummer: str = ''
-    Postcode: str = ''
+    GemeenteVanInschrijving: str = ''  # pylint: disable=invalid-name
+    Straatnaam: str = ''  # pylint: disable=invalid-name
+    Huisnummer: str = ''  # pylint: disable=invalid-name
+    Huisletter: str = ''  # pylint: disable=invalid-name
+    Huisnummertoevoeging: str = ''  # pylint: disable=invalid-name
+    AanduidingBijHuisnummer: str = ''  # pylint: disable=invalid-name
+    Postcode: str = ''  # pylint: disable=invalid-name
 
     def normalized(self):
         """
@@ -156,48 +156,48 @@ class Adres:
     def validate(self) -> Tuple[bool, List[str]]:
         errors: List[str] = []
 
-        a = self.normalized()
+        addr = self.normalized()
 
-        if a.GemeenteVanInschrijving:
-            if len(a.GemeenteVanInschrijving) > 40:
+        if addr.GemeenteVanInschrijving:
+            if len(addr.GemeenteVanInschrijving) > 40:
                 errors.append('gemeente van inschrijving is te lang')
-            if _ALPHA_REGEX.fullmatch(a.GemeenteVanInschrijving) is None:
+            if _ALPHA_REGEX.fullmatch(addr.GemeenteVanInschrijving) is None:
                 errors.append('gemeente van inschrijving voldoet niet aan patroon')
 
-        if a.Straatnaam:
-            if len(a.Straatnaam) > 40:
+        if addr.Straatnaam:
+            if len(addr.Straatnaam) > 40:
                 errors.append('straatnaam is te lang')
-            if _ALPHA_NUMBER_REGEX.fullmatch(a.Straatnaam) is None:
+            if _ALPHA_NUMBER_REGEX.fullmatch(addr.Straatnaam) is None:
                 errors.append('straatnaam voldoet niet aan patroon')
 
-        if a.Huisnummer:
-            if len(a.Huisnummer) > 5:
+        if addr.Huisnummer:
+            if len(addr.Huisnummer) > 5:
                 errors.append('huisnummer is te lang')
-            if _NUMBER_REGEX.fullmatch(a.Huisnummer) is None:
+            if _NUMBER_REGEX.fullmatch(addr.Huisnummer) is None:
                 errors.append('huisnummer voldoet niet aan patroon')
 
-        if a.Huisletter:
-            if len(a.Huisletter) > 1:
+        if addr.Huisletter:
+            if len(addr.Huisletter) > 1:
                 errors.append('huisletter is te lang')
-            if _LETTER_REGEX.fullmatch(a.Huisletter) is None:
+            if _LETTER_REGEX.fullmatch(addr.Huisletter) is None:
                 errors.append('huisletter voldoet niet aan patroon')
 
-        if a.Huisnummertoevoeging:
-            if len(a.Huisnummertoevoeging) > 12:
+        if addr.Huisnummertoevoeging:
+            if len(addr.Huisnummertoevoeging) > 12:
                 errors.append('huisnummer toevoeging is te lang')
-            if _ALPHA_NUMBER_REGEX.fullmatch(a.Huisnummertoevoeging) is None:
+            if _ALPHA_NUMBER_REGEX.fullmatch(addr.Huisnummertoevoeging) is None:
                 errors.append('huisnummer toevoeging voldoet niet aan patroon')
 
-        if a.AanduidingBijHuisnummer:
-            if len(a.AanduidingBijHuisnummer) > 2:
+        if addr.AanduidingBijHuisnummer:
+            if len(addr.AanduidingBijHuisnummer) > 2:
                 errors.append('aanduiding bij huisnummer is te lang')
-            if a.AanduidingBijHuisnummer not in ['by', 'to']:
+            if addr.AanduidingBijHuisnummer not in ['by', 'to']:
                 errors.append('aanduiding bij huisnummenr niet bij of to')
 
-        if a.Postcode:
-            if len(a.Postcode) > 6:
+        if addr.Postcode:
+            if len(addr.Postcode) > 6:
                 errors.append('postcode is te lang')
-            if _POSTCODE_REGEX.fullmatch(a.Postcode) is None:
+            if _POSTCODE_REGEX.fullmatch(addr.Postcode) is None:
                 errors.append('postcode voldoet niet aan patroon')
 
         return len(errors) == 0, errors
@@ -209,9 +209,9 @@ class Resultaat:
     The result for an attribute as these are
     """
 
-    Afwijkend: bool
-    Opgegeven: str
-    Werkelijk: str
+    Afwijkend: bool  # pylint: disable=invalid-name
+    Opgegeven: str  # pylint: disable=invalid-name
+    Werkelijk: str  # pylint: disable=invalid-name
 
 
 @dataclass(frozen=True)
@@ -220,5 +220,5 @@ class Melding:
     The error message that may have come up
     """
 
-    Soort: str
-    Code: str
+    Soort: str  # pylint: disable=invalid-name
+    Code: str  # pylint: disable=invalid-name

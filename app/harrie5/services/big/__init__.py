@@ -6,9 +6,9 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Dict, Any, Union
 
-from app.harrie5.services import AbstractSOAPService
-
 from zeep.xsd.valueobjects import CompoundValue
+
+from app.harrie5.services import AbstractSOAPService
 
 _BIGREGISTER_WSDL = "bigregister.wsdl"
 _VALIDATION_REGEX = re.compile("[0-9]{11}")
@@ -36,7 +36,7 @@ def _serialize_object(obj, target_cls=OrderedDict):
 
 class BIGOphalenService(AbstractSOAPService):
     def __init__(self):
-        super(BIGOphalenService, self).__init__("big", _BIGREGISTER_WSDL)
+        super().__init__("big", _BIGREGISTER_WSDL)
 
     def init_service(self):
         self.service = self.client.service.ListHcpApprox4
@@ -58,13 +58,13 @@ class BIGOphalenService(AbstractSOAPService):
         )
         try:
             result = self.call_api(request)
-        except Exception:
-            logging.error(f"failed retrieving BIG registration for number {big}")
+        except Exception: #pylint: disable=broad-except
+            logging.error("failed retrieving BIG registration for number %s", big)
             return _EMPTY_DICT
 
         if result is None:
             return None
         if len(result) > 1:
-            logging.warning(f"received {len(result)} results for BIG registration number {big}, using first")
+            logging.warning("received %s results for BIG registration number %s, using first", len(result), big)
 
         return _serialize_object(result[0])

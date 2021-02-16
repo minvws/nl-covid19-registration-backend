@@ -7,29 +7,29 @@ from zeep.xsd import ComplexType, AnySimpleType
 from app.harrie5.services.bsn import BSNOpvragenVerifierenService, BSNOpvragenService
 
 
-def _build_complex_object(wsdl_type: Union[AnySimpleType, ComplexType], o: any) -> Union[List, ComplexType, None]:
-    if o is None:
+def _build_complex_object(wsdl_type: Union[AnySimpleType, ComplexType], obj: any) -> Union[List, ComplexType, None]:
+    if obj is None:
         return None
 
     if isinstance(wsdl_type, AnySimpleType):
-        return wsdl_type(o)
+        return wsdl_type(obj)
 
-    if isinstance(o, list):
-        return [_build_complex_object(wsdl_type, oo) for oo in o]
+    if isinstance(obj, list):
+        return [_build_complex_object(wsdl_type, obj_in_obj) for obj_in_obj in obj]
 
     complex_object = wsdl_type()
     for i in range(len(wsdl_type.elements)):
         element_name, element = wsdl_type.elements[i]
-        next_branch = o[element_name] if isinstance(o, dict) else o[i]
+        next_branch = obj[element_name] if isinstance(obj, dict) else obj[i]
         complex_object[element_name] = _build_complex_object(element.type, next_branch)
     return complex_object
 
 
-class ServiceMock:
+class ServiceMock:  # pylint: disable=too-few-public-methods
     def __init__(self, mock_file_path: str, mock_type: ComplexType):
-        super(ServiceMock, self).__init__()
-        with open(mock_file_path) as f:
-            self.mock_response = _build_complex_object(mock_type, json.load(f))
+        super().__init__()
+        with open(mock_file_path) as mock_file:
+            self.mock_response = _build_complex_object(mock_type, json.load(mock_file))
 
     def mock_call_api(self) -> ComplexType:
         time.sleep(0.2)
@@ -50,7 +50,7 @@ class BSNOpvragenVerifierenMock(BSNOpvragenVerifierenService):
 
 class BSNOpvragenMock(BSNOpvragenService):
     def __init__(self):
-        super(BSNOpvragenMock, self).__init__()
+        super().__init__()
         self.mocker = ServiceMock(
             'resources/test/bsn-opvragen.json', self.factory.OpvragenPersoonsgegevensAntwoordBericht
         )

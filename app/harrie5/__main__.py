@@ -4,10 +4,10 @@ import logging
 import os
 from logging.handlers import SysLogHandler  # noqa: F401
 from logging import Formatter
-from app.harrie5.config import config
 import argparse
 import importlib
 from typing import List
+from app.harrie5.config import config
 
 
 def configure_application():
@@ -17,15 +17,7 @@ def configure_application():
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
     )
-    parser.add_argument('--message', help='Process only message with uuid <value>')
-
-    # TODO: BSN is not yet handled anywhere
-    # The idea was that it will handle 1 message, only for that exact BSN. Intended for diagnosis only.
-    parser.add_argument('--bsn', help='message should contain bsn <value>' 'only in combination with --message')
     args = parser.parse_args()
-
-    if args.bsn is not None and args.message is None:
-        parser.error('--bsn requires --message.')
 
     config.read_file(args.config)
 
@@ -33,10 +25,10 @@ def configure_application():
     logger = logging.getLogger()  # Get the 'root' logger
     logging.basicConfig(format='%(levelname)s:%(message)s')
     logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
-    logHandler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
-    logger.addHandler(logHandler)
+    log_handler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
+    logger.addHandler(log_handler)
 
-    logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
+    log_handler.setFormatter(Formatter(fmt=config['main']['logformat']))
 
     # Some modules tend to spew lots of (possibly private) data
     # We'll set the loglevel to CRITICAL for those.
@@ -46,11 +38,11 @@ def configure_application():
 
     # sanity check requested stream
     streams = available_streams()
-    logging.debug(f'Available streams are: {streams}')
+    logging.debug("Available streams are: %s", streams)
     if args.stream not in streams:
         raise ValueError(f'Requested stream {args.stream} does not exist. Available streams: {streams}.')
 
-    logging.info(f'Harrie5 starting stream {args.stream}')
+    logging.info("Harrie5 starting stream %s", args.stream)
     return args.stream
 
 
@@ -65,8 +57,8 @@ def start_stream(stream_name: str) -> None:
         # Streams can be seen as separate applications under the same architecture in a mono repo.
         module = importlib.import_module('app.harrie5.streams.{}'.format(stream_name), 'start')
         module.start()
-    except ImportError as e:
-        raise Exception(f'Could not import stream {stream_name}. Import Exception: {e}.')
+    except ImportError as error:
+        raise Exception(f'Could not import stream {stream_name}.') from error
     # On purpose not the rest of the exceptions are caught to improve traceability in new exceptions.
 
 

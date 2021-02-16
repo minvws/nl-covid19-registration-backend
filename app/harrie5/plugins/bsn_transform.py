@@ -5,11 +5,11 @@ from typing import Dict, Union
 from dataclasses import dataclass, asdict
 
 from app.harrie5.services.bsn import BSNOpvragenService
-from app.harrie5.utils import format
+from app.harrie5.utils import format as hformat
 
 _BSN_SERVICE = BSNOpvragenService()
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
@@ -38,12 +38,12 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
     if bsn is None or bsn == '':
         raise TypeError()
 
-    bsn = format.bsn(bsn)
+    bsn = hformat.bsn(bsn)
 
     try:
         result = _BSN_SERVICE.request(bsn)
-    except ValueError as e:
-        logging.info(f'failed to retrieve personal data; errors {e}')
+    except ValueError as error:
+        logging.info('failed to retrieve personal data; errors %s', error)
         return _EMPTY_DICT
 
     # we do not want to expose any details for people that have an indication
@@ -61,7 +61,7 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
         year_of_birth_int = int(result['Geboortedatum'].Werkelijk[:4]) \
                 if result['Geboortedatum'] is not None and result['Geboortedatum'].Werkelijk is not None else None
         # fmt: on
-    except Exception:
+    except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse date of birth')
         year_of_birth_int = None
 
@@ -70,7 +70,7 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
         postal_code_int = int(result['Postcode'].Werkelijk[:4]) \
                 if result['Postcode'] is not None and result['Postcode'].Werkelijk is not None else None
         # fmt: on
-    except Exception:
+    except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse postal code')
         postal_code_int = None
 
@@ -93,14 +93,14 @@ class BsnTransformTest(TestCase):
 
     def test_no_args(self):
         with self.assertRaises(TypeError):
-            transform()
+            transform()  # pylint: disable=no-value-for-parameter
 
     def test_bsn_fail(self):
         self.assertDictEqual(asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_good(self):
-        t = transform('123456782', {'bsn': True})
+        totest = transform('123456782', {'bsn': True})
         self.assertDictEqual(
             asdict(
                 ReturnRecord(
@@ -111,8 +111,8 @@ class BsnTransformTest(TestCase):
                     region='Test_Gemeente van inschrijving',
                 )
             ),
-            t,
+            totest,
         )
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

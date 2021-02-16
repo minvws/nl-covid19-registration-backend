@@ -3,12 +3,12 @@ import re
 
 # TODO: These regexes are probably not the best way. Works for now.
 # FIXME: Anything with at least 4 digits will be accepted!
-day_or_month = r'((\d{1,2}[-/\\\.]?){0,2})'
-year = r'(?P<year>\d{4})'
-getyear = re.compile(day_or_month + year + day_or_month)
+DAY_OR_MONTH = r'((\d{1,2}[-/\\\.]?){0,2})'
+YEAR = r'(?P<year>\d{4})'
+getyear = re.compile(DAY_OR_MONTH + YEAR + DAY_OR_MONTH)
 
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
@@ -17,16 +17,16 @@ def transformArgs():
 
 
 def transform(birthdate):
-    retDict = {}
+    ret_dict = {}
     if isinstance(birthdate, bytes):
         birthdate = birthdate.decode()
     if not isinstance(birthdate, str):
         birthdate = str(birthdate)
     if match := getyear.match(birthdate):
-        retDict['year_of_birth'] = int(match['year'])
+        ret_dict['year_of_birth'] = int(match['year'])
     else:
         raise ValueError('Year of Birth: Could not extract year from birthdate.')
-    return retDict
+    return ret_dict
 
 
 class YearOfBirthTest(TestCase):
@@ -37,7 +37,7 @@ class YearOfBirthTest(TestCase):
     def test_transform_no_args(self):
         """transform without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            transform()
+            transform()  # pylint: disable=no-value-for-parameter
 
     def test_correct(self):
         """transform two calls with valid input"""
@@ -55,5 +55,5 @@ class YearOfBirthTest(TestCase):
         with self.assertRaises(ValueError):
             transform('pipo123')
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

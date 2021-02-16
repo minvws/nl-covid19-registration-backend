@@ -6,8 +6,8 @@ def monitor_threads(threads):
         try:
             thread.check_timeout(timeout=0.0)
         except TimeoutError:
-            logging.warning("Dead thread detected: {}".format(name))
-            newThread = type(thread)(*args, **kwargs)
+            logging.warning("Dead thread detected: %s", name)
+            new_thread = type(thread)(*args, **kwargs)
             del thread
-            threads[name] = (newThread, newThread.__initargs__)
-            logging.warning("Thread {} was restarted".format(name))
+            threads[name] = (new_thread, new_thread.__initargs__)
+            logging.warning("Thread %s was restarted", name)

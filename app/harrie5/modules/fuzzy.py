@@ -19,7 +19,7 @@ _IJ_RE = re.compile(r'\w*(ij)\w*')
 _SIMILARITY_CALCULATOR = JaroWinkler()
 
 
-def match(s1: str, s2: str, min_score: float = 0.85) -> Tuple[bool, float]:
+def match(str1: str, str2: str, min_score: float = 0.85) -> Tuple[bool, float]:
     """
     Conducts a fuzzy match of two strings. The similarity needs to be more than or equal to the min_score for the
     function to return True.
@@ -45,12 +45,12 @@ def match(s1: str, s2: str, min_score: float = 0.85) -> Tuple[bool, float]:
     If all of this fails, return False and the most recently calculated similarity
 
     """
-    if s1 == s2:
+    if str1 == str2:
         logging.info('matched using identical')
         return True, 1.0
 
-    s1_lower = s1.lower()
-    s2_lower = s2.lower()
+    s1_lower = str1.lower()
+    s2_lower = str2.lower()
 
     if s1_lower == s2_lower:
         logging.info('matched using identical lower case')
@@ -58,14 +58,14 @@ def match(s1: str, s2: str, min_score: float = 0.85) -> Tuple[bool, float]:
 
     similarity = _SIMILARITY_CALCULATOR.similarity(s1_lower, s2_lower)
     if similarity >= min_score:
-        logging.info(f'matched with similarity of {similarity}')
+        logging.info('matched with similarity of %s', similarity)
         return True, similarity
 
     s1_decoded = unidecode.unidecode(s1_lower)
     s2_decoded = unidecode.unidecode(s2_lower)
     similarity = _SIMILARITY_CALCULATOR.similarity(s1_decoded, s2_decoded)
     if similarity >= min_score:
-        logging.info(f'matched with uni-decoded surname similarity of {similarity}')
+        logging.info('matched with uni-decoded surname similarity of %s', similarity)
         return True, similarity
 
     if _IJ_RE.match(s1_decoded) or _IJ_RE.match(s1_decoded):
@@ -78,7 +78,7 @@ def match(s1: str, s2: str, min_score: float = 0.85) -> Tuple[bool, float]:
     return False, similarity
 
 
-def match_with_suffix(s1: str, s2: str, fix: Union[str, None], min_score: float = 0.85) -> Tuple[bool, float]:
+def match_with_suffix(str1: str, str2: str, fix: Union[str, None], min_score: float = 0.85) -> Tuple[bool, float]:
     """
     Check if s1 and s2 are matching, but with the additional feature that we also try combining these with a pre- or
     post-fix.
@@ -100,19 +100,19 @@ def match_with_suffix(s1: str, s2: str, fix: Union[str, None], min_score: float 
 
     If all of this fails, return False, most recently calculated similarity
     """
-    m, similarity = match(s1, s2, min_score)
-    if m:
+    mymatch, similarity = match(str1, str2, min_score)
+    if mymatch:
         return True, similarity
 
     if fix is None or fix == '':
         return False, similarity
 
-    m, similarity = match(f'{fix} {s1}', s2, min_score)
-    if m:
+    mymatch, similarity = match(f'{fix} {str1}', str2, min_score)
+    if mymatch:
         return True, similarity
 
-    m, similarity = match(f'{s1} {fix}', s2, min_score)
-    if m:
+    mymatch, similarity = match(f'{str1} {fix}', str2, min_score)
+    if mymatch:
         return True, similarity
 
     return False, similarity

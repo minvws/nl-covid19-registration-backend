@@ -3,7 +3,7 @@ import pkgutil
 import logging
 
 
-class classproperty(object):
+class classproperty:  #pylint: disable=invalid-name, too-few-public-methods
     """Decorator that allows us to set a class property getter"""
 
     def __init__(self, fget):
@@ -13,25 +13,25 @@ class classproperty(object):
         return self.fget(owner_cls)
 
 
-class plugins:
+class Plugins:
     @classproperty
-    def pluginlist(cls):
+    def pluginlist(self):
         """Full list of available plugins"""
-        retList = {}
+        ret_list = {}
         for _, name, _ in pkgutil.iter_modules(path=['./app/harrie5/plugins']):
             if not name.startswith(('__', '_', '.')):
                 try:
-                    retList[name] = importlib.import_module('app.harrie5.plugins.{}'.format(name))
-                except Exception as ex:
-                    logging.error('While loading plugins: {}'.format(str(ex)))
-        return retList
+                    ret_list[name] = importlib.import_module('app.harrie5.plugins.{}'.format(name))
+                except Exception as exception:  # pylint: disable=broad-except
+                    logging.error('While loading plugins: %s', repr(exception))
+        return ret_list
 
     @classproperty
-    def validators(cls):
+    def validators(self):
         """Plugins that have a validate function"""
-        return {name: plugin for name, plugin in cls.pluginlist.items() if hasattr(plugin, 'validate')}
+        return {name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'validate')}  # pylint: disable=no-member
 
     @classproperty
-    def transformers(cls):
+    def transformers(self):
         """Plugins that have a transform function"""
-        return {name: plugin for name, plugin in cls.pluginlist.items() if hasattr(plugin, 'transform')}
+        return {name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'transform')}  # pylint: disable=no-member

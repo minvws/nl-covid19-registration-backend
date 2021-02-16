@@ -11,9 +11,10 @@ import nacl.secret
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
-import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
+import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
+from app.harrie5.plugins.bsn import validate as BSNValidate
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -55,15 +56,15 @@ class Row:
     ]
 
     @classmethod
-    def sql(cls, search, amount, is_exported=None):
+    def sql(cls, mysearch, myamount, is_exported=None):
         wheres = []
-        for item in copy.copy(search):
-            if isinstance(search[item], tuple):
+        for item in copy.copy(mysearch):
+            if isinstance(mysearch[item], tuple):
                 wheres += ["{} ".format(item) + "in %s"]
             else:
-                wheres += ["{} ".format(item) + ("is null" if search[item] == 'null' else "= %s")]
-            if search[item] == 'null':
-                del search[item]
+                wheres += ["{} ".format(item) + ("is null" if mysearch[item] == 'null' else "= %s")]
+            if mysearch[item] == 'null':
+                del mysearch[item]
 
         if is_exported is not None:
             wheres += [("NOT " if is_exported else " ") +\
@@ -73,71 +74,70 @@ class Row:
 
         return ("SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
                 "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns),
-                                                   "WHERE " if wheres else "", " AND ".join(wheres), amount),
-                search)
+                                                   "WHERE " if wheres else "", " AND ".join(wheres), myamount),
+                mysearch)
 
-    def __init__(self, keyid: str, box: nacl.secret.SecretBox, bsn_service: BSNOpvragenService, row_data):
-        self._bsn_service = bsn_service
-        self._row = dict(zip(Row.table_columns, row_data))
-        self._decrypted = self._decrypt(keyid, box)
+    def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox, mybsn_service: BSNOpvragenService, row_data):
+        self._bsn_service = mybsn_service
+        self.row = dict(zip(Row.table_columns, row_data))
+        self.decrypted = self._decrypt(mykeyid, mybox)
 
-    def _decrypt(self, keyid, box) -> dict:
-        payload = self._row['payload']
+    def _decrypt(self, mykeyid, mybox) -> dict:
+        payload = self.row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
-        if payload['keyid'] != keyid:
+        if payload['keyid'] != mykeyid:
             raise ValueError('cannot decrypt; mismatching keyid')
-        decrypted_json = box.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
+        decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
 
-    def get_field(self, field):
-        return self._row[field]
+    def get_field(self, myfield):
+        return self.row[myfield]
 
-    def get_decrypted(self, field):
-        return self._decrypted[field]
+    def get_decrypted(self, myfield):
+        return self.decrypted[myfield]
 
     def _check_bsn_online(self):
-        from app.harrie5.plugins.bsn import validate as BSNValidate
         try:
-            return BSNValidate(self._decrypted['bsn'], self._decrypted['surname'], self._decrypted['date_of_birth'], self._row["type_of_identification"])
-        except Exception as e:
-            return False, str(e)
+            return BSNValidate(self.decrypted['bsn'], self.decrypted['surname'],
+                               self.decrypted['date_of_birth'], self.row["type_of_identification"])
+        except Exception as error:  # pylint: disable=broad-except
+            return False, str(error)
 
 
 class Query:
-    def __init__(self, keyid, box, conn, bsn_service: BSNOpvragenService):
-        self.keyid = keyid
-        self.box = box
-        self.conn = conn
-        self.bsn_service = bsn_service
+    def __init__(self, mykeyid, mybox, myconn, mybsn_service: BSNOpvragenService):
+        self.keyid = mykeyid
+        self.box = mybox
+        self.conn = myconn
+        self.bsn_service = mybsn_service
 
-    def export(self, search, amount, is_exported):
+    def export(self, mysearch, myamount, is_exported):
         rows = []
         with self.conn.cursor() as cursor:
-            (sql, search) = Row.sql(search, amount, is_exported)
-            values = tuple(search.values())
-            cursor.execute(sql, values)
+            (mysql, mysearch) = Row.sql(mysearch, myamount, is_exported)
+            values = tuple(mysearch.values())
+            cursor.execute(mysql, values)
             for row_data in cursor.fetchall():
                 try:
                     rows.append(Row(self.keyid, self.box, self.bsn_service, row_data))
-                except Exception as e:
-                    logging.warning("could not process vaccination with id {}: {}".format(row_data[0], str(e)))
+                except Exception as error:  # pylint: disable=broad-except
+                    logging.warning("could not process vaccination with id %s: %s",row_data[0], str(error))
         self.conn.commit()
         return rows
 
-    def updaterecord(self, field, primaryid, validated):
+    def updaterecord(self, myfield, primaryid, validated):
         with self.conn.cursor() as cursor:
-            sql="UPDATE vaccinations set {} = %s where id = %s".format(field)
-            cursor.execute(sql, (validated, primaryid))
+            mysql="UPDATE vaccinations set {} = %s where id = %s".format(myfield)
+            cursor.execute(mysql, (validated, primaryid))
         self.conn.commit()
 
 
-
-def filter_decrypted(data, search):
+def filter_decrypted(mydata, mysearch):
     output = []
-    for entry in data:
+    for entry in mydata:
         skip = False
-        for field in search:
-            if not entry.get_decrypted(field) == search[field]:
+        for myfield in mysearch:
+            if not entry.get_decrypted(myfield) == mysearch[myfield]:
                 skip = True
                 break
         if not skip:
@@ -264,8 +264,8 @@ if __name__ == '__main__':
     try:
         with open(keyfile, 'r') as infile:
             key = infile.read().strip()
-    except IOError as e:
-        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', e)
+    except IOError as error:
+        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', error) from error
     keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
@@ -289,46 +289,46 @@ if __name__ == '__main__':
     if too_many_results:
         _ = data.pop()
 
-    amount_unfiltered = len(data)
+    amount_unfiltered = len(data)  # pylint: disable=invalid-name
     data = filter_decrypted(data, decrypted_search)
 
     if private:
         for index, value in enumerate(data):
-            data[index]._decrypted['bsn_date_of_birth'] = None
-            data[index]._decrypted['bsn_surname'] = None
+            data[index].decrypted['bsn_date_of_birth'] = None
+            data[index].decrypted['bsn_surname'] = None
 
     if checkbsn:
         for index, value in enumerate(data):
-            data[index]._row['bsn_checked'] = data[index]._check_bsn_online()
+            data[index].row['bsn_checked'] = data[index]._check_bsn_online()
             if updatevalided:
-                if isinstance(data[index]._row['bsn_checked'], bool) and data[index]._row['bsn_checked']:
-                    exporter.updaterecord('validated', data[index]._row['id'], True)
+                if isinstance(data[index].row['bsn_checked'], bool) and data[index].row['bsn_checked']:
+                    exporter.updaterecord('validated', data[index].row['id'], True)
                 else:
-                    exporter.updaterecord('validated', data[index]._row['id'], False)
+                    exporter.updaterecord('validated', data[index].row['id'], False)
 
     if updatevalided or showprivate:
         try:
-            bsn = bsn_service.request(data[index]._decrypted['bsn'])
+            bsn = bsn_service.request(data[index].decrypted['bsn'])
             if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
-                data[index]._decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
-                data[index]._decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
+                data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
+                data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
             if updatevalided:
-                if bsn['Woonplaatsnaam'] and data[index]._row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
-                    exporter.updaterecord('city', data[index]._row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                if bsn['GemeenteVanInschrijving'] and data[index]._row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
-                    exporter.updaterecord('region', data[index]._row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
+                if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
+                    exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
+                if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
+                    exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
                 if bsn['Postcode'].Werkelijk:
                     postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
-                    if postal_code_int and data[index]._row['postal_code_digits'] != postal_code_int:
-                        exporter.updaterecord('postal_code_digits', data[index]._row['id'], postal_code_int)
-                if bsn['Geslachtsaanduiding'] and data[index]._row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():
-                    exporter.updaterecord('gender', data[index]._row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
+                    if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
+                        exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
+                if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():
+                    exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
         except ValueError:  # bsn voldoet niet aan formaat
             pass
 
 
 
-    amount = len(data)
+    amount = len(data)  # pylint: disable=invalid-name
 
     fields = [
         "id",
@@ -397,7 +397,7 @@ if __name__ == '__main__':
 
     print()
     print("Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
-    logging.warning("Tools/check ended records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
+    logging.warning("Tools/check ended records read from the database: %s, records remaining after filter: %s",amount_unfiltered, amount)
 
     if too_many_results:
         print()

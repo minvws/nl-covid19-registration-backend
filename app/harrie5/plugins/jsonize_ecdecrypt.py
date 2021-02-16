@@ -1,8 +1,7 @@
-from unittest import TestCase
 import json
 
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
@@ -12,6 +11,5 @@ def transformArgs():
 
 
 def transform(ec_decrypted):
-    retDict = {'jsonblob': json.dumps(ec_decrypted)}
-    return retDict
-
+    ret_dict = {'jsonblob': json.dumps(ec_decrypted)}
+    return ret_dict

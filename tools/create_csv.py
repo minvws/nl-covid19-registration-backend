@@ -16,7 +16,7 @@ import nacl.secret
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
-import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
+import app.harrie5.modules  #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 
@@ -35,8 +35,8 @@ logging.getLogger("requests").setLevel(logging.CRITICAL)
 class Postcode2Service:
     table_columns = ["location", "pc2"]
 
-    def __init__(self, conn):
-        self.conn = conn
+    def __init__(self, myconn):
+        self.conn = myconn
         self.locations = {}
 
         # Load translation table
@@ -60,11 +60,12 @@ class Postcode2Service:
             return postcodes[0] if len(postcodes) == 1 else postcodes[random.randint(0,len(postcodes) - 1)]
         raise Exception("unknown location " + location)
 
+
 class ChargeNumberService:
     table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date", "created_at", "updated_at"]
 
-    def __init__(self, conn):
-        self.conn = conn
+    def __init__(self, myconn):
+        self.conn = myconn
         self.charge_numbers = []
 
         # Load table
@@ -74,7 +75,6 @@ class ChargeNumberService:
                 row = dict(zip(self.table_columns, row_data))
                 self.charge_numbers.append(row)
             self.conn.commit()
-            self.conn.close()
 
         self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
         self.first_delivery = {
@@ -94,18 +94,18 @@ class ChargeNumberService:
         lot_number = lot_number.replace(" ", "")
 
         valid_alternatives = []
-        for r in self.charge_numbers:
-            if r['lot_number'] == lot_number:
+        for res in self.charge_numbers:
+            if res['lot_number'] == lot_number:
                 return lot_number
 
             # catch cases where people have entered '6795' --> EJ6795
             # 6795... moderna 300046795 --> 300046795
-            if r['lot_number'].find(lot_number) >= 0:
-                valid_alternatives.append(r['lot_number'])
+            if res['lot_number'].find(lot_number) >= 0:
+                valid_alternatives.append(res['lot_number'])
 
             # 'Pfizer-BioNTech EJ6795'  --> EJ6795
-            elif lot_number.find(r['lot_number']) >= 0:
-                valid_alternatives.append(r['lot_number'])
+            elif lot_number.find(res['lot_number']) >= 0:
+                valid_alternatives.append(res['lot_number'])
 
         if not valid_alternatives:
             raise ValueError('could not recuperate batch number ("{}")'.format(lot_number))
@@ -113,8 +113,8 @@ class ChargeNumberService:
         if len(valid_alternatives) == 1:
             return valid_alternatives[0]
 
-        logging.warning(f'found {len(valid_alternatives)} valid alternatives for batch number {lot_number}')
-        return sorted(valid_alternatives, key=lambda b: len(b))[0]
+        logging.warning('found %s valid alternatives for batch number %s', len(valid_alternatives), lot_number)
+        return sorted(valid_alternatives, key=len)[0]
 
     def get_first_delivery_date(self, lot_number: str) -> date:
         return self.first_delivery[lot_number]
@@ -133,12 +133,13 @@ class ChargeNumberService:
 
 
 class ExportRow:
-    table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth", "selection_criterion", "first_vaccination", "second_vaccination"]
+    table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth",
+                     "selection_criterion", "first_vaccination", "second_vaccination"]
     csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
-                   "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
-                   "selectie_criterium"]
+                       "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
+                       "selectie_criterium"]
     csv_columns_210 = ["external_id", "geboortejaar", "geslachtsnaam", "postcode2", "datum_toediening", "vaccinnaam",
-                    "batchnummer", "selectie_criterium", "vaccination_number"]
+                       "batchnummer", "selectie_criterium", "vaccination_number"]
 
     @classmethod
     def sql(cls, dpv210):
@@ -150,22 +151,22 @@ class ExportRow:
         AND validated = TRUE;
         """.format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn")
 
-    def __init__(self, keyid: str, box: nacl.secret.SecretBox,
-                 bsn_service: BSNOpvragenService, charge_number_service: ChargeNumberService,
-                 postcode2_service: Postcode2Service, row_data):
-        self._bsn_service = bsn_service
-        self._charge_number_service = charge_number_service
-        self._postcode2_service = postcode2_service
+    def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
+                 mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
+                 mypostcode2_service: Postcode2Service, row_data):
+        self._bsn_service = mybsn_service
+        self._charge_number_service = mycharge_number_service
+        self._postcode2_service = mypostcode2_service
 
         self._row = dict(zip(ExportRow.table_columns, row_data))
-        self._decrypted = self._decrypt(keyid, box)
+        self._decrypted = self._decrypt(mykeyid, mybox)
 
-    def _decrypt(self, keyid, box) -> dict:
+    def _decrypt(self, mykeyid, mybox) -> dict:
         payload = self._row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
-        if payload['keyid'] != keyid:
+        if payload['keyid'] != mykeyid:
             raise ValueError('cannot decrypt; mismatching keyid')
-        decrypted_json = box.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
+        decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
 
     def get_id(self):
@@ -208,8 +209,8 @@ class ExportRow:
         return self._decrypted['surname']
 
     def _get_datum_toediening(self):
-        date = self._decrypted['date_of_vaccination']
-        return f"{date[-2:]}-{date[5:7]}-{date[:4]}"
+        mydate = self._decrypted['date_of_vaccination']
+        return f"{mydate[-2:]}-{mydate[5:7]}-{mydate[:4]}"
 
     def _get_vaccinnaam(self):
         lot_number = self._get_batchnummer()
@@ -262,7 +263,8 @@ class ExportRow:
         lot_number = self._get_batchnummer()
         assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number)
 
-    # Validation disabled because Annejan: "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
+    # Validation disabled because Annejan:
+    #    "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
     #def _validate_vaccination_date_before_lot_expiration(self):
     #    lot_number = self._get_batchnummer()
     #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number)
@@ -281,18 +283,18 @@ class ExportRow:
             raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
 
 class Exporter:
-    def __init__(self, keyid, box, conn,
-                 bsn_service: BSNOpvragenService,
-                 charge_number_service: ChargeNumberService,
-                 postcode2_service: Postcode2Service):
-        self.keyid = keyid
-        self.box = box
-        self.conn = conn
-        self.bsn_service = bsn_service
-        self.charge_number_service = charge_number_service
-        self.postcode2_service = postcode2_service
+    def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
+                 mybsn_service: BSNOpvragenService,
+                 mycharge_number_service: ChargeNumberService,
+                 mypostcode2_service: Postcode2Service):
+        self.keyid = mykeyid
+        self.box = mybox
+        self.conn = myconn
+        self.bsn_service = mybsn_service
+        self.charge_number_service = mycharge_number_service
+        self.postcode2_service = mypostcode2_service
 
-    def export(self, exported_at, dpv210):
+    def export(self, myexported_at, dpv210):
         """
         Export all vaccinations that have not yet been exported
 
@@ -314,20 +316,20 @@ class Exporter:
                     csvwriter.writerow(row.get_csv_row(dpv210))
                     exported_ids.append(row.get_id())
                     amount += 1
-                except Exception as e:
-                    logging.warning("could not export vaccination with id {}: {}".format(row_data[0], str(e)))
+                except Exception as error:  # pylint: disable=broad-except
+                    logging.warning("could not export vaccination with id %s: %s", row_data[0], str(error))
 
         csvfile.seek(0)
         if dpv210:
-            output = "Header;CIMS210-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
+            output = "Header;CIMS210-1.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
         else:
-            output = "Header;CIMS-1.0;B0001;{};{}\n".format(exported_at.strftime("%Y%m%d%H%M"), amount)
+            output = "Header;CIMS-1.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
         for line in csvfile:
             output += line.strip() + "\n"
 
         return output, exported_ids
 
-    def mark(self, ids, exported_at, recipient, initiator):
+    def mark(self, markids, markexported_at, recipient, initiator):
         """
         Mark records as exported
         """
@@ -338,32 +340,32 @@ class Exporter:
                     "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator) "
                     "VALUES ($1, $2, $3, $4);"
                 )
-                for id in ids:
+                for markid in markids:
                     cursor.execute(
-                        "execute insertexport (%s, %s, %s, %s);", (id, exported_at, recipient, initiator)
+                        "execute insertexport (%s, %s, %s, %s);", (markid, markexported_at, recipient, initiator)
                     )
             self.conn.commit()
-        except Exception as e:
+        except Exception as error:  # pylint: disable=broad-except
             self.conn.rollback()
-            raise Exception("Marking the exported records as exported failed!", e)
+            raise Exception("Marking the exported records as exported failed!", error) from error
 
 
-def encrypt(data, certificate):
-    p = Popen(
+def encrypt(unencrypted_data, certificate):
+    openssl_process = Popen(
         ['openssl', 'cms', '-encrypt', '-aes-256-cbc', '-outform', 'pem', certificate],
         stdout=PIPE,
         stdin=PIPE,
         stderr=PIPE,
     )
-    p.communicate(input=data.encode('utf-8'))
-    p.stdin.close()  # End of input
-    p.wait()  # Wait for process to end
-    output = p.communicate()  # Read encrypted data from stdout of the openssl process
-    error = output[1].decode('utf-8')
-    if len(error) > 0:
-        raise Exception("OpenSSL returned an error", error)
-    if p.returncode != 0:
-        raise Exception("OpenSSL returned a non zero return code", p.returncode)
+    openssl_process.communicate(input=unencrypted_data.encode('utf-8'))
+    openssl_process.stdin.close()  # End of input
+    openssl_process.wait()  # Wait for process to end
+    output = openssl_process.communicate()  # Read encrypted data from stdout of the openssl process
+    errorcode = output[1].decode('utf-8')
+    if len(errorcode) > 0:
+        raise Exception("OpenSSL returned an error", errorcode)
+    if openssl_process.returncode != 0:
+        raise Exception("OpenSSL returned a non zero return code", openssl_process.returncode)
     encrypted_data = output[0].decode('utf-8')
     return encrypted_data
 
@@ -374,17 +376,20 @@ if __name__ == '__main__':
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
     )
     parser.add_argument('-e', '--encrypt', help='Encrypt the output', action='store_true')
-    parser.add_argument('-E', '--certificate', help='Path to an encryption certificate', default=None, type=str, required=False)
+    parser.add_argument('-E', '--certificate', help='Path to an encryption certificate', default=None,
+                        type=str, required=False)
     parser.add_argument('-i', '--initiator', help='Initiator of the export action', default='not specified', type=str)
     parser.add_argument('-r', '--recipient', help='Recipient of the exported data', default='not specified', type=str)
-    parser.add_argument('-o', '--output', help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])', default=None, type=str, required=False)
+    parser.add_argument('-o', '--output',
+                        help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])',  # pylint: disable=line-too-long
+                        default=None, type=str, required=False)
     parser.add_argument('-n', '--dpv210', help='Export DPV210 (anonymous data)', action='store_true')
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
     first_ever = datetime.strptime(config['main']['first_vaccination_date'], "%Y-%m-%d").date()
 
-    encryption_cert = None
+    encryption_cert = None  # pylint: disable=invalid-name
     if args.encrypt:
         if args.certificate:
             encryption_cert = args.certificate
@@ -399,8 +404,8 @@ if __name__ == '__main__':
     try:
         with open(keyfile, 'r') as infile:
             key = infile.read().strip()
-    except IOError as e:
-        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', e)
+    except IOError as error:
+        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', error) from error
     keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
@@ -423,12 +428,14 @@ if __name__ == '__main__':
     data, ids = exporter.export(exported_at, args.dpv210)
 
     if encryption_cert:
-        data = encrypt(data, encryption_cert)
+        data = encrypt(data, encryption_cert)  # pylint: disable=invalid-name
 
     if args.dpv210:
-        default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"), ".smime" if encryption_cert else "")
+        default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"), # pylint: disable=invalid-name
+                                                      ".smime" if encryption_cert else "")
     else:
-        default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), ".smime" if encryption_cert else "")
+        default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), # pylint: disable=invalid-name
+                                                        ".smime" if encryption_cert else "")
 
     output_filename = args.output if args.output else default_filename
 

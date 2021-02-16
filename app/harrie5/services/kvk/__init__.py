@@ -32,7 +32,7 @@ class KvKOphalenInschrijvingService(AbstractSecureSOAPService):
         if _VALIDATION_REGEX.fullmatch(kvk) is None:
             raise ValueError('KvK number does not comply')
 
-        ophalen_request = self.factory.InschrijvingRequestType(
+        _ophalen_request = self.factory.InschrijvingRequestType(
             klantreferentie='my-reference',
             kvkNummer=kvk,
             # rsin=None,

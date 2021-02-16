@@ -1,18 +1,15 @@
 #!/bin/env python3
 
-from datetime import datetime, timezone, timedelta, date
+from datetime import date
 import logging
 import psycopg2
-import nacl.secret
-import nacl.hash
-from nacl.encoding import Base64Encoder
-import app.harrie5.modules  # noqa: F401 Need to import modules because of circular dependencies
-from app.harrie5.services.bsn import BSNOpvragenService
+import app.harrie5.modules #pylint: disable=unused-import # noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.config import config
 
 
 class ChargeNumberService:
-    table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date", "created_at", "updated_at"]
+    table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date",
+                     "created_at", "updated_at"]
 
     def __init__(self):
         # fmt: off
@@ -24,12 +21,15 @@ class ChargeNumberService:
         })
         # fmt: on
         self.initialize()
+        self.charge_numbers = []
+        self.by_lot_number = {}
+        self.first_delivery = {}
 
     @classmethod
     def sql(cls):
-        # TODO: Double check if this line is secure.
         return ("SELECT " + (", ".join(cls.table_columns)) +  # nosec
                 " FROM public.vaccine_batches;")
+        # (This is secure because table_columns is a constant and not user input)
 
     def initialize(self):
         self.charge_numbers = []
@@ -38,6 +38,7 @@ class ChargeNumberService:
             for row_data in cursor.fetchall():
                 row = dict(zip(self.table_columns, row_data))
                 self.charge_numbers.append(row)
+            self.conn.commit()
 
         self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
         self.first_delivery = {
@@ -55,18 +56,18 @@ class ChargeNumberService:
         lot_number = lot_number.replace("EMO", "EM0")
 
         valid_alternatives = []
-        for r in self.charge_numbers:
-            if r['lot_number'] == lot_number:
+        for charge_number in self.charge_numbers:
+            if charge_number['lot_number'] == lot_number:
                 return lot_number
 
             # catch cases where people have entered '6795' --> EJ6795
             # 6795... moderna 300046795 --> 300046795
-            if r['lot_number'].find(lot_number) >= 0:
-                valid_alternatives.append(r['lot_number'])
+            if charge_number['lot_number'].find(lot_number) >= 0:
+                valid_alternatives.append(charge_number['lot_number'])
 
             # 'Pfizer-BioNTech EJ6795'  --> EJ6795
-            elif lot_number.find(r['lot_number']) >= 0:
-                valid_alternatives.append(r['lot_number'])
+            elif lot_number.find(charge_number['lot_number']) >= 0:
+                valid_alternatives.append(charge_number['lot_number'])
 
         if not valid_alternatives:
             raise ValueError('could not recuperate batch number ("{}")'.format(lot_number))
@@ -74,8 +75,8 @@ class ChargeNumberService:
         if len(valid_alternatives) == 1:
             return valid_alternatives[0]
 
-        logging.warning(f'found {len(valid_alternatives)} valid alternatives for batch number {lot_number}')
-        return sorted(valid_alternatives, key=lambda b: len(b))[0]
+        logging.warning('found %d valid alternatives for batch number %s', len(valid_alternatives), lot_number)
+        return sorted(valid_alternatives, key=len)[0]
 
     def get_first_delivery_date(self, lot_number: str) -> date:
         return self.first_delivery[lot_number]

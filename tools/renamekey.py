@@ -2,8 +2,8 @@
 # Voorbeeld: PKCS_MODULE=/usr/lib64/pkcs11/libsofthsm2.so \\
 # HSM_SLOT_LABEL='Label' USERPIN=1234 python3 hsm.py  ~/voor_mendel.txt
 import os
-import pkcs11
 import sys
+import pkcs11
 
 lib = pkcs11.lib(os.environ['PKCS_MODULE'])
 token = lib.get_token(token_label=os.getenv('HSM_SLOT_LABEL'))

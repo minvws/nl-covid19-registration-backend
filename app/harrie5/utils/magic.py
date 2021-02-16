@@ -3,7 +3,7 @@ import copy
 from typing import Iterable, Any, Callable
 
 
-parseFieldsPattern = r'''
+PARSE_FIELDS_PATTERN = r'''
     # Look for a pattern of square brackets in string, if found try to determine
     # if it refers to a list or dictionary slice
     #
@@ -22,12 +22,12 @@ parseFieldsPattern = r'''
             )
         \]                                       # Closing bracket
     '''
-reParseFieldName = re.compile(parseFieldsPattern, re.VERBOSE)
+RE_PARSE_FIELD_NAME = re.compile(PARSE_FIELDS_PATTERN, re.VERBOSE)
 
 
-def rewrite_key(key: str, data: Iterable, f: Callable) -> Any:
+def rewrite_key(key: str, data: Iterable, callback: Callable) -> Any:  # pylint: disable=too-many-return-statements,too-many-branches
     """Searches fields in a multidimensional dictionary/list (json)data blob.
-    The value found will be passed to function f and replaced with the return value of f.
+    The value found will be passed to function callback and replaced with the return value of callback.
 
     >>> def hello(val):
             return 'World!'
@@ -45,7 +45,7 @@ def rewrite_key(key: str, data: Iterable, f: Callable) -> Any:
     if '[' in first_part:
         # fieldname has brackets, use regex to test if we are looking for a list
         # or a dictionary.
-        match = reParseFieldName.match(first_part)
+        match = RE_PARSE_FIELD_NAME.match(first_part)
         if match:
             match = match.groupdict()
             first_part = match['name']
@@ -70,13 +70,13 @@ def rewrite_key(key: str, data: Iterable, f: Callable) -> Any:
                 my_slice = match['dict_key']
             if my_slice is not None:
                 for found in data[first_part][my_slice]:
-                    rewrite_key(rest, found, f)
+                    rewrite_key(rest, found, callback)
                 return
         else:
             raise KeyError('could not parse key {}'.format(key))
     else:
         if any(v in rest for v in '.['):
-            rewrite_key(rest, data[first_part], f)
+            rewrite_key(rest, data[first_part], callback)
             return
         if rest == '':
             if isinstance(data, list):
@@ -89,35 +89,34 @@ def rewrite_key(key: str, data: Iterable, f: Callable) -> Any:
                 if first_part not in data:
                     # key not in dict
                     return
-            data[first_part] = f(data[first_part])
+            data[first_part] = callback(data[first_part])
             return
-        else:
-            if isinstance(data, list):
-                if rest.isdigit():
-                    rest = int(rest)
-                    if len(data[first_part]) < rest:
-                        # Index not in list
-                        return
-            else:
-                if rest not in data[first_part]:
-                    # key not in dict
+        if isinstance(data, list):
+            if rest.isdigit():
+                rest = int(rest)
+                if len(data[first_part]) < rest:
+                    # Index not in list
                     return
-            data[first_part][rest] = f(data[first_part][rest])
-            return
+        else:
+            if rest not in data[first_part]:
+                # key not in dict
+                return
+        data[first_part][rest] = callback(data[first_part][rest])
+        return
 
 
-def get_values(search: str, data: Any) -> Any:
+def get_values(search: str, data: Any) -> Any:  # pylint: disable=too-many-branches
     """returns a list of values found at search (path) endpoints"""
-    retList = copy.deepcopy(data)
-    for part in search.split('.'):
+    ret_list = copy.deepcopy(data)
+    for part in search.split('.'): # pylint: disable=too-many-nested-blocks
         if '[' in part:
-            match = parseFieldsPattern.match(part)
+            match = RE_PARSE_FIELD_NAME.match(part)
             if match:
                 match = match.groupdict()
                 label = match['name'] or part
-                if label in retList:
-                    retList = retList[label]
-                    if isinstance(retList, (list, set)):
+                if label in ret_list:
+                    ret_list = ret_list[label]
+                    if isinstance(ret_list, (list, set)):
                         my_slice = match['slice']
                         if my_slice is not None:
                             if len(my_slice) > 0:
@@ -130,16 +129,16 @@ def get_values(search: str, data: Any) -> Any:
                             else:
                                 # Get all parts
                                 my_slice = slice(None, None)
-                            retList = retList[my_slice]
-                    elif isinstance(retList, dict):
-                        if match['slice'] in retList:
-                            retList = retList[match['slice']]
+                            ret_list = ret_list[my_slice]
+                    elif isinstance(ret_list, dict):
+                        if match['slice'] in ret_list:
+                            ret_list = ret_list[match['slice']]
                     else:
                         return []
                 else:
-                    if isinstance(retList, (list, set)):
+                    if isinstance(ret_list, (list, set)):
                         found = []
-                        for item in retList:
+                        for item in ret_list:
                             # Add items if found
                             item = get_values(part, item)
                             found.append(item)
@@ -148,26 +147,26 @@ def get_values(search: str, data: Any) -> Any:
             else:
                 raise Exception(f'Could not parse "{part}"')
         else:
-            if isinstance(retList, (list, set)):
+            if isinstance(ret_list, (list, set)):
                 if part.isdigit():
                     print('part', part)
                     part = int(part)
-                    if len(retList) > part:
-                        retList = retList[int(part)]
+                    if len(ret_list) > part:
+                        ret_list = ret_list[int(part)]
                     else:
                         # Index not in list
-                        retList = []
+                        ret_list = []
                 else:
                     found = []
-                    for item in retList:
+                    for item in ret_list:
                         # Add items if found
                         item = get_values(part, item)
                         found.append(item)
-                    retList = found
-            elif isinstance(retList, dict):
-                if part in retList:
-                    retList = retList[part]
-                    print('hier', part, retList)
+                    ret_list = found
+            elif isinstance(ret_list, dict):
+                if part in ret_list:
+                    ret_list = ret_list[part]
+                    print('hier', part, ret_list)
                 else:
-                    retList = []
-    return retList
+                    ret_list = []
+    return ret_list

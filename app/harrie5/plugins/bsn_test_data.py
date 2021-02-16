@@ -1,5 +1,5 @@
 # Big blob of numbers ...
-bsn_range = [
+bsn_range = [  # pylint: disable=too-many-lines
     "000000012",
     "000000024",
     "000000036",

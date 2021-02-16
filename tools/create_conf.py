@@ -7,8 +7,8 @@ Note: The j2 config file is used by ansible during deployment. If you add variab
 have to be added in the ansible as well!
 """
 
-from jinja2 import Template
 import json
+from jinja2 import Template
 
 with open('dev.conf.json', 'r') as infile:
     vars = json.load(infile)

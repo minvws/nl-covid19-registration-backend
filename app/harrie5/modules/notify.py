@@ -1,22 +1,19 @@
 from typing import List
-from app.harrie5.model import Message
-from datetime import datetime
 import logging
 import queue
 import json
-
+from app.harrie5.model import Message
 from app.harrie5.modules.thread import HarrieThread
-
 from app.harrie5.utils.api import HarrieSession
 
 
 class Notify(HarrieThread):
-    def __init__(self, cls: Message, inQueues: List[queue.Queue]):
-        """Notify thread does not have/use outQueue, it posts data to
-        harrie-4. It can have multiple inQueue's
+    def __init__(self, cls: Message, in_queues: List[queue.Queue]):
+        """Notify thread does not have/use out_queue, it posts data to
+        harrie-4. It can have multiple in_queue's
         """
         super().__init__()
-        self.queues = inQueues
+        self.queues = in_queues
         self.session = HarrieSession()
         self.api_sync = cls.config['api_post_sync']
         try:
@@ -26,8 +23,8 @@ class Notify(HarrieThread):
         self.start()
 
     def process(self, message: Message):
-        retVal = self.session.post(self.api_sync.format(id=message.uuid))
-        if not retVal['success']:
+        ret_val = self.session.post(self.api_sync.format(id=message.uuid))
+        if not ret_val['success']:
             msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
             raise Exception(msg)
         if message.notification and self.api_notification is not None:
@@ -47,7 +44,7 @@ class Notify(HarrieThread):
                 "source_filename": message.filename,
                 "source_submitted_at": message.datetime
             }
-            retVal = self.session.post(self.api_notification, json=notification)
+            ret_val = self.session.post(self.api_notification, json=notification)
 
     def run(self):
         """Notify uses a different run loop, it can receive work
@@ -55,31 +52,32 @@ class Notify(HarrieThread):
         """
         while True:
             # Use a copy of queues, as stopped queues will be removed.
-            for currentQueue in self.queues[:]:
+            for currentqueue in self.queues[:]:
                 try:
                     # Get message from queue with a max timeout.
                     # The timeout will prevent the thread from hammering the CPU.
-                    message = currentQueue.get(timeout=0.5)
+                    message = currentqueue.get(timeout=0.5)
                     if message == 'stop':
-                        self.queues.remove(currentQueue)
+                        self.queues.remove(currentqueue)
                         logging.debug('Removing stopped queue')
                         continue
-                    logging.debug('Processing msg#{}'.format(message.uuid))
+                    logging.debug('Processing msg#%s', message.uuid)
                     try:
                         self.processing(message.uuid)
                         self.process(message)
-                    except Exception as ex:
+                    except Exception as ex:  # pylint: disable=broad-except
                         if message.error:
                             # This message already was in error. can't put it
                             # back on the error queue. now what?
                             logging.warning(
-                                ('While processing failed msg#{} ' 'an exception occurred').format(message.uuid)
+                                'While processing failed msg#%s ' 'an exception occurred',
+                                message.uuid
                             )
                         else:
                             message.error = str(ex)
                     finally:
                         self.work_done(message.uuid)
-                        currentQueue.task_done()
+                        currentqueue.task_done()
                 except queue.Empty:
                     # Nothing to do on this queue
                     pass

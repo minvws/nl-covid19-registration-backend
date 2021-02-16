@@ -1,13 +1,13 @@
 #!/usr/bin/python3
 # Voorbeeld: PKCS_MODULE=/usr/lib64/pkcs11/libsofthsm2.so \\
 # HSM_SLOT_LABEL='Label' USERPIN=1234 python3 hsm.py  ~/voor_mendel.txt
-import asn1crypto
-import asn1crypto.cms
-import asn1crypto.pem
 import os
 import pprint
 import pkcs11
 import sys
+import asn1crypto
+import asn1crypto.cms
+import asn1crypto.pem
 from Crypto.Cipher import AES
 
 bla = open(sys.argv[1], 'r').read().encode('ascii')

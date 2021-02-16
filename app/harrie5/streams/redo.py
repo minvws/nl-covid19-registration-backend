@@ -20,31 +20,31 @@ from app.harrie5.model import VaccinationRedo
 
 def start():
     # First setup the needed queues
-    queueLimit = int(config['main']['queuelimit'])
-    errorQueue = queue.Queue()  # Fill my memory please
-    receivedQueue = queue.Queue()  # Don't block please
-    SMIMEdecryptedQueue = queue.Queue(queueLimit)
-    ECdecryptedQueue = queue.Queue(queueLimit)
-    enrichedQueue = queue.Queue(queueLimit)
-    validatedQueue = queue.Queue(queueLimit)
-    encryptedQueue = queue.Queue(queueLimit)
-    writtenQueue = queue.Queue(queueLimit)
-    notifyErrorQueue = queue.Queue(queueLimit)
+    queue_limit = int(config['main']['queuelimit'])
+    error_queue = queue.Queue()  # Fill my memory please
+    received_queue = queue.Queue()  # Don't block please
+    smimedecrypted_queue = queue.Queue(queue_limit)
+    ecdecrypted_queue = queue.Queue(queue_limit)
+    enriched_queue = queue.Queue(queue_limit)
+    validated_queue = queue.Queue(queue_limit)
+    encrypted_queue = queue.Queue(queue_limit)
+    written_queue = queue.Queue(queue_limit)
+    notifyerror_queue = queue.Queue(queue_limit)
 
     # Now setup threads
     threads = [
-        Error(errorQueue, notifyErrorQueue),
-        DBGet(VaccinationRedo, errorQueue, receivedQueue),
-        DecryptSMIME(receivedQueue, SMIMEdecryptedQueue),
-        DecryptEC(VaccinationRedo, SMIMEdecryptedQueue, ECdecryptedQueue),
-        Validate(VaccinationRedo, ECdecryptedQueue, validatedQueue),
-        Enrich(VaccinationRedo, validatedQueue, enrichedQueue),
-        Encrypt(VaccinationRedo, enrichedQueue, encryptedQueue),
-        WriteUpdateVaccinations(VaccinationRedo, encryptedQueue, writtenQueue),
-        CleanQueue(VaccinationRedo, inQueues=(writtenQueue, )),
+        Error(error_queue, notifyerror_queue),
+        DBGet(VaccinationRedo, error_queue, received_queue),
+        DecryptSMIME(received_queue, smimedecrypted_queue),
+        DecryptEC(VaccinationRedo, smimedecrypted_queue, ecdecrypted_queue),
+        Validate(VaccinationRedo, ecdecrypted_queue, validated_queue),
+        Enrich(VaccinationRedo, validated_queue, enriched_queue),
+        Encrypt(VaccinationRedo, enriched_queue, encrypted_queue),
+        WriteUpdateVaccinations(VaccinationRedo, encrypted_queue, written_queue),
+        CleanQueue(VaccinationRedo, in_queues=(written_queue, )),
     ]
 
-    threads = {t.name: (t, t.__initargs__) for t in threads}
+    threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
     while True:
         monitor_threads(threads)
         time.sleep(0.5)

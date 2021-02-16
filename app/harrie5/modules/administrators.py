@@ -1,11 +1,12 @@
 #!/bin/env python3
 
 import threading
-import psycopg2
 import logging
 import time
 import random
 import json
+from requests import RequestException
+import psycopg2
 import nacl.secret
 import nacl.utils
 import nacl.hash
@@ -15,7 +16,7 @@ from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
 
 
-class Work(object):
+class Work:
     """Randomized Stock iterator"""
 
     def __init__(self, stock):
@@ -26,7 +27,7 @@ class Work(object):
         return self
 
     def __next__(self):
-        return self.next()
+        return self.next()  # pylint: disable=E1102
 
     def next(self):
         if len(self.stock) > 0:
@@ -46,8 +47,8 @@ class AdminRegistration(threading.Thread):
         try:
             with open(keyfile, 'r') as infile:
                 self.key = infile.read().strip()
-        except IOError:
-            raise Exception('Fatal: db_key file could not be read. Aborting.')
+        except IOError as error:
+            raise Exception('Fatal: db_key file could not be read. Aborting.') from error
         self.keyid = nacl.hash.blake2b(self.key.encode(), encoder=Base64Encoder).decode()
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         logging.debug('Starting')
@@ -64,7 +65,7 @@ class AdminRegistration(threading.Thread):
             self._connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
         return self._connection
 
-    def getStock(self, skip):
+    def get_stock(self, skip):
         logging.debug('Getting stock')
         with self.connection.cursor() as cursor:
             # fmt: off
@@ -76,11 +77,11 @@ class AdminRegistration(threading.Thread):
             # fmt: on
             cursor.execute(sql)
             stock = {}
-            for id, name, email in Work(cursor.fetchall()):
-                if id in skip:
+            for identifier, name, email in Work(cursor.fetchall()):
+                if identifier in skip:
                     continue
-                logging.debug('Adding item#{}'.format(id))
-                stock[id] = {'id': id, 'name': name, 'email': email}
+                logging.debug('Adding item#%s', identifier)
+                stock[identifier] = {'id': identifier, 'name': name, 'email': email}
             self.connection.commit()
         return stock
 
@@ -91,11 +92,11 @@ class AdminRegistration(threading.Thread):
         ctext = ctext.ciphertext.decode()
         return json.dumps({'nonce': nonce, 'ctext': ctext, 'keyid': self.keyid})
 
-    def write(self, id, **kwargs):
-        keys = ['{}=%s'.format(k) for k in kwargs.keys()]
-        for k, v in kwargs.items():
-            if k in ['initial_password', 'otp_url']:
-                kwargs[k] = self.encrypt(v)
+    def write(self, identifier, **kwargs):
+        keys = ['{}=%s'.format(k) for k in kwargs]
+        for key, value in kwargs.items():  # pylint: disable=C0201
+            if key in ['initial_password', 'otp_url']:
+                kwargs[key] = self.encrypt(value)
         with self.connection.cursor() as cursor:
             # fmt: off
             statement = (
@@ -106,41 +107,40 @@ class AdminRegistration(threading.Thread):
             # fmt: on
             # All fieldnames used are either hardcoded in python or in the config file,
             # none are set by user input.
-            sql = statement.format(', '.join(keys), id)  # nosec See #52.
+            sql = statement.format(', '.join(keys), identifier)  # nosec See #52.
             cursor.execute(sql, tuple(kwargs.values()))
             self.connection.commit()
-        return
 
     def register(self, **kwargs):
-        id = kwargs.pop('id')
+        identifier = kwargs.pop('id')
         try:
             res = self._session.post(self.api_post_admin_url, json=kwargs)
-            self.write(id, **res)
-        except Exception as ex:
-            raise Exception('Error: Status {} could not process admin: {}.'.format(ex.response.status_code,ex.response.json()))
+            self.write(identifier, **res)
+        except RequestException as ex:
+            raise Exception('Error: Status {} could not process admin: {}.'.
+                            format(ex.response.status_code,ex.response.json())) from ex
 
     def run(self):
         interval = 1
         interval_max = int(config[self.name]['polling_interval_max'])
         skip = []
         while True:
-            for id, item in self.getStock(skip).items():
+            for identifier, item in self.get_stock(skip).items():
                 try:
-                    logging.debug('Processing item#{}'.format(id))
+                    logging.debug('Processing item#%s', identifier)
                     self.register(**item)
-                except Exception as ex:
-                    logging.error('Error: While registering admin item#{}'.format(id))
+                except Exception as ex:  # pylint: disable=W0703
+                    logging.error('Error: While registering admin item#%s', identifier)
                     logging.error(str(ex))
-                    skip.append(id)
+                    skip.append(identifier)
                 interval = 1
-            else:
-                interval = min(interval * 2, interval_max)
-                time.sleep(interval)
+            interval = min(interval * 2, interval_max)
+            time.sleep(interval)
 
     def check_timeout(self, timeout):
         self.join(timeout=timeout)
         if self.is_alive():
             return
 
-        logging.debug('Thread {} stopped'.format(self.name))
+        logging.debug('Thread %s stopped', self.name)
         raise TimeoutError

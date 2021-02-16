@@ -3,7 +3,7 @@ TODO: Vaccination location is not known yet, make it 0 for now
 """
 
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.

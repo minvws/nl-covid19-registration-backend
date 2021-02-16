@@ -48,13 +48,13 @@ class TestSMIME(unittest.TestCase):
         # Create the RSA decryptor
         decryptor = DecryptSMIME(self.testQueue)
         try:
-            # Get decoded message from the outQueue
-            newMessage = decryptor.outQueue.get(timeout=5)
+            # Get decoded message from the out_queue
+            newMessage = decryptor.out_queue.get(timeout=5)
         except queue.Empty:
             print('\n{}\n\n'.format('=' * 80), message.error, file=sys.stderr)
             print(message.exception, file=sys.stderr)
             print('\n{}\n\n'.format('=' * 80), file=sys.stderr)
-            self.fail('No message on outQueue')
+            self.fail('No message on out_queue')
         # message id should be equal
         self.assertEqual(newMessage.uuid, ciphertext['id'])
         # rsa_decrypted should contain key 'bsn'

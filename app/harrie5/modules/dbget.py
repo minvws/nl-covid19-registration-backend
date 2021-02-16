@@ -1,20 +1,19 @@
 import queue
-from typing import Union
-from app.harrie5.model import Message
 import time
 import logging
+from typing import Union
+from app.harrie5.model import Message
 from app.harrie5.modules.thread import DBThread
-import psycopg2
 
 
 
 class DBGet(DBThread):
-    def __init__(self, cls: Message, errQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        """Get thread does not have/use inQueue, it retrieves data from
+    def __init__(self, cls: Message, error_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+        """Get thread does not have/use in_queue, it retrieves data from
         database
         """
-        super().__init__(outQueue=outQueue)
-        self.errQueue = errQueue
+        super().__init__(out_queue=out_queue)
+        self.error_queue = error_queue
         self.cls = cls
         self.start()
 
@@ -24,9 +23,9 @@ class DBGet(DBThread):
             with self.connection.cursor() as cursor:
                 cursor.execute(sql)
                 for (uuid, payload) in cursor.fetchall():
-                    logging.debug('Processing msg#{}'.format(uuid))
-                    message = self.cls(uuid, payload, self.errQueue)
-                    logging.debug('Created msg#{}'.format(uuid))
-                    self.outQueue.put(message)
+                    logging.debug('Processing msg#%s', uuid)
+                    message = self.cls(uuid, payload, self.error_queue)
+                    logging.debug('Created msg#%s', uuid)
+                    self.out_queue.put(message)
                 self.connection.commit()
             time.sleep(600)

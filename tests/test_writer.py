@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 import queue
 import time
-import psycopg2  # noqa: F401
+import psycopg2  #pylint: disable=unused-import #noqa: F401
 
 from app.harrie5.model import Vaccination
 from app.harrie5.modules.write import WriteVaccinations
@@ -19,7 +19,7 @@ class TestWrite(unittest.TestCase):
     def test_write_message(self, mock_conn):
         cursor = mock_conn().cursor().__enter__()
         self.testQueue = queue.Queue()
-        self.errorQueue = Error().inQueue
+        self.errorQueue = Error().in_queue
         # Create a message
         message = Vaccination('1', '', self.errorQueue)
         # TODO: all fields need to exist!

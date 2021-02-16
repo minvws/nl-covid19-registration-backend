@@ -12,7 +12,7 @@ class HarrieSession(Session):
     def join(self, path):
         return '{}/{}'.format(self._host, path.lstrip('/'))
 
-    def request(self, method, path, content_type='json', **kwargs):
+    def request(self, method, path, content_type='json', **kwargs):  # pylint: disable=arguments-differ
         """Convenience wrapper, fixes url with host part and loads json"""
         headers = {'Content-Type': 'application/{}'.format(content_type)}
         reply = super().request(method=method.upper(), headers=headers, url=self.join(path), **kwargs)

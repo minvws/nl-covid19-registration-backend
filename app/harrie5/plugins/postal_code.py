@@ -5,7 +5,7 @@ import re
 getdigits = re.compile(r'(?P<digits>[1-9][0-9]{3}) *?[A-Za-z]{2}')
 
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
@@ -14,15 +14,15 @@ def transformArgs():
 
 
 def transform(postal_code):
-    retDict = {'postal_code_digits': None}
+    ret_dict = {'postal_code_digits': None}
     if len(postal_code) != 0:
         if isinstance(postal_code, bytes):
             postal_code = postal_code.decode()
         if match := getdigits.match(postal_code):
-            retDict['postal_code_digits'] = int(match['digits'])
+            ret_dict['postal_code_digits'] = int(match['digits'])
         else:
             raise ValueError('Postal Code: could not extract digits from postal code.')
-    return retDict
+    return ret_dict
 
 
 class PostalCodeTest(TestCase):
@@ -33,7 +33,7 @@ class PostalCodeTest(TestCase):
     def test_transform_no_args(self):
         """transform without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            transform()
+            transform()  # pylint: disable=no-value-for-parameter
 
     def test_postalcode_correct(self):
         """transform two calls with valid postalcodes"""
@@ -57,5 +57,5 @@ class PostalCodeTest(TestCase):
         with self.assertRaises(ValueError):
             transform('235 PC')
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

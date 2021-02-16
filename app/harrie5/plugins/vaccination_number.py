@@ -1,7 +1,7 @@
 from unittest import TestCase
 
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
@@ -10,18 +10,18 @@ def transformArgs():
 
 
 def transform(date_of_vaccination, vaccination_number):
-    retDict = {'first_vaccination': None, 'second_vaccination': None}
+    ret_dict = {'first_vaccination': None, 'second_vaccination': None}
     try:
         vacc_num = int(vaccination_number)
         if vacc_num == 1:
-            retDict['first_vaccination'] = date_of_vaccination
+            ret_dict['first_vaccination'] = date_of_vaccination
         elif vacc_num == 2:
-            retDict['second_vaccination'] = date_of_vaccination
+            ret_dict['second_vaccination'] = date_of_vaccination
         else:
             raise ValueError
-        return retDict
-    except ValueError:
-        raise ValueError('Vaccination number is not 1 or 2')
+        return ret_dict
+    except ValueError as error:
+        raise ValueError('Vaccination number is not 1 or 2') from error
 
 
 class VaccinationNumberTest(TestCase):
@@ -32,7 +32,7 @@ class VaccinationNumberTest(TestCase):
     def test_transform_no_args(self):
         """transform without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            transform()
+            transform()  # pylint: disable=no-value-for-parameter
 
     def test_correct(self):
         """transform two calls with valid input"""
@@ -50,5 +50,5 @@ class VaccinationNumberTest(TestCase):
         with self.assertRaises(ValueError):
             transform('pipo', 3)
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

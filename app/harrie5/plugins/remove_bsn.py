@@ -1,7 +1,4 @@
-from unittest import TestCase
-
-
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
@@ -10,7 +7,6 @@ def transformArgs():
     return ['bsn']
 
 
-def transform(bsn):
-    retDict = {'bsn': None}
-    return retDict
-
+def transform(_bsn):
+    ret_dict = {'bsn': None}
+    return ret_dict

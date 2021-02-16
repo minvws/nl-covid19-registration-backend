@@ -19,7 +19,7 @@ _KVK_SERVICE = None  # KvKOphalenInschrijvingService()
 _EMPTY_DICT = dict()
 
 
-def validateArgs():
+def validateargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
@@ -27,7 +27,7 @@ def validateArgs():
     return ['organisations[].kvk_info.kvkNumber']
 
 
-def transformArgs():
+def transformargs():
     """
     Returns a list of arguments that must be passed to transform.
     This ensures that this module only receives the data that is required for
@@ -62,7 +62,7 @@ def transform(kvk_info: Dict[str, Any], validations: Dict[str, bool]) -> Dict[st
     try:
         kvk_nummer = kvk_info['kvkNumber']
         kvk_info_extra = _KVK_SERVICE.retrieve(kvk_nummer)
-    except Exception:
+    except Exception:  # pylint: disable=broad-except
         kvk_info['error'] = f"failed to retrieve KvK information for number {kvk_nummer}"
         logging.error(kvk_info['error'])
         return kvk_info
@@ -93,8 +93,8 @@ class KvKTest(TestCase):
         self.assertIsNone(validate("99999999"))
 
     def test_updating(self):
-        result = transform("12345678")
+        result = transform("12345678")   # pylint: disable=no-value-for-parameter
         self.assertEqual("12345678", result["kvkNumber"])
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

@@ -69,11 +69,11 @@ class TestGet(unittest.TestCase):
         HarrieSession.join = Mock()
         HarrieSession.join.side_effect = self.side_effect_join
         getter = Get(Vaccination, self.errorQueue)
-        # Get decoded message from the outQueue
+        # Get decoded message from the out_queue
         try:
-            newMessage = getter.outQueue.get(timeout=5)
+            newMessage = getter.out_queue.get(timeout=5)
         except queue.Empty:
-            self.fail('No message on outQueue')
+            self.fail('No message on out_queue')
         # message id should be '1234'
         self.assertEqual(newMessage.uuid, '20e5b22f-81f9-4c1c-a3a1-634522a5fa6f')
         # rsa_decrypted should contain the decoded text

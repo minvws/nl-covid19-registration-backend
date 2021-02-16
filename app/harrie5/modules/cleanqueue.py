@@ -1,15 +1,15 @@
 from typing import List
+import queue
 from app.harrie5.model import Message
 from app.harrie5.modules.notify import Notify
-import queue
 
 
 class CleanQueue(Notify):
-    def __init__(self, cls: Message, inQueues: List[queue.Queue]):
-        """Notify thread does not have/use outQueue, it posts data to
-        harrie-4. It can have multiple inQueue's
+    def __init__(self, cls: Message, in_queues: List[queue.Queue]):
+        """Notify thread does not have/use out_queue, it posts data to
+        harrie-4. It can have multiple in_queue's
         """
-        super().__init__(cls, inQueues)
+        super().__init__(cls, in_queues)  # pylint: disable=useless-super-delegation
 
     def process(self, message: Message):
         pass

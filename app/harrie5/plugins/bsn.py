@@ -2,7 +2,7 @@ import unittest
 from unittest import TestCase
 import re
 from unidecode import unidecode
-from app.harrie5.utils import format
+from app.harrie5.utils import format as hformat
 
 from app.harrie5.services.bsn import BSNOpvragenService
 import app.harrie5.modules.fuzzy as fuzzy
@@ -13,7 +13,7 @@ regex_digits = re.compile(r'\d+$')
 _BSN_SERVICE = BSNOpvragenService()
 
 
-def validateArgs():
+def validateargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
@@ -21,7 +21,7 @@ def validateArgs():
     return ['bsn', 'surname', 'date_of_birth', 'type']
 
 
-def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:
+def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # pylint: disable=redefined-builtin
     """
     Validate if a person with the given attributes exists.
 
@@ -59,27 +59,28 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:
     if not bsn or not year_of_birth or not surname:
         raise Exception('BSN: Received insufficient data to validate against.')
 
-    year_of_birth = format.year_of_birth(year_of_birth)
-    bsn = format.bsn(bsn)
+    year_of_birth = hformat.year_of_birth(year_of_birth)
+    bsn = hformat.bsn(bsn)
 
     try:
-        r = _BSN_SERVICE.request(bsn)
-    except ValueError as e:
-        raise Exception('BSN: Failed to retrieve persoon data from BSN.')
+        bsnresult = _BSN_SERVICE.request(bsn)
+    except ValueError as error:
+        raise Exception('BSN: Failed to retrieve persoon data from BSN.') from error
 
-    if r['Geboortedatum'].Werkelijk[:4] != year_of_birth:
+    if bsnresult['Geboortedatum'].Werkelijk[:4] != year_of_birth:
         raise Exception('BSN: Failed because year of birth not identical.')
 
-    matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, surname, r['VoorvoegselGeslachtsnaam'].Werkelijk)
+    matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, surname, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
     if matched:
         return matched
     pattern = re.compile(r'\w+')
     for namepart in re.findall(pattern, surname) + re.findall(pattern, unidecode(surname)):
-        matched, _ = fuzzy.match_with_suffix(r['Geslachtsnaam'].Werkelijk, namepart, r['VoorvoegselGeslachtsnaam'].Werkelijk)
+        matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, namepart, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
         if matched:
             return matched
-    for namepart in re.findall(pattern, r['Geslachtsnaam'].Werkelijk) + re.findall(pattern, unidecode(r['Geslachtsnaam'].Werkelijk)):
-        matched, _ = fuzzy.match_with_suffix(namepart, surname, r['VoorvoegselGeslachtsnaam'].Werkelijk)
+    for namepart in re.findall(pattern, bsnresult['Geslachtsnaam'].Werkelijk) +\
+                    re.findall(pattern, unidecode(bsnresult['Geslachtsnaam'].Werkelijk)):
+        matched, _ = fuzzy.match_with_suffix(namepart, surname, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
         if matched:
             return matched
 
@@ -94,29 +95,29 @@ class BsnTest(TestCase):
     def test_no_args(self):
         """validate without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            validate()
+            validate()  # pylint: disable=no-value-for-parameter
 
     def test_bsn_fail(self):
         with self.assertRaises(Exception):
-            validate('123', 'Test_Geslachtsnaam', '2000')
+            validate('123', 'Test_Geslachtsnaam', '2000')  # pylint: disable=no-value-for-parameter
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_someone_else(self):
         with self.assertRaises(Exception):
-            validate('123456782', 'Deze Niet', '2000')
+            validate('123456782', 'Deze Niet', '2000')  # pylint: disable=no-value-for-parameter
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_different_year(self):
         with self.assertRaises(Exception):
-            validate('123456782', 'Test_Geslachtsnaam', '1980')
+            validate('123456782', 'Test_Geslachtsnaam', '1980')  # pylint: disable=no-value-for-parameter
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_close_by_name(self):
-        self.assertTrue(validate('123456782', 'Test_Geslachtsnamen', '2000'))
+        self.assertTrue(validate('123456782', 'Test_Geslachtsnamen', '2000', 'bsn'))
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_good(self):
-        self.assertTrue(validate('123456782', 'Test_Geslachtsnaam', '2000'))
+        self.assertTrue(validate('123456782', 'Test_Geslachtsnaam', '2000', 'bsn'))
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

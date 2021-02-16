@@ -21,20 +21,19 @@ _NAMESPACE = 'ns0'
 
 def _has_all_in_paths(paths: List[str], vraag: ComplexType) -> bool:
     for path in paths:
-        v = vraag
         branches = path.split('.')
         for branch in branches:
-            if branch not in v:
+            if branch not in vraag:
                 return False
-            v = v[branch]
-            if v is None or v == '':
+            vraag = vraag[branch]
+            if vraag is None or vraag == '':
                 return False
     return True
 
 
 def _check_zoekpaden(vraag: ComplexType) -> bool:
-    for zp in _ZOEKPADEN:
-        if _has_all_in_paths(zp, vraag):
+    for search_path in _ZOEKPADEN:
+        if _has_all_in_paths(search_path, vraag):
             return True
     return False
 
@@ -176,12 +175,12 @@ class BSNOpvragenVerifierenService(AbstractSecureSOAPService):
         requested value.
         """
 
-        ok, errors = persoon.validate()
+        okay, errors = persoon.validate()
         if adres is not None:
-            adres_ok, adres_errors = adres.validate()
-            ok = ok and adres_ok
+            adres_okay, adres_errors = adres.validate()
+            okay = okay and adres_okay
             errors.extend(adres_errors)
-        if not ok:
+        if not okay:
             raise ValueError(';'.join(errors))
 
         persoon_vraag = self.factory.VraagTypePersoon(
@@ -235,8 +234,8 @@ class BSNOpvragenService(AbstractSecureSOAPService):
 
     @lru_cache(maxsize=7)
     def request(self, bsn: str) -> Dict[str, Resultaat]:
-        ok, error = validate_bsn(bsn)
-        if not ok:
+        okay, error = validate_bsn(bsn)
+        if not okay:
             raise ValueError(error)
 
         message = self.factory.OpvragenPersoonsgegevensVraagBericht(

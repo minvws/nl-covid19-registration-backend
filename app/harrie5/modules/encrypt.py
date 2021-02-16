@@ -1,4 +1,3 @@
-from app.harrie5.model import Message
 import logging
 import json
 import queue
@@ -7,32 +6,34 @@ import nacl.secret
 import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
+from app.harrie5.model import Message
 from .thread import HarrieThread
 
 
+
 class Encrypt(HarrieThread):
-    def __init__(self, cls: Message, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        super().__init__(inQueue, outQueue)
+    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+        super().__init__(in_queue, out_queue)
         # Get encryption key
         keyfile = cls.config['encrypt_key_file']
         try:
             with open(keyfile, 'r') as infile:
                 self.key = infile.read().strip()
-        except IOError:
-            raise Exception('Fatal: encrypt_key file could not be read. Aborting.')
+        except IOError as error:
+            raise Exception('Fatal: encrypt_key file could not be read. Aborting.') from error
         self.keyid = nacl.hash.blake2b(self.key.encode(), encoder=Base64Encoder).decode()
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         # Static hash key for more entropy
         self.hashkey = cls.config['static_hash_key'].encode()
         # Get fields that should be stored encrypted
-        self.encrypted_fields = cls.getFields('encrypt_fields')
+        self.encrypted_fields = cls.get_fields('encrypt_fields')
         self.target_digest = cls.config['enc_digest_name']
         self.target_blob = cls.config['enc_blob_name']
         self.target_orig = cls.config['enc_original_payload']
         self.start()
 
     def process(self, message: Message):
-        logging.debug('msg#{} Encrypt privacy fields'.format(message.uuid))
+        logging.debug('msg#%s Encrypt privacy fields', message.uuid)
         # Privacy fields are grouped in payload JSON string and then encrypted
         payload = {}
         for field in self.encrypted_fields:

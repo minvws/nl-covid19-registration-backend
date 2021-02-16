@@ -9,28 +9,29 @@ class HeartBeat(DBThread):
     def __init__(self):
         """Simple heartbeat check, insert a heartbeat record into the metrics table at a configurable interval."""
         super().__init__()
+        self._start = None
         self.interval = int(config[self.name]['interval'])
         self.start()
 
-    def process(self):
+    def doprocess(self):
         logging.debug('Heartbeat')
         self._start = time.time_ns()
         try:
             with self.connection.cursor() as cursor:
                 # Insert a single Heartbeat metric
                 # fmt: off
-                metricSql = (
+                metric_sql = (
                     "INSERT INTO processing_metrics "
                     "(source, runtime) "
                     "VALUES ('HeartBeat', %s)"
                 )
                 # fmt: on
                 runtime = time.time_ns() - self._start
-                cursor.execute(metricSql, (runtime,))
+                cursor.execute(metric_sql, (runtime,))
                 self._start = time.time_ns()
-        except Exception:
+        except Exception as error:
             self.connection.rollback()
-            raise Exception('ERROR: While inserting heartbeat data in backend_db')
+            raise Exception('ERROR: While inserting heartbeat data in backend_db') from error
         else:
             # commit the inserts
             self.connection.commit()
@@ -39,4 +40,4 @@ class HeartBeat(DBThread):
 
     def run(self):
         while True:
-            self.process()
+            self.doprocess()

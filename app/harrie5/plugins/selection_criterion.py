@@ -1,7 +1,7 @@
 from unittest import TestCase
 
 
-def transformArgs():
+def transformargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
@@ -27,7 +27,7 @@ class SelectionCriterionValidateTest(TestCase):
     def test_transform_no_args(self):
         """transform without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            transform()
+            transform()  # pylint: disable=no-value-for-parameter
 
     def test_transform_correct(self):
         """transform valid number"""

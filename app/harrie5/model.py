@@ -3,14 +3,14 @@ import traceback
 import io
 import queue
 import logging
-from typing import Dict, List, Tuple, Union, Any
+from typing import Dict, List, Tuple, Union
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from app.harrie5.config import config
 
 
-class classproperty(object):
+class classproperty: #pylint: disable=invalid-name, too-few-public-methods
     """Decorator that allows us to set a class property getter"""
 
     def __init__(self, fget):
@@ -20,7 +20,7 @@ class classproperty(object):
         return self.fget(owner_cls)
 
 
-class Runtime(object):
+class Runtime:
     """Record the runtime of an action"""
 
     def __init__(self, source: str):
@@ -40,10 +40,10 @@ class Runtime(object):
 
 
 @dataclass
-class Message:
+class Message: #pylint: disable=too-many-instance-attributes
     uuid: str
     payload: str
-    errQueue: queue.Queue
+    error_queue: queue.Queue
     _error: Union[str, None] = None
     exception: Union[str, None] = None
     stage: Union[str, None] = None
@@ -76,8 +76,8 @@ class Message:
         with io.StringIO() as trc:
             traceback.print_exc(file=trc)
             self.exception = trc.getvalue()
-        if self.errQueue is not None:
-            self.errQueue.put(self)
+        if self.error_queue is not None:
+            self.error_queue.put(self)
 
     @property
     def is_rsa_encrypted(self) -> bool:
@@ -130,14 +130,14 @@ class Message:
         """
         self.validations[name] = value
 
-    def moduleStart(self, name: str) -> None:
+    def module_start(self, name: str) -> None:
         """Set start time of module in message metrics
         :name: Name of current module
         """
         self.stage = name
         self.metrics[name] = Runtime(name)
 
-    def moduleStop(self, name: str) -> None:
+    def module_stop(self, name: str) -> None:
         """Set stop time of module in message metrics
         :name: Name of current module
         """
@@ -145,7 +145,7 @@ class Message:
         self.metrics[name].stop()
 
     @classproperty
-    def config(cls) -> str:
+    def config(cls) -> str: #pylint: disable=no-self-argument
         if cls.__name__ not in config.sections():
             msg = 'Could not find section {} in config'.format(cls.__name__)
             logging.error(msg)
@@ -153,12 +153,12 @@ class Message:
         return config[cls.__name__]
 
     @classmethod
-    def getFields(cls, name: str) -> List[str]:
+    def get_fields(cls, name: str) -> List[str]:
         """Get a list of fieldnames for which a certain action is applicable
         vaccine.get('write_enc_fields') will return a list of fieldnames
         that must be stored encrypted"""
 
-        return [v.strip() for v in cls.config[name].split(',') if v != '']
+        return [v.strip() for v in cls.config[name].split(',') if v != ''] #pylint: disable=unsubscriptable-object
 
 
 class Vaccination(Message):

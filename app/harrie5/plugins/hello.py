@@ -1,7 +1,7 @@
 from unittest import TestCase
 
 
-def validateArgs():
+def validateargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
@@ -11,15 +11,14 @@ def validateArgs():
     return []
 
 
-def validate(*args, **kwargs):
+def validate(*_args, **kwargs):
     """Validate args and/or kwargs
     :return: True if valid, False otherwise
     :rtype: Boolean
     """
     if 'name' in kwargs:
         return 'Hello {}!'.format(kwargs['name'])
-    else:
-        return 'Hello world!'
+    return 'Hello world!'
 
 
 class HelloTest(TestCase):
@@ -35,5 +34,5 @@ class HelloTest(TestCase):
         """validate without arguments returns "Hello world!" """
         self.assertEqual(validate(name='Pipo'), 'Hello Pipo!')
 
-    def runTest(self):
+    def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

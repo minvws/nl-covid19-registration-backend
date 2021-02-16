@@ -2,7 +2,7 @@ from unittest import TestCase
 from app.harrie5.plugins.bsn_test_data import bsn_range
 
 
-def validateArgs():
+def validateargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
     the data it must validate and nothing else.
@@ -24,7 +24,7 @@ class BsnIsTest(TestCase):
     def test_no_args(self):
         """validate without arguments raises TypeError"""
         with self.assertRaises(TypeError):
-            validate()
+            validate()  # pylint: disable=no-value-for-parameter
 
     def test_correct(self):
         """validate call with number in the list is True"""

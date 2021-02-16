@@ -1,4 +1,3 @@
-from app.harrie5.model import Message
 import json
 import queue
 from typing import Any, Generator, Union
@@ -7,8 +6,8 @@ import asn1crypto.cms
 import asn1crypto.pem
 import pkcs11
 from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
+from app.harrie5.model import Message
 from app.harrie5.modules.thread import HarrieThread
-
 from app.harrie5.config import config
 
 
@@ -71,8 +70,8 @@ class HSM:
 
 
 class DecryptSMIME(HarrieThread):
-    def __init__(self, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
-        super().__init__(inQueue, outQueue)
+    def __init__(self, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+        super().__init__(in_queue, out_queue)
         self.start()
 
     def process(self, message: Message):
@@ -100,7 +99,7 @@ class DecryptSMIME(HarrieThread):
                 aeskey = priv.decrypt(recipient_infos['encrypted_key'], mechanism=pkcs11.Mechanism.RSA_PKCS)
             # Get AES cipher
             enc_content_info = content['encrypted_content_info']
-            iv = enc_content_info['content_encryption_algorithm']['parameters']
+            iv = enc_content_info['content_encryption_algorithm']['parameters'] #pylint: disable=invalid-name
             enc_content = enc_content_info['encrypted_content']
             cipher = AES.new(aeskey, AES.MODE_CBC, iv)
             # Decrypt
