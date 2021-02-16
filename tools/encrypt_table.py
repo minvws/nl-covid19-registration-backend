@@ -10,10 +10,10 @@ import nacl.hash
 from nacl.encoding import Base64Encoder
 
 
-def encrypt(box, item):
+def encrypt(mybox, item):
     if isinstance(item, str):
         item = item.encode()
-    return box.encrypt(item, encoder=Base64Encoder).decode()
+    return mybox.encrypt(item, encoder=Base64Encoder).decode()
 
 
 if __name__ == '__main__':
@@ -39,8 +39,8 @@ if __name__ == '__main__':
 
     connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
 
-    sql_select = 'SELECT bsn, big FROM bsn_big'
-    sql_insert = 'INSERT INTO bsn_big_encrypted (bsn, big, key_id) VALUES (%s, %s, %s)'
+    sql_select = 'SELECT bsn, big FROM bsn_big'  # pylint: disable=invalid-name
+    sql_insert = 'INSERT INTO bsn_big_encrypted (bsn, big, key_id) VALUES (%s, %s, %s)'  # pylint: disable=invalid-name
 
     try:
         with connection.cursor() as getCursor:
@@ -51,7 +51,7 @@ if __name__ == '__main__':
                 big = encrypt(box, str(big).encode())
                 with connection.cursor() as insCursor:
                     insCursor.execute(sql_insert, (bsn, big, keyid))
-    except Exception:
+    except Exception:   # pylint: disable=broad-except
         connection.rollback()
     else:
         connection.commit()

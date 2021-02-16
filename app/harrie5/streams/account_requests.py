@@ -14,24 +14,25 @@ from app.harrie5.modules.notify import Notify
 from app.harrie5.model import AccountRequest
 from app.harrie5.config import config
 
-from ._util import monitor_threads
+from app.harrie5.streams._util import monitor_threads
 
-"""
-Account requests creates new users that are requested through Harrie-7
-It works like vaccinations more or less, it can not use the Message object
-as used in vaccinations but probably something that matches it closely.
-The flow is also nearly the same:
 
-- Retrieve requests from Harrie-4 through an API
-- Decrypt SMIME
-- Decrypt EC
-- Enrich data
-    -- Get BIG nnumber (new) from database
-    -- Get BSN
-    -- Get KVK information (new)
-- validate
-- Write to DB
-"""
+##############################################################################
+# Account requests creates new users that are requested through Harrie-7
+# It works like vaccinations more or less, it can not use the Message object
+# as used in vaccinations but probably something that matches it closely.
+# The flow is also nearly the same:
+#
+# - Retrieve requests from Harrie-4 through an API
+# - Decrypt SMIME
+# - Decrypt EC
+# - Enrich data
+#    -- Get BIG nnumber (new) from database
+#    -- Get BSN
+#    -- Get KVK information (new)
+# - validate
+# - Write to DB
+##############################################################################
 
 
 def start():

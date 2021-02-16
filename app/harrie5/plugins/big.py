@@ -83,7 +83,8 @@ class BIGTest(TestCase):
 
     def test_big_transform(self):
         result = transform('89914839301')
-        self.assertEqual('89914839301', result['ArticleRegistration']['ArticleRegistrationExtApp'][0]['ArticleRegistrationNumber'])
+        self.assertEqual('89914839301',
+                         result['ArticleRegistration']['ArticleRegistrationExtApp'][0]['ArticleRegistrationNumber'])
         self.assertEqual('Schenkeveld', result['BirthSurname'])
         self.assertEqual('V', result['Gender'])
 

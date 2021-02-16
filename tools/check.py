@@ -14,7 +14,6 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
-from app.harrie5.plugins.bsn import validate as BSNValidate
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -96,7 +95,11 @@ class Row:
     def get_decrypted(self, myfield):
         return self.decrypted[myfield]
 
-    def _check_bsn_online(self):
+    def check_bsn_online(self):
+        # Dit moet hier, want anders heeft die nog geen config
+        # Onderstaande variable bijwerken als je het toch weer naar boven hebt gedaan en het ging stuk.
+        # hourswasted = 2
+        from app.harrie5.plugins.bsn import validate as BSNValidate # pylint: disable=import-outside-toplevel
         try:
             return BSNValidate(self.decrypted['bsn'], self.decrypted['surname'],
                                self.decrypted['date_of_birth'], self.row["type_of_identification"])
@@ -170,10 +173,11 @@ if __name__ == '__main__':
     parser.add_argument('-s', '--selection', help='Selection criterion', default=None, type=int, required=False)
     parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
-    parser.add_argument('-1', '--first', help='First vaccination (YYYY-MM-DD)', default=None, type=str, required=False)  # DATE
-    parser.add_argument('-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False)  # DATE
+    parser.add_argument('-1', '--first', help='First vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
+    parser.add_argument('-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
     parser.add_argument('-g', '--gender', help='Gender', default=None, type=str, required=False)
-    parser.add_argument('-P', '--locationpostal', help='Postal code digits of vaccination location', default=None, type=int, required=False)
+    parser.add_argument('-P', '--locationpostal', help='Postal code digits of vaccination location',
+                        default=None, type=int, required=False)
     parser.add_argument('-C', '--city', help='City', default=None, type=str, required=False)
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
@@ -181,8 +185,10 @@ if __name__ == '__main__':
     # Decrypted fields
     parser.add_argument('-b', '--bsn', help='BSN (decrypted) will be read from input', action='store_true')
     parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', action='store_true')
-    parser.add_argument('-V', '--dateofvaccination', help='Date of vaccination (YYYY-MM-DD) (decrypted)', default=None, type=str, required=False)
-    parser.add_argument('-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)', default=None, type=str, required=False)
+    parser.add_argument('-V', '--dateofvaccination', help='Date of vaccination (YYYY-MM-DD) (decrypted)',
+                        default=None, type=str, required=False)
+    parser.add_argument('-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)',
+                        default=None, type=str, required=False)
     parser.add_argument('-n', '--note', help='Note (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-S', '--surname', help='Surname (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-L', '--location', help='Location (decrypted)', default=None, type=str, required=False)
@@ -299,7 +305,7 @@ if __name__ == '__main__':
 
     if checkbsn:
         for index, value in enumerate(data):
-            data[index].row['bsn_checked'] = data[index]._check_bsn_online()
+            data[index].row['bsn_checked'] = data[index].check_bsn_online()
             if updatevalided:
                 if isinstance(data[index].row['bsn_checked'], bool) and data[index].row['bsn_checked']:
                     exporter.updaterecord('validated', data[index].row['id'], True)
@@ -315,13 +321,13 @@ if __name__ == '__main__':
             if updatevalided:
                 if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
                     exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:
+                if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:  # pylint: disable=line-too-long
                     exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
                 if bsn['Postcode'].Werkelijk:
                     postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
                     if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
                         exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
-                if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():
+                if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():  # pylint: disable=line-too-long
                     exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
         except ValueError:  # bsn voldoet niet aan formaat
             pass
@@ -397,11 +403,11 @@ if __name__ == '__main__':
 
     print()
     print("Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
-    logging.warning("Tools/check ended records read from the database: %s, records remaining after filter: %s",amount_unfiltered, amount)
+    logging.warning("Tools/check ended records read from the database: %s, records remaining after filter: %s",amount_unfiltered, amount)  # pylint: disable=line-too-long
 
     if too_many_results:
         print()
-        print("<<<<<< Too many results, increase the limit ({}) or be more specific inn your query! >>>>>>".format(args.maximum))
+        print("<<<<<< Too many results, increase the limit ({}) or be more specific inn your query! >>>>>>".format(args.maximum))  # pylint: disable=line-too-long
 
     print()
 

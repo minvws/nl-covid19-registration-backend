@@ -37,7 +37,7 @@ def validate_bsn(bsn: str) -> Tuple[bool, Union[str, None]]:
 
 
 @dataclass(frozen=True)
-class Persoon:
+class Persoon:  # pylint: disable=too-many-instance-attributes
     """
     The Persoon object, containing the attributes that can be passed into the verify / retrieve service
     """
@@ -68,7 +68,7 @@ class Persoon:
             Geslachtsaanduiding=self.Geslachtsaanduiding,
         )
 
-    def validate(self) -> Tuple[bool, List[str]]:
+    def validate(self) -> Tuple[bool, List[str]]:  # pylint: disable=too-many-branches
         errors: List[str] = []
 
         okay, error = validate_bsn(self.BSN)
@@ -153,7 +153,7 @@ class Adres:
             Postcode=self.Postcode,
         )
 
-    def validate(self) -> Tuple[bool, List[str]]:
+    def validate(self) -> Tuple[bool, List[str]]:  # pylint: disable=too-many-branches
         errors: List[str] = []
 
         addr = self.normalized()

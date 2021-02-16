@@ -11,10 +11,10 @@ import json
 from jinja2 import Template
 
 with open('dev.conf.json', 'r') as infile:
-    vars = json.load(infile)
+    myvars = json.load(infile)
 
 with open('harrie5.conf.j2', 'r') as infile:
     template = Template(infile.read())
 
 with open('harrie5.conf', 'w') as outfile:
-    print(template.render(**vars), file=outfile)
+    print(template.render(**myvars), file=outfile)

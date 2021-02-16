@@ -16,8 +16,10 @@ def validateargs():
 
 
 def validate(date_enc, lot_number):
-    lot_number = _service.to_valid_lot_number(lot_number)  # This tries to correct lot numbers and throws an exception on an invalid lot number
-    date_enc = datetime.strptime(date_enc, "%Y-%m-%d").date()  # Convert the date of vaccination in the encrypted dataset to a date object
+    # This tries to correct lot numbers and throws an exception on an invalid lot number
+    lot_number = _service.to_valid_lot_number(lot_number)
+    # Convert the date of vaccination in the encrypted dataset to a date object
+    date_enc = datetime.strptime(date_enc, "%Y-%m-%d").date()
 
     if _FIRST_EVER > date_enc:
         raise Exception("Vaccination date is before the date on which vaccinations started")

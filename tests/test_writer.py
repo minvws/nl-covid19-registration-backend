@@ -19,9 +19,9 @@ class TestWrite(unittest.TestCase):
     def test_write_message(self, mock_conn):
         cursor = mock_conn().cursor().__enter__()
         self.testQueue = queue.Queue()
-        self.errorQueue = Error().in_queue
+        self.error_queue = Error().in_queue
         # Create a message
-        message = Vaccination('1', '', self.errorQueue)
+        message = Vaccination('1', '', self.error_queue)
         # TODO: all fields need to exist!
         message.ec_decrypted = {'note': b'Some text'}
         # Put message on the queue

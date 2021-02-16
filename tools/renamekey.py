@@ -16,8 +16,8 @@ cls_privkey = pkcs11.ObjectClass.PRIVATE_KEY
 cls_pubkey = pkcs11.ObjectClass.PUBLIC_KEY
 
 
-def getkey(cls, name):
-    attrs = {nameattr: name, classattr: cls}
+def getkey(mycls, name):
+    attrs = {nameattr: name, classattr: mycls}
     return next(session.get_objects(attrs=attrs))
 
 
@@ -30,10 +30,11 @@ if __name__ == '__main__':
         print('{} needs two args, oldkey and newkey'.format(sys.argv[0]),
               file=sys.stderr)
         sys.exit(1)
-    old, new = sys.argv[1:]
+    # als het hierop faalt dan heb je het niet goed gestart.
+    old, new = sys.argv[1:]  # pylint: disable=unbalanced-tuple-unpacking
     for cls in cls_privkey, cls_pubkey:
-        oldkey = None
-        newkey = None
+        oldkey = None  # pylint: disable=invalid-name
+        newkey = None  # pylint: disable=invalid-name
         try:
             newkey = getkey(cls, new)
             print('Found (new) key {}'.format(new))
@@ -55,5 +56,5 @@ if __name__ == '__main__':
             if oldkey:
                 print('Destroying (old) key {}'.format(old))
                 oldkey.destroy()
-        except Exception:
+        except Exception:  # pylint: disable=broad-except
             print('New key "{}" not found'.format(new))

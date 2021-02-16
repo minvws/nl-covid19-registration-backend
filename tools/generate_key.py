@@ -20,8 +20,8 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    key = None
-    box = None
+    key = None  # pylint: disable=invalid-name
+    box = None  # pylint: disable=invalid-name
     if args.pair:
         key = nacl.public.PrivateKey.generate()
         if args.name is not None:

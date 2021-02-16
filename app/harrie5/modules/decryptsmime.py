@@ -74,7 +74,7 @@ class DecryptSMIME(HarrieThread):
         super().__init__(in_queue, out_queue)
         self.start()
 
-    def process(self, message: Message):
+    def process(self, message: Message):  # pylint: disable=too-many-locals
         """Decrypt the smime part of the message"""
         if message.is_rsa_encrypted:
             payload = message.registration

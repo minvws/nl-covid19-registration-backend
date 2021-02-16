@@ -70,12 +70,14 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
     if bsnresult['Geboortedatum'].Werkelijk[:4] != year_of_birth:
         raise Exception('BSN: Failed because year of birth not identical.')
 
-    matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, surname, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
+    matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, surname,
+                                         bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
     if matched:
         return matched
     pattern = re.compile(r'\w+')
     for namepart in re.findall(pattern, surname) + re.findall(pattern, unidecode(surname)):
-        matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, namepart, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
+        matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, namepart,
+                                             bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
         if matched:
             return matched
     for namepart in re.findall(pattern, bsnresult['Geslachtsnaam'].Werkelijk) +\
