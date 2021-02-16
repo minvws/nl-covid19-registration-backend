@@ -73,7 +73,8 @@ class ChargeNumberService:
             for row_data in cursor.fetchall():
                 row = dict(zip(self.table_columns, row_data))
                 self.charge_numbers.append(row)
-        self.conn.commit()
+            self.conn.commit()
+            self.conn.close()
 
         self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
         self.first_delivery = {
@@ -126,6 +127,9 @@ class ChargeNumberService:
 
     def get_expiration_date(self, lot_number: str) -> date:
         return self.by_lot_number[lot_number]['expiration_date']
+
+    def get_hpk_code(self, lot_number: str) -> str:
+        return self.by_lot_number[lot_number]['hpk_code']
 
 
 class ExportRow:
