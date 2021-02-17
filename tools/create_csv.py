@@ -153,13 +153,15 @@ class ExportRow:
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
                  mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
-                 mypostcode2_service: Postcode2Service, row_data):
+                 mypostcode2_service: Postcode2Service, row_data, first_ever):
         self._bsn_service = mybsn_service
         self._charge_number_service = mycharge_number_service
         self._postcode2_service = mypostcode2_service
 
         self._row = dict(zip(ExportRow.table_columns, row_data))
         self._decrypted = self._decrypt(mykeyid, mybox)
+
+        self.first_ever = first_ever
 
     def _decrypt(self, mykeyid, mybox) -> dict:
         payload = self._row['payload']
@@ -251,23 +253,23 @@ class ExportRow:
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
-        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date()
+        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date"
 
     def _validate_after_first_ever(self):
-        assert first_ever <= self._get_jab_date()
+        assert self.first_ever <= self._get_jab_date(), "Vaccination done before first ever"
 
     def _validate_before_tomorrow(self):
-        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date()
+        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), "Vaccination date after tomorrow"
 
     def _validate_vaccination_date_after_lot_entry(self):
         lot_number = self._get_batchnummer()
-        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number)
+        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery"
 
     # Validation disabled because Annejan:
     #    "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
     #def _validate_vaccination_date_before_lot_expiration(self):
     #    lot_number = self._get_batchnummer()
-    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number)
+    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number), "Vaccination date after lot expiration"
 
     def _validate_vaccination_date_equal_to_encrypted_vaccination_date(self):
         first = self._get_first_vaccination()
@@ -284,12 +286,13 @@ class ExportRow:
 
 class Exporter:
     def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
-                 mybsn_service: BSNOpvragenService,
+                 first_ever, mybsn_service: BSNOpvragenService,
                  mycharge_number_service: ChargeNumberService,
                  mypostcode2_service: Postcode2Service):
         self.keyid = mykeyid
         self.box = mybox
         self.conn = myconn
+        self.first_ever = first_ever
         self.bsn_service = mybsn_service
         self.charge_number_service = mycharge_number_service
         self.postcode2_service = mypostcode2_service
@@ -310,7 +313,7 @@ class Exporter:
             for row_data in cursor.fetchall():
                 try:
                     row = ExportRow(self.keyid, self.box, self.bsn_service, self.charge_number_service,
-                                    self.postcode2_service, row_data)
+                                    self.postcode2_service, row_data, self.first_ever)
                     row.validate()
 
                     csvwriter.writerow(row.get_csv_row(dpv210))
@@ -318,6 +321,7 @@ class Exporter:
                     amount += 1
                 except Exception as error:  # pylint: disable=broad-except
                     logging.warning("could not export vaccination with id %s: %s", row_data[0], str(error))
+            self.conn.commit()
 
         csvfile.seek(0)
         if dpv210:
@@ -423,7 +427,7 @@ if __name__ == '__main__':
     charge_number_service = ChargeNumberService(conn)
     postcode2_service = Postcode2Service(conn)
 
-    exporter = Exporter(keyid, box, conn, bsn_service, charge_number_service, postcode2_service)
+    exporter = Exporter(keyid, box, conn, first_ever, bsn_service, charge_number_service, postcode2_service)
     exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
     data, ids = exporter.export(exported_at, args.dpv210)
 
