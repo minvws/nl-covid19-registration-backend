@@ -20,10 +20,10 @@ class ChargeNumberService:
             if k not in config.defaults()
         })
         # fmt: on
-        self.initialize()
         self.charge_numbers = []
         self.by_lot_number = {}
         self.first_delivery = {}
+        self.initialize()
 
     @classmethod
     def sql(cls):
@@ -32,7 +32,6 @@ class ChargeNumberService:
         # (This is secure because table_columns is a constant and not user input)
 
     def initialize(self):
-        self.charge_numbers = []
         with self.conn.cursor() as cursor:
             cursor.execute(self.sql())
             for row_data in cursor.fetchall():

@@ -310,7 +310,9 @@ class Exporter:
         amount = 0
         with self.conn.cursor() as cursor:
             cursor.execute(ExportRow.sql(dpv210))
-            for row_data in cursor.fetchall():
+            rows = cursor.fetchall()
+            self.conn.commit()
+            for row_data in rows:
                 try:
                     row = ExportRow(self.keyid, self.box, self.bsn_service, self.charge_number_service,
                                     self.postcode2_service, row_data, self.first_ever)
@@ -321,7 +323,6 @@ class Exporter:
                     amount += 1
                 except Exception as error:  # pylint: disable=broad-except
                     logging.warning("could not export vaccination with id %s: %s", row_data[0], str(error))
-            self.conn.commit()
 
         csvfile.seek(0)
         if dpv210:
