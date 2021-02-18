@@ -15,7 +15,7 @@ class Enrich(HarrieThread):
         # they are listed in config (in python3)
         self.transformers = {}
         for name in cls.get_fields('enrich_plugins'):
-            if name in Plugins.validators:  # pylint: disable=unsupported-membership-test
+            if name in Plugins.transformers:  # pylint: disable=unsupported-membership-test
                 self.transformers[name] = Plugins.transformers[name]  # pylint: disable=unsubscriptable-object
             else:
                 logging.warning('Transformer %s not found in plugins', name)
