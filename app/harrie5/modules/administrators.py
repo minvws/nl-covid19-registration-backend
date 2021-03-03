@@ -14,6 +14,7 @@ from nacl.encoding import Base64Encoder
 
 from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
+from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
 
 
 class Work:
@@ -43,13 +44,7 @@ class AdminRegistration(threading.Thread):
         self.api_post_admin_url = config[self.name]['api_post_admin_url']
         self._session = HarrieSession()
         # Get encryption key
-        keyfile = config[self.name]['encrypt_key_file']
-        try:
-            with open(keyfile, 'r') as infile:
-                self.key = infile.read().strip()
-        except IOError as error:
-            raise Exception('Fatal: db_key file could not be read. Aborting.') from error
-        self.keyid = nacl.hash.blake2b(self.key.encode(), encoder=Base64Encoder).decode()
+        self.keyid, self.key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         logging.debug('Starting')
         self.start()
@@ -62,9 +57,7 @@ class AdminRegistration(threading.Thread):
     def connection(self):
         if self._connection is None:
             # Get relevant DB items from config
-            self._connection = psycopg2.connect(
-                **{k: v for k, v in config['database'].items() if k not in config.defaults()}
-            )
+            self._connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
         return self._connection
 
     def get_stock(self, skip):
@@ -119,9 +112,8 @@ class AdminRegistration(threading.Thread):
             res = self._session.post(self.api_post_admin_url, json=kwargs)
             self.write(identifier, **res)
         except RequestException as ex:
-            raise Exception(
-                'Error: Status {} could not process admin: {}.'.format(ex.response.status_code, ex.response.json())
-            ) from ex
+            raise Exception('Error: Status {} could not process admin: {}.'.
+                            format(ex.response.status_code,ex.response.json())) from ex
 
     def run(self):
         interval = 1

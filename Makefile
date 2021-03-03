@@ -1,7 +1,7 @@
 SHELL = bash
 .ONESHELL:
 
-pysrcdirs = app/ tests/ tools/
+pysrcdirs = app/ tests/
 
 help: ## Show this help.
 	@# Create a simple helptext for make targets.
@@ -89,9 +89,8 @@ run-vaccinations: venv
     # Replaces run.sh.
 	@. .venv/bin/activate; . .env; python3 -m app.harrie5 --stream=vaccinations
 
-config: harrie5.conf ## Create a development config file
-
-harrie5.conf: harrie5.conf.j2 dev.conf.json
+config: ## Create a development config file
+config: harrie5.conf.j2 dev.conf.json
 	@. .venv/bin/activate; python3 -m tools.create_conf
 
 harrie5.conf.j2 dev.conf.json:

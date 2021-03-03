@@ -21,17 +21,16 @@ if
 then
 	echo "autolocating softhsm2.so pkcs module (yubikey emulator) (set PKCS_MODULE environment variable to override)"
 	PKCS_MODULE="`locate -i softhsm2.so|head -n 1`"
-	echo "PKCS_MODULE=$PKCS_MODULE"
 fi
+echo "PKCS_MODULE=$PKCS_MODULE"
 
 if
-	echo "autolocating libcs_pkcs11_R2.so pkcs module (set UTIMACO_MODULE environment variable to override)"
-	test -z "UTIMACO_MODULE"
+	test -z "$UTIMACO_MODULE"
 then
+	echo "autolocating libcs_pkcs11_R2.so pkcs module (set UTIMACO_MODULE environment variable to override)"
 	UTIMACO_MODULE="$(locate -i libcs_pkcs11_R2.so| grep $(uname -p | sed s/_/-/g) | grep "\/libcs" | head -1)"
-
-	echo "UTIMACO_MODULE=$UTIMACO_MODULE"
 fi
+	echo "UTIMACO_MODULE=$UTIMACO_MODULE"
 
 echo SoftHSM
 echo emptying softhsm

@@ -57,8 +57,7 @@ class Error(DBThread):
                     self.out_queue.put(message)
             except Exception as error:
                 _, _, exc_traceback = sys.exc_info()
-                raise Exception('Fatal: An exception occurred while processing an error').with_traceback(
-                    exc_traceback
-                ) from error
+                raise Exception('Fatal: An exception occurred while processing an error')\
+                    .with_traceback(exc_traceback) from error
             finally:
                 self.in_queue.task_done()

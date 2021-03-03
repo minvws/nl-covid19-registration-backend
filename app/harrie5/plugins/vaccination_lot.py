@@ -1,6 +1,5 @@
 from unittest import TestCase
 from datetime import datetime, timedelta
-from dataclasses import dataclass, asdict
 from app.harrie5.utils import vaccinebatches
 from app.harrie5.config import config
 
@@ -16,7 +15,7 @@ def validateargs():
     return ['date_of_vaccination', 'lot_number']
 
 
-def validate(date_enc, lot_number: str):
+def validate(date_enc, lot_number):
     # This tries to correct lot numbers and throws an exception on an invalid lot number
     lot_number = _service.to_valid_lot_number(lot_number)
     # Convert the date of vaccination in the encrypted dataset to a date object
@@ -26,36 +25,11 @@ def validate(date_enc, lot_number: str):
         raise Exception("Vaccination date is before the date on which vaccinations started")
     if not date_enc < (datetime.now() + timedelta(days=1)).date():
         raise Exception("Vaccination date is after tomorrow")
-    if not _service.get_entry_date(lot_number) <= date_enc:
+    if not _service.get_first_delivery_date(lot_number) <= date_enc:
         raise Exception("Vaccination date is before lot delivery date")
-    #if not _service.get_expiration_date(lot_number) > date_enc:
-    #    raise Exception("Vaccination date is after lot expiration date")
+
     return True
 
-def transformargs():
-    """Returns a list of arguments that must be passed to transform.
-    Using this construction ensures a transformation function only receives
-    the data it must transform and nothing else.
-    """
-    return ['lot_number']
-
-@dataclass(frozen=True)
-class ReturnRecord:
-    batchnummer: str
-    vaccinnaam: str
-
-_EMPTY_RECORD = ReturnRecord(None, None)
-_EMPTY_DICT = asdict(_EMPTY_RECORD)
-
-def transform(lot_number: str):
-    batchnummer = _service.to_valid_lot_number(lot_number)
-    vaccinnaam = _service.get_hpk_code(batchnummer)
-    return asdict(
-        ReturnRecord(
-            batchnummer,
-            vaccinnaam
-        )
-    )
 
 class VaccinationLotTest(TestCase):
     """Unittests

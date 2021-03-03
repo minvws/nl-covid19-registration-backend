@@ -5,8 +5,8 @@ import socket
 import time
 import json
 import os
-from http.server import HTTPServer, BaseHTTPRequestHandler
 import requests
+from http.server import HTTPServer, BaseHTTPRequestHandler
 from tests.utils.regexmatcher import RegexMatcher
 from app.harrie5.modules.administrators import AdminRegistration
 from app.harrie5.config import config
@@ -21,25 +21,26 @@ fakedata = {
 
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
-    def do_POST(self):  # pylint: disable=invalid-name
+    def do_POST(self):
         # Return a response with an HTTP 200 status.
-        self.send_response(requests.codes.ok)  # pylint: disable=no-member
+        self.send_response(requests.codes.ok)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.end_headers()
         if self.path == RegexMatcher('^/administrator'):
             resp = json.dumps({k: v for k, v in fakedata.items() if k in ('initial_password', 'otp_url')})
             self.wfile.write(resp.encode('utf-8'))
+        return
 
-    def log_message(self, _format, *args):  # pylint: disable=arguments-differ
+    def log_message(self, format, *args):
         """SILENCE!"""
         return
 
 
 def get_free_port():
-    mysock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)  # pylint: disable=no-member
-    mysock.bind(('localhost', 0))
-    _address, port = mysock.getsockname()
-    mysock.close()
+    s = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
+    s.bind(('localhost', 0))
+    address, port = s.getsockname()
+    s.close()
     return port
 
 

@@ -1,14 +1,14 @@
 class MockTransformer:
-    def __init__(self, mockData=None, args=[]):  # pylint: disable=dangerous-default-value
-        self.mockdata = mockData
+    def __init__(self, mockData=None, args=[]):
+        self.mockData = mockData
         self.args = args
-
-    def transformargs(self):
+    
+    def transformArgs(self):
         return self.args
+    
+    def transform(self, *args):
+        return self.mockData
 
-    def transform(self, *_args):
-        return self.mockdata
-
-class MockPlugins:  # pylint: disable=too-few-public-methods
-    def __init__(self, transformers={}):  # pylint: disable=dangerous-default-value
+class MockPlugins:
+    def __init__(self, transformers={}):
         self.transformers = transformers

@@ -120,13 +120,6 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
 api_post_sync =
 api_post_notification =
 
-[ExportRow]
-enrich_plugins = bsn_transform, vaccination_number, vaccination_lot, postcode2
-validate_plugins = bsn, vaccination_lot
-
-[CheckRow]
-enrich_plugins = 
-validate_plugins = 
 
 [AccountRequest]
 # API get calls to retrieve data, at random, by id and a count of available data

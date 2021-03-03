@@ -17,13 +17,7 @@ def configure_application():
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
     )
-    parser.add_argument(
-        '-H', '--streamhelp', help='Print help text for the chosen stream', action='store_true'
-    )
-    args, mystream_args = parser.parse_known_args()
-
-    if args.streamhelp:
-        mystream_args.append("-h")
+    args = parser.parse_args()
 
     config.read_file(args.config)
 
@@ -49,10 +43,10 @@ def configure_application():
         raise ValueError(f'Requested stream {args.stream} does not exist. Available streams: {streams}.')
 
     logging.info("Harrie5 starting stream %s", args.stream)
-    return args.stream, mystream_args
+    return args.stream
 
 
-def start_stream(stream_name: str, mystream_args: list) -> None:
+def start_stream(stream_name: str) -> None:
     # Separated for increased testability.
     # There are many other errors that can occur when importing modules, such as permission errors, missing files
     # and such. As such we keep the ImportError
@@ -62,7 +56,7 @@ def start_stream(stream_name: str, mystream_args: list) -> None:
         # We're not importing dynamically as we do not want crashing streams to hinder other streams.
         # Streams can be seen as separate applications under the same architecture in a mono repo.
         module = importlib.import_module('app.harrie5.streams.{}'.format(stream_name), 'start')
-        module.start(mystream_args)
+        module.start()
     except ImportError as error:
         raise Exception(f'Could not import stream {stream_name}.') from error
     # On purpose not the rest of the exceptions are caught to improve traceability in new exceptions.
@@ -79,5 +73,5 @@ def available_streams() -> List[str]:
 
 if __name__ == '__main__':
     logging.debug('Welcome to Harrie5!')
-    requested_stream, stream_args = configure_application()
-    start_stream(stream_name=requested_stream, mystream_args=stream_args)
+    requested_stream = configure_application()
+    start_stream(stream_name=requested_stream)

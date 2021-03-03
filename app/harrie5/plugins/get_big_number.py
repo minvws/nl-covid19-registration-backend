@@ -6,6 +6,7 @@ import nacl.public
 import nacl.hash
 from nacl.encoding import Base64Encoder
 from app.harrie5.config import config
+from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
 
 MEMORYTABLE = None
 
@@ -38,9 +39,11 @@ def transformargs() -> List[str]:
 def load_all():
     global MEMORYTABLE
     # Get the private key and derive the public key from it.
-    with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
-        private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
-        # public = private.public_key
+    # with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
+    #     private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
+    #     public = private.public_key
+    keyid, privatekey = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='ec_priv_key_file')
+    private = nacl.public.PrivateKey(privatekey, encoder=Base64Encoder)
     # Create a encrypting SealedBox and keyid from public key
     # keyid = nacl.hash.blake2b(public.encode(), encoder=Base64Encoder).decode()
     # Create a decrypting SealedBox from private key
@@ -63,7 +66,7 @@ def transform(bsn: str) -> Dict[str, str]:
     big = MEMORYTABLE.get(bsn, None)
     if big is None:
         logging.debug('Could not find BIG number')
-    return {'big_nummer': big if not big is None else ''}
+    return {'big_nummer': big if big is not None else ''}
 
 
 class GetBigNumberTest(TestCase):

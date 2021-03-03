@@ -17,7 +17,10 @@ class WriteVaccinations(DBThread):
         self.start()
 
     def process(self, message: Message):
-        values = {'version': config['main']['version'], 'validated': True}
+        values = {
+            'version': config['main']['version'],
+            'validated': True
+        }
         logging.debug('msg#%s Get fields', message.uuid)
         for field in self.fields:
             value = getattr(message, field, '')
@@ -47,38 +50,11 @@ class WriteVaccinations(DBThread):
                 # commit the inserts
                 self.connection.commit()
 
-class Mark(DBThread):
-    def __init__(self, _cls: Message, in_queue: Union[queue.Queue, None],  # pylint: disable=too-many-arguments
-                 out_queue: Union[queue.Queue, None], exported_at, recipient, initiator):
-        super().__init__(in_queue=in_queue, out_queue=out_queue)
-        self.exported_at = exported_at
-        self.recipient = recipient
-        self.initiator = initiator
-        self.start()
-
-    def process(self, message: Message):
-        identifiers = message.ids
-        try:
-            with self.connection.cursor() as cursor:
-                cursor.execute(
-                    "prepare insertexport as "
-                    "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator) "
-                    "VALUES ($1, $2, $3, $4);"
-                )
-                for identifier in identifiers:
-                    cursor.execute(
-                        "execute insertexport (%s, %s, %s, %s);", (identifier, self.exported_at,
-                                                                   self.recipient, self.initiator)
-                    )
-            self.connection.commit()
-        except Exception as error:  # pylint: disable=broad-except
-            self.connection.rollback()
-            raise Exception("Marking the exported records as exported failed!", error) from error
-
-
 class WriteUpdateVaccinations(WriteVaccinations):
     def process(self, message: Message):
-        values = {'version': config['main']['version']}
+        values = {
+            'version': config['main']['version']
+        }
         logging.debug('msg#%s Get fields', message.uuid)
         for field in self.fields:
             value = getattr(message, field, '')
@@ -109,7 +85,6 @@ class WriteUpdateVaccinations(WriteVaccinations):
             else:
                 # commit the inserts
                 self.connection.commit()
-
 
 class WriteAccountRequests(DBThread):
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):

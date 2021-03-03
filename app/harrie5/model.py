@@ -3,7 +3,6 @@ import traceback
 import io
 import queue
 import logging
-import copy
 from typing import Dict, List, Tuple, Union
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -11,7 +10,7 @@ from datetime import datetime
 from app.harrie5.config import config
 
 
-class classproperty:  # pylint: disable=invalid-name, too-few-public-methods
+class classproperty: #pylint: disable=invalid-name, too-few-public-methods
     """Decorator that allows us to set a class property getter"""
 
     def __init__(self, fget):
@@ -41,11 +40,10 @@ class Runtime:
 
 
 @dataclass
-class Message:  # pylint: disable=too-many-instance-attributes
+class Message: #pylint: disable=too-many-instance-attributes
     uuid: str
     payload: str
     error_queue: queue.Queue
-    extra_fields: dict = None
     _error: Union[str, None] = None
     exception: Union[str, None] = None
     stage: Union[str, None] = None
@@ -111,9 +109,6 @@ class Message:  # pylint: disable=too-many-instance-attributes
         """Return a message field as property, will automatically get the
         best result
         """
-        if self.extra_fields is not None:
-            if name in self.extra_fields:
-                return self.extra_fields[name]
         if self.ec_decrypted is not None:
             # EC decryption was done, look there first
             if name in self.ec_decrypted:
@@ -150,7 +145,7 @@ class Message:  # pylint: disable=too-many-instance-attributes
         self.metrics[name].stop()
 
     @classproperty
-    def config(cls) -> str:  # pylint: disable=no-self-argument
+    def config(cls) -> str: #pylint: disable=no-self-argument
         if cls.__name__ not in config.sections():
             msg = 'Could not find section {} in config'.format(cls.__name__)
             logging.error(msg)
@@ -163,7 +158,7 @@ class Message:  # pylint: disable=too-many-instance-attributes
         vaccine.get('write_enc_fields') will return a list of fieldnames
         that must be stored encrypted"""
 
-        return [v.strip() for v in cls.config[name].split(',') if v != '']  # pylint: disable=unsubscriptable-object
+        return [v.strip() for v in cls.config[name].split(',') if v != ''] #pylint: disable=unsubscriptable-object
 
 
 class Vaccination(Message):
@@ -176,171 +171,3 @@ class VaccinationRedo(Message):
 
 class AccountRequest(Message):
     pass
-
-class ExportRow(Message):
-    table_columns = [
-        "id",
-        "external_id",
-        "lot_number",
-        "agb_code",
-        "payload",
-        "year_of_birth",
-        "selection_criterion",
-        "first_vaccination",
-        "second_vaccination",
-    ]
-    csv_columns_161 = [
-        "bsn",
-        "zorgnummer",
-        "date_of_birth_bsn",
-        "voornaam", # Doesn't exist
-        "voorvoegsel", # Doesn't exist
-        "surname",
-        "postcode", # Doesn't exist
-        "huisnummer", # Doesn't exist
-        "toevoeging", # Doesn't exist
-        "date_of_vaccination",
-        "vaccinnaam",
-        "batchnummer", # Technically the same as lot_number, but this one has been corrected
-        "agb_code",
-        "selection_criterion",
-    ]
-    csv_columns_210 = [
-        "---empty---",
-        "date_of_birth", # Geboortejaar
-        "surname",
-        "postcode2",
-        "date_of_vaccination",
-        "vaccinnaam",
-        "batchnummer",  # Technically the same as lot_number, but this one has been corrected
-        "selection_criterion",
-        "vaccination_number",
-    ]
-
-    @classmethod
-    def sql(cls, dpv210: bool = False):
-        return """  # nosec
-        SELECT {}
-        FROM vaccinations v
-        WHERE type_of_identification = '{}'
-        AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)
-        AND validated = TRUE;
-        """.format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn") # nosec
-
-    @classmethod
-    def get_dict(cls, row_data):
-        result = dict(zip(cls.table_columns, row_data))
-        if result["first_vaccination"] and (not result["second_vaccination"]):
-            result["vaccination_number"] = 1
-        if (not result["first_vaccination"]) and result["second_vaccination"]:
-            result["vaccination_number"] = 2
-        return result
-
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.rsa_decrypted = {}
-
-    def csv_column(self, column_name: str):
-        result = getattr(self, column_name, "")
-        if column_name == "date_of_birth_bsn" and result:
-            result = f"{result[-2:]}-{result[4:6]}-{result[:4]}"
-        elif column_name == "date_of_vaccination" and result:
-            result = f"{result[-2:]}-{result[5:7]}-{result[:4]}"
-        return result
-
-    def csv_row(self, dpv210: bool = False):
-        columns = self.csv_columns_210 if dpv210 else self.csv_columns_161
-        return [self.csv_column(column_name) for column_name in columns]
-
-@dataclass
-class CsvOutput:  # pylint: disable=too-many-instance-attributes
-    payload: str
-    ids: list
-    uuid: str = "CSV data"
-    error_queue: queue.Queue = None
-    _error: Union[str, None] = None
-    exception: Union[str, None] = None
-    metrics: Dict[str, Runtime] = field(default_factory=dict)
-    stage: Union[str, None] = None
-
-    def module_start(self, name: str) -> None:
-        """Set start time of module in message metrics
-        :name: Name of current module
-        """
-        self.stage = name
-        self.metrics[name] = Runtime(name)
-
-    def module_stop(self, name: str) -> None:
-        """Set stop time of module in message metrics
-        :name: Name of current module
-        """
-        self.stage = 'after {}'.format(name)
-        self.metrics[name].stop()
-
-class CheckRow(Message):
-    table_columns = [
-        "id",
-        "external_id",
-        "lot_number",
-        "vaccine_name",
-        "applicator",
-        "agb_code",
-        "selection_criterion",
-        "year_of_birth",
-        "postal_code_digits",
-        "first_vaccination",
-        "second_vaccination",
-        "gender",
-        "vaccination_location_postal_code_digits",
-        "created_at",
-        "updated_at",
-        "city",
-        "region",
-        "type_of_identification",
-        "payload",
-        "exported_at",
-        "recipient",
-        "initiator",
-        "version",
-        "validated",
-    ]
-
-    @classmethod
-    def sql(cls, mysearch, myamount, is_exported=None):
-        wheres = []
-        for item in copy.copy(mysearch):
-            if isinstance(mysearch[item], tuple):
-                wheres += ["{} ".format(item) + "in %s"]
-            else:
-                wheres += ["{} ".format(item) + ("is null" if mysearch[item] == 'null' else "= %s")]
-            if mysearch[item] == 'null':
-                del mysearch[item]
-        if is_exported is not None:
-            wheres += [( #nosec
-                           " " if is_exported else "NOT ") +\
-                           "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
-
-        wheres += ["version is not null"]
-        retsql= [ # nosec
-                 "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
-                 "ORDER BY id ASC LIMIT {};" \
-                 .format(", ".join(cls.table_columns), "WHERE " if wheres else "", " AND ".join(wheres), myamount)
-                ]
-        return retsql[0]
-
-    @classmethod
-    def get_dict(cls, row_data):
-        result = dict(zip(cls.table_columns, row_data))
-        return result
-
-    @classmethod
-    def clean_search(cls, mysearch):
-        for item in copy.copy(mysearch):
-            if mysearch[item] == 'null':
-                del mysearch[item]
-
-        return mysearch
-
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.rsa_decrypted = {}

@@ -8,17 +8,13 @@ from nacl.encoding import Base64Encoder
 from app.harrie5.model import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.magic import rewrite_key
+from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
 
 
 class DecryptEC(HarrieThread):
-    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
-        super().__init__(in_queue, out_queue)
-        keyfile = cls.config['ec_priv_key_file']
-        try:
-            with open(keyfile, 'r') as infile:
-                rawkey = infile.read().strip()
-        except IOError as error:
-            raise Exception('Fatal: ec_priv_key_file could not be read. Aborting.') from error
+    def __init__(self, cls: Message, inQueue: Union[queue.Queue, None], outQueue: Union[queue.Queue, None] = None):
+        super().__init__(inQueue, outQueue)
+        _, rawkey = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='ec_priv_key_file')
         self.key = nacl.public.PrivateKey(rawkey, encoder=Base64Encoder)
         self.box = nacl.public.SealedBox(self.key)
         self.encrypted_blob = cls.config.get('ec_encrypted_blob', fallback='rsa_decrypted')

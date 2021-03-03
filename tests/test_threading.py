@@ -12,7 +12,7 @@ class TestThreading(unittest.TestCase):
         inoutqueue = MagicMock()
         inoutqueue.get.side_effect = Exception('Crashed')
         testthread = Notify(Vaccination, inoutqueue)
-        threads = {"main": (testthread, testthread.__initargs__)}  # pylint: disable=no-member
+        threads = {"main": (testthread, testthread.__initargs__)}
         time.sleep(1)  # Thread heeft 1 seconden~ nodig om te crashen
         monitor_threads(threads)
         # Thread should be running again.

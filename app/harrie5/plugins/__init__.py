@@ -3,7 +3,7 @@ import pkgutil
 import logging
 
 
-class classproperty:  # pylint: disable=invalid-name, too-few-public-methods
+class classproperty:  #pylint: disable=invalid-name, too-few-public-methods
     """Decorator that allows us to set a class property getter"""
 
     def __init__(self, fget):
@@ -29,13 +29,9 @@ class Plugins:
     @classproperty
     def validators(self):
         """Plugins that have a validate function"""
-        return {
-            name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'validate')  # pylint: disable=no-member
-        }
+        return {name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'validate')}  # pylint: disable=no-member
 
     @classproperty
     def transformers(self):
         """Plugins that have a transform function"""
-        return {
-            name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'transform')  # pylint: disable=no-member
-        }
+        return {name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'transform')}  # pylint: disable=no-member

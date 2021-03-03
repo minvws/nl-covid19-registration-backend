@@ -1,3 +1,6 @@
+from app.harrie5.model import Message
+from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
+
 import logging
 import json
 import queue
@@ -10,17 +13,12 @@ from app.harrie5.model import Message
 from .thread import HarrieThread
 
 
+
 class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue, out_queue)
         # Get encryption key
-        keyfile = cls.config['encrypt_key_file']
-        try:
-            with open(keyfile, 'r') as infile:
-                self.key = infile.read().strip()
-        except IOError as error:
-            raise Exception('Fatal: encrypt_key file could not be read. Aborting.') from error
-        self.keyid = nacl.hash.blake2b(self.key.encode(), encoder=Base64Encoder).decode()
+        self.keyid, self.key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         # Static hash key for more entropy
         self.hashkey = cls.config['static_hash_key'].encode()

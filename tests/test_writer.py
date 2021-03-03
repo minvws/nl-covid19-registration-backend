@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 import queue
 import time
-import psycopg2  # pylint: disable=unused-import #noqa: F401
+import psycopg2  #pylint: disable=unused-import #noqa: F401
 
 from app.harrie5.model import Vaccination
 from app.harrie5.modules.write import WriteVaccinations
@@ -12,16 +12,13 @@ from tests.utils.regexmatcher import RegexMatcher
 
 
 class TestWrite(unittest.TestCase):
-    test_queue = None
-    error_queue = None
-
     def setUp(self):
         pass
 
     @patch('psycopg2.connect')
     def test_write_message(self, mock_conn):
         cursor = mock_conn().cursor().__enter__()
-        self.test_queue = queue.Queue()
+        self.testQueue = queue.Queue()
         self.error_queue = Error().in_queue
         # Create a message
         message = Vaccination('1', '', self.error_queue)
@@ -29,8 +26,8 @@ class TestWrite(unittest.TestCase):
         message.ec_decrypted = {'note': b'Some text'}
         # Put message on the queue
         # Check DB was written
-        self.test_queue.put(message)
-        WriteVaccinations(Vaccination, self.test_queue)
+        self.testQueue.put(message)
+        WriteVaccinations(Vaccination, self.testQueue)
         time.sleep(1)
         if message.error:
             print(message.exception)

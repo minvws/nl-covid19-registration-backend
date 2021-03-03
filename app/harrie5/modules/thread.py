@@ -54,7 +54,6 @@ class Singleton:
 
 class HarrieThread(threading.Thread):
     """Extends threading,Thread to do some general setup that most modules(threads) in Harrie5 use."""
-
     def __new__(cls, *args, **kwargs):
         """Evil hack to get all arguments the constructor was called with
         into a inistantiated objects property.
@@ -81,9 +80,6 @@ class HarrieThread(threading.Thread):
     def process(self, message):
         pass
 
-    def stop(self):
-        pass
-
     def finished(self, uuid):
         with Singleton.get_instance() as mylist:
             if mylist[uuid] == self.name:
@@ -104,18 +100,17 @@ class HarrieThread(threading.Thread):
             message = self.in_queue.get()
             if message == 'stop':
                 logging.debug('Stopping')
-                self.stop()
                 self.out_queue.put(message)
                 break
             logging.debug('Processing msg#%s', message.uuid)
             try:
                 message.module_start(self.name)
                 self.processing(message.uuid)
-                self.process(message)  # pylint: disable=not-callable
+                self.process(message) #pylint: disable=not-callable
                 self.finished(message.uuid)
                 self.out_queue.put(message)
                 message.module_stop(self.name)
-            except Exception as exception:  # pylint: disable=broad-except
+            except Exception as exception: #pylint: disable=broad-except
                 # This catches almost any thread, when we're debugging, print the stacktrace
                 if config['main']['loglevel'].upper() == 'DEBUG':
                     traceback.print_exc(file=sys.stderr)
@@ -144,7 +139,5 @@ class DBThread(HarrieThread):
     def connection(self):
         if self._connection is None:
             # Get relevant DB items from config
-            self._connection = psycopg2.connect(
-                **{k: v for k, v in config['database'].items() if k not in config.defaults()}
-            )
+            self._connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
         return self._connection

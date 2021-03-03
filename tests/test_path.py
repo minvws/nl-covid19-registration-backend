@@ -5,11 +5,11 @@ import socket
 from threading import Thread
 import queue
 import time
-import logging
-from base64 import b64decode
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from base64 import b64decode
 from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
+import logging
 
 from app.harrie5.model import Vaccination
 
@@ -37,44 +37,45 @@ logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
-    def do_GET(self):  # pylint: disable=invalid-name
+    def do_GET(self):
         # Return a response with an HTTP 200 status.
         if self.path == '/' + config['Vaccination']['api_get_random']:
             # Return a response with an HTTP 200 status.
-            self.send_response(requests.codes.ok)  # pylint: disable=no-member
+            self.send_response(requests.codes.ok)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
             with open('test.msg', 'r') as infile:
                 self.wfile.write(infile.read().encode())
         elif self.path == '/' + config['Vaccination']['api_get_count']:
-            self.send_response(requests.codes.ok)  # pylint: disable=no-member
+            self.send_response(requests.codes.ok)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
             self.wfile.write(b'0')
         else:
             # Return a response with an HTTP 404 status.
-            self.send_response(requests.codes.not_found)  # pylint: disable=no-member
+            self.send_response(requests.codes.not_found)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.end_headers()
+        return
 
-    def log_message(self, _format, *args):  # pylint: disable=arguments-differ
+    def log_message(self, format, *args):
         """SILENCE!"""
         return
 
 
 def get_free_port():
-    mysock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)  # pylint: disable=no-member
-    mysock.bind(('localhost', 0))
-    _address, port = mysock.getsockname()
-    mysock.close()
+    s = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
+    s.bind(('localhost', 0))
+    address, port = s.getsockname()
+    s.close()
     return port
 
 
 class TestPath(unittest.TestCase):
     @unittest.skipIf(not os.path.isfile('test.msg'), "test.msg not found, cannot run test.")
     def setUp(self):
-        with open('harrie5.conf', 'r') as myfile:
-            config.read_file(myfile)
+        with open('harrie5.conf', 'r') as f:
+            config.read_file(f)
 
         # Configure mock server.
         self.mock_server_port = get_free_port()
@@ -100,29 +101,29 @@ class TestPath(unittest.TestCase):
         HarrieSession.join.side_effect = HarrieSession.join.side_effect = self.side_effect_join
         cursor = mock_conn().cursor().__enter__()
         # First setup the needed queues
-        queue_limit = int(config['main']['queuelimit'])
-        error_queue = queue.Queue()
+        queueLimit = int(config['main']['queuelimit'])
+        errorQueue = queue.Queue()
         # errorQueue = queue.Queue(queueLimit)
-        received_queue = queue.Queue(queue_limit)
-        smimedecrypted_queue = queue.Queue(queue_limit)
-        ecdecrypted_queue = queue.Queue(queue_limit)
-        enriched_queue = queue.Queue(queue_limit)
-        validated_queue = queue.Queue(queue_limit)
-        written_queue = queue.Queue(queue_limit)
+        receivedQueue = queue.Queue(queueLimit)
+        SMIMEdecryptedQueue = queue.Queue(queueLimit)
+        ECdecryptedQueue = queue.Queue(queueLimit)
+        enrichedQueue = queue.Queue(queueLimit)
+        validatedQueue = queue.Queue(queueLimit)
+        writtenQueue = queue.Queue(queueLimit)
 
         # Now setup threads
         # Error(errorQueue, notifyErrorQueue),
-        Get(Vaccination, error_queue, received_queue)
-        DecryptSMIME(received_queue, smimedecrypted_queue)
-        DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
-        Validate(Vaccination, ecdecrypted_queue, validated_queue)
-        Enrich(Vaccination, validated_queue, enriched_queue)
-        WriteVaccinations(Vaccination, enriched_queue, written_queue)
-        Notify(Vaccination, in_queues=(written_queue,))
+        Get(Vaccination, errorQueue, receivedQueue)
+        DecryptSMIME(receivedQueue, SMIMEdecryptedQueue)
+        DecryptEC(Vaccination, SMIMEdecryptedQueue, ECdecryptedQueue)
+        Validate(Vaccination, ECdecryptedQueue, validatedQueue),
+        Enrich(Vaccination, validatedQueue, enrichedQueue),
+        WriteVaccinations(Vaccination, enrichedQueue, writtenQueue),
+        Notify(Vaccination, in_queues=(writtenQueue,))
         time.sleep(1)
-        # error_queue should be empty
+        # errorQeuue should be empty
         with self.assertRaises(queue.Empty, msg='Error in getter'):
-            print(error_queue.get(timeout=0).exception)
+            print(errorQueue.get(timeout=0).exception)
         # message id should be '1234'
         # self.assertEqual(newMessage.id, '1234')
         # message.bsn should be '000000024'

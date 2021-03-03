@@ -7,20 +7,21 @@ class MockDatabaseCursor:
         self.parent.history.append((query, values))
 
     def fetchall(self):
-        return self.mock_data
+        return self.mockData
 
     def __enter__(self):
-        return MockDatabaseCursor(self.parent, self.mock_data)
+        return MockDatabaseCursor(self.parent, self.mockData)
 
     def __exit__(self, _a, _b, _c):
         pass
 
 class MockDatabaseConnection:
-    def __init__(self, mockData):
-        self.mock_data = mockData
+    def __init__(self, mock_data):
+        self.mockData = mock_data
         self.history = []
 
-    def cursor(self):        return MockDatabaseCursor(self, self.mock_data)
+    def cursor(self):
+        return MockDatabaseCursor(self, self.mockData)
 
     def commit(self):
         pass

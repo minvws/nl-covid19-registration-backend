@@ -7,7 +7,7 @@ import pytz
 
 from tools import create_csv as dut
 from tests.mock.database import MockDatabaseConnection
-from tests.mock.naclmock import MockBox
+from tests.mock.nacl import MockBox
 from tests.mock.plugins import MockPlugins, MockTransformer
 
 def decrypt(data, keyfile):
@@ -29,11 +29,11 @@ def decrypt(data, keyfile):
     decrypted_data = output[0].decode('utf-8')
     return decrypted_data
 
-class MockBSNOpvragenService():  #pylint: disable=too-few-public-methods
+class MockBSNOpvragenService():
     def __init__(self):
         pass
 
-    def request(self, _bsn):
+    def request(self, bsn):
         return {"Geboortedatum": type('obj', (object,), {"Werkelijk": "19700101"})}
 
 class MockChargeNumberService():
@@ -43,31 +43,31 @@ class MockChargeNumberService():
     def to_valid_lot_number(self, lot_number):
         return lot_number
 
-    def get_hpk_code(self, _lot_number):
+    def get_hpk_code(self, lot_number):
         return "2924528"
 
-    def get_first_delivery_date(self, _lot_number):
+    def get_first_delivery_date(self, lot_number):
         return datetime.strptime("2020-01-01", "%Y-%m-%d").date()
 
-    def get_entry_date(self, _lot_number):
+    def get_entry_date(self, lot_number):
         return datetime.strptime("2020-01-01", "%Y-%m-%d").date()
 
-    def get_expiration_date(self, _lot_number):
+    def get_expiration_date(self, lot_number):
         return datetime.strptime("2022-01-01", "%Y-%m-%d").date()
 
-class MockPostcode2Service():  # pylint: disable=too-few-public-methods
+class MockPostcode2Service():
     def __init__(self):
         pass
 
 
-class TestCreateCsv(unittest.TestCase): # pylint: disable=too-many-instance-attributes
+class TestCreateCsv(unittest.TestCase):
     def setUp(self):
         dut.plugins = MockPlugins({
             'bsn_transform': MockTransformer({
                 "date_of_birth_bsn": "19700101"
             })
         })
-        self.mock_conn = MockDatabaseConnection([
+        self.mockConn = MockDatabaseConnection([
             [
                 123,
                 "mockUUID#1",
@@ -113,8 +113,8 @@ class TestCreateCsv(unittest.TestCase): # pylint: disable=too-many-instance-attr
                 None
             ]
         ])
-        self.mock_box = MockBox()
-        self.mock_bsn = MockBSNOpvragenService()
+        self.mockBox = MockBox()
+        self.mockBsn = MockBSNOpvragenService()
         self.mock_charge = MockChargeNumberService()
         self.mock_postcode = MockPostcode2Service()
 
@@ -168,17 +168,17 @@ KSU0SyVQsw1vZPqSfcFx3i4FgbNa6d6QS1tZnaruNtxIwVjx/t2Gnzgioc/0tnhR
 ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
 -----END RSA PRIVATE KEY-----"""
 
-        self.certfile = NamedTemporaryFile()
-        self.certfile.write(self.cert)
-        self.certfile.flush()
+        self.certFile = NamedTemporaryFile()
+        self.certFile.write(self.cert)
+        self.certFile.flush()
 
-        self.keyfile = NamedTemporaryFile()
-        self.keyfile.write(self.key)
-        self.keyfile.flush()
+        self.keyFile = NamedTemporaryFile()
+        self.keyFile.write(self.key)
+        self.keyFile.flush()
 
-        self.exporter = dut.Exporter("dummy", self.mock_box, self.mock_conn,
+        self.exporter = dut.Exporter("dummy", self.mockBox, self.mockConn,
                                      datetime.strptime("2020-01-01", "%Y-%m-%d").date(),
-                                     self.mock_bsn, self.mock_charge, self.mock_postcode)
+                                     self.mockBsn, self.mock_charge, self.mock_postcode)
 
     def test_export(self):
         (data, ids) = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False)
@@ -201,25 +201,21 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         self.assertEqual(ids, [123,456])
 
     def test_mark(self):
-        self.mock_conn.history = []
-        self.exporter.mark([1,2,3], datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")),
-                           "testRecipient", "testInitiator")
-        _ = self.mock_conn.history.pop(0)  # Ignore query
-        self.assertEqual(self.mock_conn.history, [
-            ('execute insertexport (%s, %s, %s, %s);',
-             (1, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator')),
-            ('execute insertexport (%s, %s, %s, %s);',
-             (2, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator')),
-            ('execute insertexport (%s, %s, %s, %s);',
-             (3, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator'))
+        self.mockConn.history = []
+        self.exporter.mark([1,2,3], datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), "testRecipient", "testInitiator")
+        _ = self.mockConn.history.pop(0) # Ignore query
+        self.assertEqual(self.mockConn.history, [
+            ('execute insertexport (%s, %s, %s, %s);', (1, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator')),
+            ('execute insertexport (%s, %s, %s, %s);', (2, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator')),
+            ('execute insertexport (%s, %s, %s, %s);', (3, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator'))
         ])
 
     def test_encrypt(self):
         test_data = "The quick brown fox jumps over the lazy cat."
-        result = dut.encrypt(test_data, self.certfile.name)
-        decrypted_data = decrypt(result, self.keyfile.name)
+        result = dut.encrypt(test_data, self.certFile.name)
+        decrypted_data = decrypt(result, self.keyFile.name)
         self.assertEqual(test_data, decrypted_data)
 
     def tearDown(self):
-        self.certfile.close()
-        self.keyfile.close()
+        self.certFile.close()
+        self.keyFile.close()

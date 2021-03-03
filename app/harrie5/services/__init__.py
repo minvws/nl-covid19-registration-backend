@@ -16,7 +16,7 @@ _NAMESPACE = 'ns0'
 
 
 class AbstractService(ABC):
-    def __init__(self, config_section: str):  # pylint: disable=unused-argument
+    def __init__(self, config_section: str): #pylint: disable=unused-argument
         super().__init__()
 
     @abstractmethod
@@ -54,7 +54,7 @@ class AbstractSOAPService(AbstractService, ABC):
 
     def call_api(self, message: Union[ComplexType, AnySimpleType]):
         if callable(self.service):
-            return self.service(message)  # pylint: disable=not-callable
+            return self.service(message) #pylint: disable=not-callable
         raise Exception("Service is not available")
 
 

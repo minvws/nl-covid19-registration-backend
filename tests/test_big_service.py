@@ -23,5 +23,5 @@ class TestBIGOphalenService(unittest.TestCase):
         self.assertRaises(ValueError, self.big_service.retrieve, "aapnootmies")
 
     def test_good(self):
-        res = self.big_service.retrieve("89914839301")
-        self.assertEqual("Schenkeveld", res['BirthSurname'])
+        r = self.big_service.retrieve("89914839301")
+        self.assertEqual("Schenkeveld", r['BirthSurname'])

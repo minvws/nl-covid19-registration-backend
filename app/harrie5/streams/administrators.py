@@ -2,7 +2,7 @@ import logging
 from app.harrie5.modules.administrators import AdminRegistration
 
 
-def start(_stream_args: list):
+def start():
     draad = None
     while True:
         if draad is None:

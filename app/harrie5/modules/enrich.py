@@ -24,7 +24,8 @@ class Enrich(HarrieThread):
 
     def process(self, message: Message):
         """Apply transformers on the message"""
-        for _name, plug in self.transformers.items():
+        for name, plug in self.transformers.items():
+            logging.debug('msg#%s transform %s', message.uuid, name)
             args = []
             for arg in plug.transformargs():
                 if any(v in arg for v in '.['):

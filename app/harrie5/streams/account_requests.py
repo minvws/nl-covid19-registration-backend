@@ -35,7 +35,7 @@ from app.harrie5.streams._util import monitor_threads
 ##############################################################################
 
 
-def start(_stream_args: list):
+def start():
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue(queue_limit)

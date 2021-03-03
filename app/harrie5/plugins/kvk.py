@@ -13,7 +13,6 @@ import logging
 from typing import Any, Dict
 
 from app.harrie5.config import config
-
 # from app.harrie5.services.kvk import KvKOphalenInschrijvingService
 
 _KVK_SERVICE = None  # KvKOphalenInschrijvingService()
@@ -94,7 +93,7 @@ class KvKTest(TestCase):
         self.assertIsNone(validate("99999999"))
 
     def test_updating(self):
-        result = transform("12345678")  # pylint: disable=no-value-for-parameter
+        result = transform("12345678")   # pylint: disable=no-value-for-parameter
         self.assertEqual("12345678", result["kvkNumber"])
 
     def runTest(self):  # pylint: disable=invalid-name

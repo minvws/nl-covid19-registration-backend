@@ -39,7 +39,7 @@ class DecryptSMIME(HarrieThread):
 
             # Get AES cipher
             enc_content_info = content['encrypted_content_info']
-            iv = enc_content_info['content_encryption_algorithm']['parameters']  # pylint: disable=invalid-name
+            iv = enc_content_info['content_encryption_algorithm']['parameters'] #pylint: disable=invalid-name
             enc_content = enc_content_info['encrypted_content']
             cipher = AES.new(aeskey, AES.MODE_CBC, iv)
             # Decrypt

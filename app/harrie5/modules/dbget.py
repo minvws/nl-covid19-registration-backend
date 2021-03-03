@@ -6,6 +6,7 @@ from app.harrie5.model import Message
 from app.harrie5.modules.thread import DBThread
 
 
+
 class DBGet(DBThread):
     def __init__(self, cls: Message, error_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         """Get thread does not have/use in_queue, it retrieves data from

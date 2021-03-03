@@ -9,13 +9,12 @@ from app.harrie5.utils import format as hformat
 
 _BSN_SERVICE = BSNOpvragenService()
 
-
 def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
     """
-    return ['bsn', 'validations', 'date_of_birth_bsn', 'type']
+    return ['bsn', 'validations']
 
 
 @dataclass(frozen=True)
@@ -32,11 +31,8 @@ _EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '')
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 
-def transform(bsn: str, validations: Dict[str, bool], date_of_birth_bsn: str, mytype: str) -> Dict[str, str]:
-    if not validations.get('bsn', False) and date_of_birth_bsn:
-        return _EMPTY_DICT
-
-    if not mytype == "bsn":  # pylint: disable=redefined-builtin
+def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
+    if not validations.get('bsn', False):
         return _EMPTY_DICT
 
     if bsn is None or bsn == '':
@@ -53,6 +49,7 @@ def transform(bsn: str, validations: Dict[str, bool], date_of_birth_bsn: str, my
     # we do not want to expose any details for people that have an indication
     # of secrecy
     if 'IndicatieGeheim' in result and result['IndicatieGeheim'].Werkelijk != 'Geen beperking':
+
         return _EMPTY_DICT
 
     # NB: The BSN Service is our authoritative source.
@@ -76,6 +73,7 @@ def transform(bsn: str, validations: Dict[str, bool], date_of_birth_bsn: str, my
     except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse postal code')
         postal_code_int = None
+
     return asdict(
         ReturnRecord(
             result['Geslachtsaanduiding'].Werkelijk.lower(),
@@ -98,11 +96,11 @@ class BsnTransformTest(TestCase):
             transform()  # pylint: disable=no-value-for-parameter
 
     def test_bsn_fail(self):
-        self.assertDictEqual(asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))  # pylint: disable=no-value-for-parameter
+        self.assertDictEqual(asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))
 
     @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
     def test_good(self):
-        totest = transform('123456782', {'bsn': True}, '01-01-2000', 'bsn')
+        totest = transform('123456782', {'bsn': True})
         self.assertDictEqual(
             asdict(
                 ReturnRecord(

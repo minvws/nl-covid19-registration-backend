@@ -1,6 +1,5 @@
 import os
 import unittest
-import time
 
 from app.harrie5.config import config
 from app.harrie5.services.bsn.models import Persoon, Adres
@@ -18,12 +17,12 @@ class TestBSNOpvragenVerifieren(unittest.TestCase):
         self.service = BSNOpvragenVerifierenService()
 
     def test_bsn_fails(self):
-        persoon = Persoon(BSN='123')
-        self.assertRaises(ValueError, self.service.test, persoon)
+        p = Persoon(BSN='123')
+        self.assertRaises(ValueError, self.service.test, p)
 
     def test_zoekpad_fails(self):
-        persoon = Persoon(BSN='123456782', Geboorteplaats='Lutjebroek')
-        self.assertRaises(InvalidSearchPathException, self.service.test, persoon)
+        p = Persoon(BSN='123456782', Geboorteplaats='Lutjebroek')
+        self.assertRaises(InvalidSearchPathException, self.service.test, p)
 
     @unittest.skipIf(not os.path.isfile(config['bsn']['cert']), 'BSN cert not found')
     def test_persona_good(self):
@@ -36,10 +35,10 @@ class TestBSNOpvragenVerifieren(unittest.TestCase):
             )
             for gender in ['M', 'V']
         ]
-        for persoon in persona:
-            isok, errors = persoon.validate()
-            if not isok:
-                raise ValueError(f'failed to validate Persoon {persoon} because of {errors}')
+        for p in persona:
+            ok, errors = p.validate()
+            if not ok:
+                raise ValueError(f'failed to validate Persoon {p} because of {errors}')
 
         results = [self.service.test(p) for p in persona]
 
@@ -57,7 +56,7 @@ class TestBSNOpvragenVerifieren(unittest.TestCase):
         )
 
     def test_different_values(self):
-        _persoon = Persoon(
+        persoon = Persoon(
             BSN='123456782',
             Voornamen='Jan',
             VoorvoegselGeslachtsnaam='van der',
@@ -67,7 +66,7 @@ class TestBSNOpvragenVerifieren(unittest.TestCase):
             Geboorteland='Test_Geboorteland',
             Geslachtsaanduiding='M',
         )
-        _adres = Adres(Huisnummer="28", Postcode="1234AB")
+        adres = Adres(Huisnummer="28", Postcode="1234AB")
         # TODO: asserting Afwijkend fails on the TestTool API
         # afwijkend, resultaat = self.service.test(persoon, adres)
         # self.assertTrue(afwijkend)
@@ -94,17 +93,19 @@ class TestBSNOpvragenService(unittest.TestCase):
 
     @unittest.skipIf(not os.path.isfile(config['bsn']['cert']), 'BSN cert not found')
     def test_bsn_good(self):
-        res = self.service.request('123456782')
-        self.assertEqual(res['BSN'].Werkelijk, '123456782')
-        self.assertEqual(res['Voornamen'].Werkelijk, 'Test_Voornamen')
-        self.assertEqual(res['Huisnummertoevoeging'].Werkelijk, 'III')
-        self.assertEqual(res['LandVanwaarIngeschreven'].Werkelijk, 'Test_Land vanwaar ingeschreven')
+        r = self.service.request('123456782')
+        self.assertEqual(r['BSN'].Werkelijk, '123456782')
+        self.assertEqual(r['Voornamen'].Werkelijk, 'Test_Voornamen')
+        self.assertEqual(r['Huisnummertoevoeging'].Werkelijk, 'III')
+        self.assertEqual(r['LandVanwaarIngeschreven'].Werkelijk, 'Test_Land vanwaar ingeschreven')
 
     @unittest.skipIf(not os.path.isfile(config['bsn']['cert']), 'BSN cert not found')
     def test_service_caching(self):
-        timer0 = time.perf_counter()
+        import time
+
+        t0 = time.perf_counter()
         _ = self.service.request('123456782')
-        timer1 = time.perf_counter()
+        t1 = time.perf_counter()
         _ = self.service.request('123456782')
-        timer2 = time.perf_counter()
-        self.assertLess(timer2 - timer1, timer1 - timer0)
+        t2 = time.perf_counter()
+        self.assertLess(t2 - t1, t1 - t0)
