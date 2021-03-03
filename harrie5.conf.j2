@@ -12,9 +12,13 @@ ec_priv_key_file = {{ app.ec_priv_key_file }}
 # Configuration properties concerning the HSM interface
 # pkcs_module = /usr/lib64/pkcs11/libsofthsm2.so # SoftHSM on Fedora
 # pkcs_module = /usr/lib64/pkcs11/opensc-pkcs11.so # Yubikey on Fedora
-pkcs_module = {{ app.hsm.pkcs_module }}
+hsm_pkcs_module = {{ app.hsm.pkcs_module }}
 hsm_slot_label = {{ app.hsm.slot_label }}
 hsm_pin_file = {{ app.hsm.pin_file }}
+yubi_pkcs_module = {{app.yubi.pkcs_module}}
+yubi_pin_file = {{app.yubi.pin_file}}
+yubi_slot_label = {{app.yubi.slot_label}}
+yubi_key_serial = {{app.yubi.serial}}
 
 # Key file used for encrypting private data
 encrypt_key_file = {{ app.db_key_file }}
@@ -116,6 +120,13 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
 api_post_sync =
 api_post_notification =
 
+[ExportRow]
+enrich_plugins = bsn_transform, vaccination_number, vaccination_lot, postcode2
+validate_plugins = bsn, vaccination_lot
+
+[CheckRow]
+enrich_plugins = 
+validate_plugins = 
 
 [AccountRequest]
 # API get calls to retrieve data, at random, by id and a count of available data
@@ -185,12 +196,3 @@ wsdl_environment = dev
 
 [export]
 certificate = {{ app.rivm_export.certificate }}
-
-[Inspections]
-api_inspections = inspection_request
-enrich_plugins = 
-allow_plain_text = 0
-allow_all_registrants = 0
-
-[Registrants]
-api_registrants = registrants

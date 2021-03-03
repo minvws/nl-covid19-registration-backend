@@ -3,15 +3,15 @@ import traceback
 import io
 import queue
 import logging
+import copy
 from typing import Dict, List, Tuple, Union
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from app.harrie5.config import config
-from app.harrie5.modules import worklist
-from app.harrie5.utils import jsonexport
 
 
-class classproperty: #pylint: disable=invalid-name, too-few-public-methods
+class classproperty:  # pylint: disable=invalid-name, too-few-public-methods
     """Decorator that allows us to set a class property getter"""
 
     def __init__(self, fget):
@@ -39,47 +39,33 @@ class Runtime:
     def keys(self) -> Tuple[str, str]:
         return 'source', 'runtime'
 
-class HarrieModel:
-    uuid_field = "external_id"
-    _config_section = ""
 
-    @classmethod
-    def get_worklist(cls):
-        return worklist.get(cls.__name__)
-
-    def __init__(self, uuid: str, error_queue: queue.Queue, **kwargs):
-        self.uuid = uuid
-        self.error_queue = error_queue
-        self.exception: Union[str, None] = kwargs['exception'] if 'exception' in kwargs else None
-        self.stage: Union[str, None] = kwargs['stage'] if 'stage' in kwargs else None
-        self.notification: Union[str, None] = kwargs['notification'] if 'notification' in kwargs else None
-        self.metrics: Dict[str, Runtime] = kwargs['metrics'] if 'metrics' in kwargs else {}
-        self.validations: Dict[str, bool] = kwargs['validations'] if 'validations' in kwargs else {}
-        self._error: Union[str, None] = None
-        self.worklist = self.get_worklist()
-
-    def set_processing(self, thread_name):
-        self.worklist.set_processing(self.uuid, thread_name)
-
-    def set_finished(self, thread_name):
-        self.worklist.set_finished(self.uuid, thread_name)
-
-    def set_done(self):
-        self.worklist.set_done(self.uuid)
-
-    def set_failed(self):
-        self.worklist.set_failed(self.uuid)
-
-    def get_busy(self):
-        return self.worklist.get_busy(self.uuid)
-
-    def get_failed(self):
-        return self.worklist.get_failed(self.uuid)
+@dataclass
+class Message:  # pylint: disable=too-many-instance-attributes
+    uuid: str
+    payload: str
+    error_queue: queue.Queue
+    extra_fields: dict = None
+    _error: Union[str, None] = None
+    exception: Union[str, None] = None
+    stage: Union[str, None] = None
+    metrics: Dict[str, Runtime] = field(default_factory=dict)
+    notification: Union[str, None] = None
+    rsa_decrypted: Union[str, None] = None
+    ec_decrypted: Union[str, None] = None
+    validations: Dict[str, bool] = field(default_factory=dict)
 
     @property
     def external_id(self) -> str:
         """External message id, uuid was assigned by another system"""
         return self.uuid
+
+    @property
+    def fields(self) -> List:
+        """The available message fields in RSA decrypted message"""
+        if self.rsa_decrypted is not None:
+            return self.rsa_decrypted.keys()
+        return None
 
     @property
     def error(self) -> str:
@@ -94,195 +80,6 @@ class HarrieModel:
             self.exception = trc.getvalue()
         if self.error_queue is not None:
             self.error_queue.put(self)
-
-    def validated(self, name: str, value: bool) -> None:
-        """Indicate result of validation :name:
-        :name: Validator name
-        :value: Validator result, True or False
-        """
-        self.validations[name] = value
-
-    def module_start(self, name: str) -> None:
-        """Set start time of module in message metrics
-        :name: Name of current module
-        """
-        self.stage = name
-        self.metrics[name] = Runtime(name)
-
-    def module_stop(self, name: str) -> None:
-        """Set stop time of module in message metrics
-        :name: Name of current module
-        """
-        self.stage = 'after {}'.format(name)
-        self.metrics[name].stop()
-
-    @classproperty
-    def config(cls) -> str: #pylint: disable=no-self-argument
-        if cls._config_section not in config.sections():
-            msg = 'Could not find section {} in config'.format(cls._config_section)
-            logging.error(msg)
-            raise Exception(msg)
-        return config[cls._config_section]
-
-    @classmethod
-    def get_fields(cls, name: str) -> List[str]:
-        """Get a list of fieldnames for which a certain action is applicable
-        vaccine.get('write_enc_fields') will return a list of fieldnames
-        that must be stored encrypted"""
-
-        return [v.strip() for v in cls.config[name].split(',') if v != ''] #pylint: disable=unsubscriptable-object
-
-    def __getattr__(self, name: str) -> object:
-        if name == "uuid":
-            return self.uuid
-        raise AttributeError('Propetry {} not found on {}'.format(name, self.__class__.__name__))
-
-    def check_permission(self, connection):
-        logging.warning("No permission checking function defined for class {}".format(self.__class__.__name__))
-        return True
-
-class DatabaseRow(HarrieModel):
-    def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
-        super().__init__(uuid, error_queue, **kwargs)
-        self.row = row
-        self.table_columns = ["external_id"]
-        self.skip_export = ["external_id"]
-        self.collection: DatabaseCollection = kwargs['collection'] if 'collection' in kwargs else None
-
-    @classmethod
-    def sql(cls, *args):
-        raise Exception("No query defined in model")
-
-    @classmethod
-    def get_dict(cls, row_data):
-        result = dict(zip(cls.table_columns, row_data))
-        return result
-
-    def as_dict(self):
-        skip_export = self.__class__.skip_export
-        data = {}
-        for item in self.row:
-            if not item in skip_export:
-                data[item] = self.row[item]
-        return data
-
-    def __getattr__(self, name: str) -> object:
-        if (self.row is not None) and (name in self.row):
-            return self.row[name]
-        return super().__getattr__(name)
-
-class DatabaseRowWithEncryptedPayload(DatabaseRow):
-    def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
-        super().__init__(uuid, error_queue, row, **kwargs)
-        self.encrypted_fields = kwargs['encrypted_fields'] if 'encrypted_fields' in kwargs else []
-        self.decrypted = kwargs['decrypted'] if 'decrypted' in kwargs else None
-        self.payload = self.row['payload']
-        del row['payload']
-
-    def __getattr__(self, name: str) -> object:
-        if self.decrypted is not None:
-            if name in self.decrypted:
-                return self.decrypted[name]
-        try:
-            return super().__getattr__(name)
-        except AttributeError:
-            pass
-        if self.payload is not None:
-            if name in self.payload:
-                return self.payload[name]
-        raise AttributeError('Propetry {} not found on {}'.format(name, self.__class__.__name__))
-
-class DatabaseQuery(HarrieModel):
-    def __init__(self, uuid: str, error_queue: queue.Queue, query_args: list, **kwargs):
-        super().__init__(uuid, error_queue, **kwargs)
-        self.query_args = query_args
-
-class DatabaseLogEntry(HarrieModel):
-    write_table = None
-    write_columns = {}
-
-    def write_sql(self):
-        raise Exception("No write SQL statement defined")
-
-class DatabaseCollection(DatabaseQuery):
-    def __init__(
-        self,
-        uuid: str,
-        error_queue: queue.Queue,
-        rows: list = None,
-        row_class: DatabaseRow = None,
-        query_args:list = None, **kwargs
-    ):
-        super().__init__(uuid, error_queue,  query_args, **kwargs)
-        self.rows = rows if rows else []
-        self.row_class = row_class
-
-    def as_dict(self):
-        exported_rows = {}
-        for row in self.rows:
-            exported_rows[getattr(row, "uuid")] = row.as_dict()
-        return exported_rows
-
-class ApiJsonGet(HarrieModel):
-    get_endpoint = "/"
-    uuid_field = "id"
-    _config_section = "main"
-
-    def __init__(self, uuid: str, error_queue: queue.Queue, get_response: str, **kwargs):
-        super().__init__(uuid, error_queue, **kwargs)
-        self.get_response = get_response
-
-    def __getattr__(self, name: str) -> object:
-        if self.get_response is not None:
-            if name in self.get_response:
-                return self.get_response[name]
-        return super().__getattr__(name)
-
-    def write_sql(self):
-        raise Exception("No write query defined")
-
-class ApiJsonPost(HarrieModel):
-    post_endpoint = "/" # Note: including a {} in the post endpoint will insert the UUID (see post module)
-    uuid_field = "id"
-    _config_section = "main"
-
-    def __init__(self, uuid: str, error_queue: queue.Queue, **kwargs):
-        super().__init__(uuid, error_queue, **kwargs)
-        self.post_response = kwargs["post_response"] if "post_response" in kwargs else None
-
-    def as_json(self, *args):
-        if hasattr(self, "as_dict") and callable(self.as_dict):
-            return jsonexport.dumps(self.as_dict(*args))
-        raise Exception("No data available to POST")
-
-    def write_sql(self):
-        raise Exception("No write query defined")
-
-    def __getattr__(self, name: str) -> object:
-        if self.post_response is not None:
-            if name in self.post_response:
-                return self.post_response[name]
-        return super().__getattr__(name)
-
-
-# ---
-
-class Message(HarrieModel): #pylint: disable=too-many-instance-attributes
-    _config_section = "Message"
-
-    def __init__(self, uuid: str, error_queue: queue.Queue, payload: str, **kwargs):
-        super().__init__(uuid, error_queue, **kwargs)
-        self.uuid = uuid
-        self.payload = payload
-        self.rsa_decrypted: Union[str, None] = kwargs['rsa_decrypted'] if 'rsa_decrypted' in kwargs else None
-        self.ec_decrypted: Union[str, None] = kwargs['ec_decrypted'] if 'ec_decrypted' in kwargs else None
-
-    @property
-    def fields(self) -> List:
-        """The available message fields in RSA decrypted message"""
-        if self.rsa_decrypted is not None:
-            return self.rsa_decrypted.keys()
-        return None
 
     @property
     def is_rsa_encrypted(self) -> bool:
@@ -314,6 +111,9 @@ class Message(HarrieModel): #pylint: disable=too-many-instance-attributes
         """Return a message field as property, will automatically get the
         best result
         """
+        if self.extra_fields is not None:
+            if name in self.extra_fields:
+                return self.extra_fields[name]
         if self.ec_decrypted is not None:
             # EC decryption was done, look there first
             if name in self.ec_decrypted:
@@ -326,16 +126,221 @@ class Message(HarrieModel): #pylint: disable=too-many-instance-attributes
             # Finally check in payload
             if name in self.payload:
                 return self.payload[name].encode()
-        return super().__getattr__(name)
+        raise AttributeError('Propetry {} not found on {}'.format(name, self.__class__.__name__))
+
+    def validated(self, name: str, value: bool) -> None:
+        """Indicate result of validation :name:
+        :name: Validator name
+        :value: Validator result, True or False
+        """
+        self.validations[name] = value
+
+    def module_start(self, name: str) -> None:
+        """Set start time of module in message metrics
+        :name: Name of current module
+        """
+        self.stage = name
+        self.metrics[name] = Runtime(name)
+
+    def module_stop(self, name: str) -> None:
+        """Set stop time of module in message metrics
+        :name: Name of current module
+        """
+        self.stage = 'after {}'.format(name)
+        self.metrics[name].stop()
+
+    @classproperty
+    def config(cls) -> str:  # pylint: disable=no-self-argument
+        if cls.__name__ not in config.sections():
+            msg = 'Could not find section {} in config'.format(cls.__name__)
+            logging.error(msg)
+            raise Exception(msg)
+        return config[cls.__name__]
+
+    @classmethod
+    def get_fields(cls, name: str) -> List[str]:
+        """Get a list of fieldnames for which a certain action is applicable
+        vaccine.get('write_enc_fields') will return a list of fieldnames
+        that must be stored encrypted"""
+
+        return [v.strip() for v in cls.config[name].split(',') if v != '']  # pylint: disable=unsubscriptable-object
 
 
 class Vaccination(Message):
-    _config_section = "Vaccination"
+    pass
 
 
 class VaccinationRedo(Message):
-    _config_section = "VaccinationRedo"
+    pass
 
 
 class AccountRequest(Message):
-    _config_section = "AccountRequest"
+    pass
+
+class ExportRow(Message):
+    table_columns = [
+        "id",
+        "external_id",
+        "lot_number",
+        "agb_code",
+        "payload",
+        "year_of_birth",
+        "selection_criterion",
+        "first_vaccination",
+        "second_vaccination",
+    ]
+    csv_columns_161 = [
+        "bsn",
+        "zorgnummer",
+        "date_of_birth_bsn",
+        "voornaam", # Doesn't exist
+        "voorvoegsel", # Doesn't exist
+        "surname",
+        "postcode", # Doesn't exist
+        "huisnummer", # Doesn't exist
+        "toevoeging", # Doesn't exist
+        "date_of_vaccination",
+        "vaccinnaam",
+        "batchnummer", # Technically the same as lot_number, but this one has been corrected
+        "agb_code",
+        "selection_criterion",
+    ]
+    csv_columns_210 = [
+        "---empty---",
+        "date_of_birth", # Geboortejaar
+        "surname",
+        "postcode2",
+        "date_of_vaccination",
+        "vaccinnaam",
+        "batchnummer",  # Technically the same as lot_number, but this one has been corrected
+        "selection_criterion",
+        "vaccination_number",
+    ]
+
+    @classmethod
+    def sql(cls, dpv210: bool = False):
+        return """  # nosec
+        SELECT {}
+        FROM vaccinations v
+        WHERE type_of_identification = '{}'
+        AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)
+        AND validated = TRUE;
+        """.format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn") # nosec
+
+    @classmethod
+    def get_dict(cls, row_data):
+        result = dict(zip(cls.table_columns, row_data))
+        if result["first_vaccination"] and (not result["second_vaccination"]):
+            result["vaccination_number"] = 1
+        if (not result["first_vaccination"]) and result["second_vaccination"]:
+            result["vaccination_number"] = 2
+        return result
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.rsa_decrypted = {}
+
+    def csv_column(self, column_name: str):
+        result = getattr(self, column_name, "")
+        if column_name == "date_of_birth_bsn" and result:
+            result = f"{result[-2:]}-{result[4:6]}-{result[:4]}"
+        elif column_name == "date_of_vaccination" and result:
+            result = f"{result[-2:]}-{result[5:7]}-{result[:4]}"
+        return result
+
+    def csv_row(self, dpv210: bool = False):
+        columns = self.csv_columns_210 if dpv210 else self.csv_columns_161
+        return [self.csv_column(column_name) for column_name in columns]
+
+@dataclass
+class CsvOutput:  # pylint: disable=too-many-instance-attributes
+    payload: str
+    ids: list
+    uuid: str = "CSV data"
+    error_queue: queue.Queue = None
+    _error: Union[str, None] = None
+    exception: Union[str, None] = None
+    metrics: Dict[str, Runtime] = field(default_factory=dict)
+    stage: Union[str, None] = None
+
+    def module_start(self, name: str) -> None:
+        """Set start time of module in message metrics
+        :name: Name of current module
+        """
+        self.stage = name
+        self.metrics[name] = Runtime(name)
+
+    def module_stop(self, name: str) -> None:
+        """Set stop time of module in message metrics
+        :name: Name of current module
+        """
+        self.stage = 'after {}'.format(name)
+        self.metrics[name].stop()
+
+class CheckRow(Message):
+    table_columns = [
+        "id",
+        "external_id",
+        "lot_number",
+        "vaccine_name",
+        "applicator",
+        "agb_code",
+        "selection_criterion",
+        "year_of_birth",
+        "postal_code_digits",
+        "first_vaccination",
+        "second_vaccination",
+        "gender",
+        "vaccination_location_postal_code_digits",
+        "created_at",
+        "updated_at",
+        "city",
+        "region",
+        "type_of_identification",
+        "payload",
+        "exported_at",
+        "recipient",
+        "initiator",
+        "version",
+        "validated",
+    ]
+
+    @classmethod
+    def sql(cls, mysearch, myamount, is_exported=None):
+        wheres = []
+        for item in copy.copy(mysearch):
+            if isinstance(mysearch[item], tuple):
+                wheres += ["{} ".format(item) + "in %s"]
+            else:
+                wheres += ["{} ".format(item) + ("is null" if mysearch[item] == 'null' else "= %s")]
+            if mysearch[item] == 'null':
+                del mysearch[item]
+        if is_exported is not None:
+            wheres += [( #nosec
+                           " " if is_exported else "NOT ") +\
+                           "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
+
+        wheres += ["version is not null"]
+        retsql= [ # nosec
+                 "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
+                 "ORDER BY id ASC LIMIT {};" \
+                 .format(", ".join(cls.table_columns), "WHERE " if wheres else "", " AND ".join(wheres), myamount)
+                ]
+        return retsql[0]
+
+    @classmethod
+    def get_dict(cls, row_data):
+        result = dict(zip(cls.table_columns, row_data))
+        return result
+
+    @classmethod
+    def clean_search(cls, mysearch):
+        for item in copy.copy(mysearch):
+            if mysearch[item] == 'null':
+                del mysearch[item]
+
+        return mysearch
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.rsa_decrypted = {}

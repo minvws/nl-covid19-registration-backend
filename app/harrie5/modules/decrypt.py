@@ -11,10 +11,8 @@ from app.harrie5.modules.thread import HarrieThread
 
 
 class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too-few-public-methods
-    def __init__(self, cls: Message,
-                 error_queue: Union[queue.Queue, None],
-                 in_queue: Union[queue.Queue, None],
-                 out_queue: Union[queue.Queue, None] = None):
+    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None],
+                 out_queue: Union[queue.Queue, None] = None, error_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue, out_queue)
         self.error_queue = error_queue
         # Get encryption key
@@ -39,4 +37,4 @@ class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too
             raise "cannot decrypt; mismatching keyid"
         decrypted_json = self.box.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         decrypted_fields = json.loads(decrypted_json)
-        message.decrypted = decrypted_fields
+        message.ec_decrypted = decrypted_fields

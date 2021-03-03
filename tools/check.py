@@ -11,7 +11,7 @@ import nacl.secret
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
-import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
+import app.harrie5.modules  # pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 
@@ -66,15 +66,20 @@ class Row:
                 del mysearch[item]
 
         if is_exported is not None:
-            wheres += [(" " if is_exported else "NOT ") +\
-                        "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
+            wheres += [
+                ("NOT " if is_exported else " ")  # nosec
+                + "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
+            ]
 
         wheres += ["version is not null"]
 
-        return ("SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} " \
-                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns),
-                                                   "WHERE " if wheres else "", " AND ".join(wheres), myamount),
-                mysearch)
+        return (
+            "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} "  # nosec
+            "ORDER BY id ASC LIMIT {};".format(
+                ", ".join(cls.table_columns), "WHERE " if wheres else "", " AND ".join(wheres), myamount
+            ),
+            mysearch,
+        )
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox, mybsn_service: BSNOpvragenService, row_data):
         self._bsn_service = mybsn_service
@@ -99,10 +104,15 @@ class Row:
         # Dit moet hier, want anders heeft die nog geen config
         # Onderstaande variable bijwerken als je het toch weer naar boven hebt gedaan en het ging stuk.
         # hourswasted = 2
-        from app.harrie5.plugins.bsn import validate as BSNValidate # pylint: disable=import-outside-toplevel
+        from app.harrie5.plugins.bsn import validate as BSNValidate  # pylint: disable=import-outside-toplevel
+
         try:
-            return BSNValidate(self.decrypted['bsn'], self.decrypted['surname'],
-                               self.decrypted['date_of_birth'], self.row["type_of_identification"])
+            return BSNValidate(
+                self.decrypted['bsn'],
+                self.decrypted['surname'],
+                self.decrypted['date_of_birth'],
+                self.row["type_of_identification"],
+            )
         except Exception as error:  # pylint: disable=broad-except
             return False, str(error)
 
@@ -124,13 +134,13 @@ class Query:
                 try:
                     rows.append(Row(self.keyid, self.box, self.bsn_service, row_data))
                 except Exception as error:  # pylint: disable=broad-except
-                    logging.warning("could not process vaccination with id %s: %s",row_data[0], str(error))
+                    logging.warning("could not process vaccination with id %s: %s", row_data[0], str(error))
         self.conn.commit()
         return rows
 
     def updaterecord(self, myfield, primaryid, validated):
         with self.conn.cursor() as cursor:
-            mysql="UPDATE vaccinations set {} = %s where id = %s".format(myfield)
+            mysql = "UPDATE vaccinations set {} = %s where id = %s".format(myfield)  # nosec
             cursor.execute(mysql, (validated, primaryid))
         self.conn.commit()
 
@@ -159,7 +169,9 @@ if __name__ == '__main__':
     parser.add_argument('-X', '--private', help='Use private information', action='store_true')
     parser.add_argument('-XXX', '--showprivate', help='Show private information', action='store_true')
     parser.add_argument('-x', '--checkbsn', help='Check BSN online', action='store_true')
-    parser.add_argument('-u', '--uncheckedrecords', help='only unchecked records', default=None, type=str, required=False)
+    parser.add_argument(
+        '-u', '--uncheckedrecords', help='only unchecked records', default=None, type=str, required=False
+    )
     parser.add_argument('-U', '--updatevalided', help='Update validated (needs -x explicitly set)', action='store_true')
     parser.add_argument('-E', '--exported', help='Only return exported records', action='store_true')
     parser.add_argument('-N', '--notexported', help='Only return non-exported records', action='store_true')
@@ -174,10 +186,18 @@ if __name__ == '__main__':
     parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
     parser.add_argument('-1', '--first', help='First vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
-    parser.add_argument('-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
+    parser.add_argument(
+        '-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False
+    )
     parser.add_argument('-g', '--gender', help='Gender', default=None, type=str, required=False)
-    parser.add_argument('-P', '--locationpostal', help='Postal code digits of vaccination location',
-                        default=None, type=int, required=False)
+    parser.add_argument(
+        '-P',
+        '--locationpostal',
+        help='Postal code digits of vaccination location',
+        default=None,
+        type=int,
+        required=False,
+    )
     parser.add_argument('-C', '--city', help='City', default=None, type=str, required=False)
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
@@ -185,10 +205,17 @@ if __name__ == '__main__':
     # Decrypted fields
     parser.add_argument('-b', '--bsn', help='BSN (decrypted) will be read from input', action='store_true')
     parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', action='store_true')
-    parser.add_argument('-V', '--dateofvaccination', help='Date of vaccination (YYYY-MM-DD) (decrypted)',
-                        default=None, type=str, required=False)
-    parser.add_argument('-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)',
-                        default=None, type=str, required=False)
+    parser.add_argument(
+        '-V',
+        '--dateofvaccination',
+        help='Date of vaccination (YYYY-MM-DD) (decrypted)',
+        default=None,
+        type=str,
+        required=False,
+    )
+    parser.add_argument(
+        '-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)', default=None, type=str, required=False
+    )
     parser.add_argument('-n', '--note', help='Note (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-S', '--surname', help='Surname (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-L', '--location', help='Location (decrypted)', default=None, type=str, required=False)
@@ -205,36 +232,37 @@ if __name__ == '__main__':
     search = {}
     decrypted_search = {}
 
-    searchlist = {"id": "id",
-                  "external_id": "external",
-                  "lot_number": "lot",
-                  "vaccine_name": "vaccinename",
-                  "applicator": "applicator",
-                  "agb_code": "agb",
-                  "selection_criterion": "selection",
-                  "year_of_birth": "year",
-                  "first_vaccination": "first",
-                  "second_vaccination": "second",
-                  "gender": "gender",
-                  "postal_code_digits": "postal",
-                  "vaccination_location_postal_code_digits": "locationpostal",
-                  "city": "city",
-                  "region": "region",
-                  "type_of_identification": "identification",
-                  "validated": "uncheckedrecords",
-                  }
-    decsearchlist = {"date_of_vaccination": "dateofvaccination",
-                     "date_of_birth": "dateofbirth",
-                     "note": "note",
-                     "surname": "surname",
-                     "location": "location",
-                     "registrant": "registrant",
-                     }
+    searchlist = {
+        "id": "id",
+        "external_id": "external",
+        "lot_number": "lot",
+        "vaccine_name": "vaccinename",
+        "applicator": "applicator",
+        "agb_code": "agb",
+        "selection_criterion": "selection",
+        "year_of_birth": "year",
+        "first_vaccination": "first",
+        "second_vaccination": "second",
+        "gender": "gender",
+        "postal_code_digits": "postal",
+        "vaccination_location_postal_code_digits": "locationpostal",
+        "city": "city",
+        "region": "region",
+        "type_of_identification": "identification",
+        "validated": "uncheckedrecords",
+    }
+    decsearchlist = {
+        "date_of_vaccination": "dateofvaccination",
+        "date_of_birth": "dateofbirth",
+        "note": "note",
+        "surname": "surname",
+        "location": "location",
+        "registrant": "registrant",
+    }
 
     # First the specials
     if args.idfromfile:
-        # pylint: disable=consider-using-generator
-        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])  # pylint: disable=consider-using-generator
+        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])
     if args.bsn:
         decrypted_search["bsn"] = input('Please enter BSN: ')
     if args.zorgnummer:
@@ -258,10 +286,12 @@ if __name__ == '__main__':
     logger.addHandler(logHandler)
 
     logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
-    logging.warning("Tools/check started in %s mode with search %s and private_search %s",
-                    "private" if private else "unprivileged",
-                    str(search),
-                    str(decrypted_search.keys()))
+    logging.warning(
+        "Tools/check started in %s mode with search %s and private_search %s",
+        "private" if private else "unprivileged",
+        str(search),
+        str(decrypted_search.keys()),
+    )
 
     if showprivate:
         logging.warning("Tools/check showing private data.")
@@ -292,7 +322,7 @@ if __name__ == '__main__':
     data = exporter.export(search, args.maximum + 1, exported)
     sql = Row.sql(search, args.maximum, exported)
 
-    too_many_results = (len(data) > args.maximum)
+    too_many_results = len(data) > args.maximum
     if too_many_results:
         _ = data.pop()
 
@@ -314,27 +344,30 @@ if __name__ == '__main__':
                     exporter.updaterecord('validated', data[index].row['id'], False)
 
     if updatevalided or showprivate:
-        for index, value in enumerate(data):
-            try:
-                bsn = bsn_service.request(data[index].decrypted['bsn'])
-                if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
-                    data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
-                    data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
-                if updatevalided:
-                    if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
-                        exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                    if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:  # pylint: disable=line-too-long
-                        exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
-                    if bsn['Postcode'].Werkelijk:
-                        postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
-                        if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
-                            exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
-                    if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():  # pylint: disable=line-too-long
-                        exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
-            except ValueError:  # bsn voldoet niet aan formaat
-                pass
-
-
+        try:
+            bsn = bsn_service.request(data[index].decrypted['bsn'])
+            if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
+                data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
+                data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
+            if updatevalided:
+                if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
+                    exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
+                if (
+                    bsn['GemeenteVanInschrijving']
+                    and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk
+                ):  # pylint: disable=line-too-long
+                    exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
+                if bsn['Postcode'].Werkelijk:
+                    postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
+                    if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
+                        exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
+                if (
+                    bsn['Geslachtsaanduiding']
+                    and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower()
+                ):  # pylint: disable=line-too-long
+                    exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
+        except ValueError:  # bsn voldoet niet aan formaat
+            pass
 
     amount = len(data)  # pylint: disable=invalid-name
 
@@ -379,16 +412,10 @@ if __name__ == '__main__':
             'bsn_date_of_birth',
             'bsn_surname',
             'registrant',
-            'datetime'
+            'datetime',
         ]
     else:
-        decrypted_fields = [
-            'date_of_vaccination',
-            'note',
-            'location',
-            'registrant',
-            'datetime'
-        ]
+        decrypted_fields = ['date_of_vaccination', 'note', 'location', 'registrant', 'datetime']
 
     print()
 
@@ -404,12 +431,22 @@ if __name__ == '__main__':
         print()
 
     print()
-    print("Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
-    logging.warning("Tools/check ended records read from the database: %s, records remaining after filter: %s",amount_unfiltered, amount)  # pylint: disable=line-too-long
+    print(
+        "Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount)
+    )
+    logging.warning(
+        "Tools/check ended records read from the database: %s, records remaining after filter: %s",
+        amount_unfiltered,
+        amount,
+    )  # pylint: disable=line-too-long
 
     if too_many_results:
         print()
-        print("<<<<<< Too many results, increase the limit ({}) or be more specific inn your query! >>>>>>".format(args.maximum))  # pylint: disable=line-too-long
+        print(
+            "<<<<<< Too many results, increase the limit ({}) or be more specific inn your query! >>>>>>".format(
+                args.maximum
+            )
+        )  # pylint: disable=line-too-long
 
     print()
 

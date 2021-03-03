@@ -7,7 +7,7 @@ import pprint
 import pkcs11
 import asn1crypto.cms
 import asn1crypto.pem
-from Crypto.Cipher import AES
+from Crypto.Cipher import AES  # nosec we gebruiken wel die nieuwe
 
 bla = open(sys.argv[1], 'r').read().encode('ascii')
 asn1crypto.pem.detect(bla)
@@ -27,12 +27,9 @@ token = lib.get_token(token_label=os.getenv('HSM_SLOT_LABEL'))
 session = token.open(user_pin=os.getenv('USERPIN'), rw=False)
 os.unsetenv('USERPIN')
 
-priv = list(session.get_objects(
-    attrs={
-        pkcs11.Attribute.LABEL: serial,
-        pkcs11.Attribute.CLASS: pkcs11.ObjectClass.PRIVATE_KEY
-    }
-))[0]
+priv = list(
+    session.get_objects(attrs={pkcs11.Attribute.LABEL: serial, pkcs11.Attribute.CLASS: pkcs11.ObjectClass.PRIVATE_KEY})
+)[0]
 
 aeskey = priv.decrypt(enckey, mechanism=pkcs11.Mechanism.RSA_PKCS)
 eci = 'encrypted_content_info'  # pylint: disable=invalid-name

@@ -9,29 +9,6 @@ import importlib
 from typing import List
 from app.harrie5.config import config
 
-class ColorFormatter(logging.Formatter):
-    """Logging Formatter to add colors and count warning / errors"""
-
-    grey = "\x1b[38;21m"
-    blue = "\u001b[34m"
-    yellow = "\x1b[33;21m"
-    red = "\x1b[31;21m"
-    bold_red = "\x1b[31;1m"
-    reset = "\x1b[0m"
-
-    def format(self, record):
-        log_fmt = self.formats.get(record.levelno)
-        formatter = logging.Formatter(log_fmt)
-        return formatter.format(record)
-    
-    def __init__(self, fmt):
-        self.formats = {
-            logging.DEBUG: self.grey + fmt + self.reset,
-            logging.INFO: self.blue + fmt + self.reset,
-            logging.WARNING: self.yellow + fmt + self.reset,
-            logging.ERROR: self.red + fmt + self.reset,
-            logging.CRITICAL: self.bold_red + fmt + self.reset
-        }
 
 def configure_application():
     parser = argparse.ArgumentParser(prog='Harrie5')
@@ -52,18 +29,12 @@ def configure_application():
 
     # setup logging
     logger = logging.getLogger()  # Get the 'root' logger
+    logging.basicConfig(format='%(levelname)s:%(message)s')
     logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
-    logger.handlers = []
-    if 'logcolor' in config['main'] and config['main']['logcolor'] == '1':
-        color_log = logging.StreamHandler()
-        color_log.setLevel(getattr(logging, config['main']['loglevel'].upper()))
-        color_log.setFormatter(ColorFormatter(config['main']['logformat']))
-        logger.addHandler(color_log)
-    else:
-        logging.basicConfig(format=config['main']['logformat'])
-        log_handler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
-        log_handler.setFormatter(Formatter(fmt=config['main']['logformat']))
-        logger.addHandler(log_handler)
+    log_handler = SysLogHandler(facility=SysLogHandler.LOG_DAEMON, address=config['main']['loglocation'])
+    logger.addHandler(log_handler)
+
+    log_handler.setFormatter(Formatter(fmt=config['main']['logformat']))
 
     # Some modules tend to spew lots of (possibly private) data
     # We'll set the loglevel to CRITICAL for those.
@@ -73,7 +44,7 @@ def configure_application():
 
     # sanity check requested stream
     streams = available_streams()
-    #logging.debug("Available streams are: %s", streams)
+    logging.debug("Available streams are: %s", streams)
     if args.stream not in streams:
         raise ValueError(f'Requested stream {args.stream} does not exist. Available streams: {streams}.')
 

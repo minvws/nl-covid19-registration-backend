@@ -25,7 +25,8 @@ PARSE_FIELDS_PATTERN = r'''
 RE_PARSE_FIELD_NAME = re.compile(PARSE_FIELDS_PATTERN, re.VERBOSE)
 
 
-def rewrite_key(key: str, data: Iterable, callback: Callable) -> Any:  # pylint: disable=too-many-return-statements,too-many-branches
+def rewrite_key(  # pylint: disable=too-many-return-statements,too-many-branches
+    key: str, data: Iterable, callback: Callable) -> Any:
     """Searches fields in a multidimensional dictionary/list (json)data blob.
     The value found will be passed to function callback and replaced with the return value of callback.
 
@@ -108,7 +109,7 @@ def rewrite_key(key: str, data: Iterable, callback: Callable) -> Any:  # pylint:
 def get_values(search: str, data: Any) -> Any:  # pylint: disable=too-many-branches
     """returns a list of values found at search (path) endpoints"""
     ret_list = copy.deepcopy(data)
-    for part in search.split('.'): # pylint: disable=too-many-nested-blocks
+    for part in search.split('.'):  # pylint: disable=too-many-nested-blocks
         if '[' in part:
             match = RE_PARSE_FIELD_NAME.match(part)
             if match:

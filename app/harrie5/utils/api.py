@@ -1,8 +1,6 @@
-from requests import Session, HTTPError
-import urllib3
+from requests import Session
 from app.harrie5.config import config
 
-urllib3.disable_warnings(urllib3.exceptions.SubjectAltNameWarning)
 
 class HarrieSession(Session):
     def __init__(self):
@@ -14,15 +12,11 @@ class HarrieSession(Session):
     def join(self, path):
         return '{}/{}'.format(self._host, path.lstrip('/'))
 
-    def request(self, method, path, content_type="application/json", **kwargs):  # pylint: disable=arguments-differ
+    def request(self, method, path, content_type='json', **kwargs):  # pylint: disable=arguments-differ
         """Convenience wrapper, fixes url with host part and loads json"""
-        headers = {'Content-Type': '{}'.format(content_type)}
+        headers = {'Content-Type': 'application/{}'.format(content_type)}
         reply = super().request(method=method.upper(), headers=headers, url=self.join(path), **kwargs)
-        reply.raise_for_status()  # Will raise an exception id status != 2xx
-        if reply.status_code == 200:
-            if reply.headers.get('content-type') == "application/json":
-                return reply.json()
-            else:
-                return reply.content
-        else:
-            return None # Status codes in 2xx range that are not 200 will return nothing
+        reply.raise_for_status()  # Will raise an exception id status != 200
+        if content_type == 'json':
+            return reply.json()
+        return reply.content

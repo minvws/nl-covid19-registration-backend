@@ -10,7 +10,6 @@ from app.harrie5.model import Message
 from .thread import HarrieThread
 
 
-
 class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue, out_queue)

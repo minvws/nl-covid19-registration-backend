@@ -8,9 +8,11 @@ Transform retrieves the data that is registered at the BIG register and returns 
 and returns an empty dict when no information can be retrieved.
 """
 
+from unittest import TestCase
 import logging
 from typing import Any, Dict
 
+from app.harrie5.config import config
 from app.harrie5.services.big import BIGOphalenService
 
 _BIG_SERVICE = BIGOphalenService()
@@ -59,3 +61,33 @@ def transform(big_nummer: str) -> Dict[str, Any]:
         return _EMPTY_DICT
 
     return big_info
+
+
+class BIGTest(TestCase):
+    """Unittests
+    Included in the plugin file to keep plugins compact
+    """
+
+    def setUp(self) -> None:
+        with open('harrie5.conf', 'r') as conf:
+            config.read_file(conf)
+
+    def test_validate_too_short(self):
+        self.assertFalse(validate('123'))
+
+    def test_validate_non_numerics(self):
+        self.assertFalse(validate('aap'))
+
+    def test_validate_non_existing(self):
+        self.assertFalse(validate('99999999999'))
+
+    def test_big_transform(self):
+        result = transform('89914839301')
+        self.assertEqual(
+            '89914839301', result['ArticleRegistration']['ArticleRegistrationExtApp'][0]['ArticleRegistrationNumber']
+        )
+        self.assertEqual('Schenkeveld', result['BirthSurname'])
+        self.assertEqual('V', result['Gender'])
+
+    def runTest(self):  # pylint: disable=invalid-name
+        """Required, makes that every test is run"""

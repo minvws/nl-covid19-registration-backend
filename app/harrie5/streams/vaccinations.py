@@ -20,7 +20,7 @@ from app.harrie5.modules.heartbeat import HeartBeat
 from app.harrie5.model import Vaccination
 
 
-def start(_stream_args: list = None):
+def start(_stream_args: list):
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue(queue_limit)
@@ -46,7 +46,7 @@ def start(_stream_args: list = None):
         WriteVaccinations(Vaccination, encrypted_queue, written_queue),
         WriteMetrics(Vaccination, written_queue, metrics_queue),
         Notify(Vaccination, in_queues=(metrics_queue, notifyerror_queue)),
-        HeartBeat()
+        HeartBeat(),
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member

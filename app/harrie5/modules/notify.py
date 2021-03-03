@@ -1,4 +1,3 @@
-
 from typing import List
 import logging
 import queue
@@ -17,7 +16,6 @@ class Notify(HarrieThread):
         self.queues = in_queues
         self.session = HarrieSession()
         self.api_sync = cls.config['api_post_sync']
-        self.cls = cls
         try:
             self.api_notification = cls.config['api_post_notification']
         except KeyError:
@@ -31,8 +29,8 @@ class Notify(HarrieThread):
             raise Exception(msg)
         if message.notification and self.api_notification is not None:
             notification_content = {
-                'message' : message.notification,
-                'year_of_birth' : message.ec_decrypted['date_of_birth'],
+                'message': message.notification,
+                'year_of_birth': message.ec_decrypted['date_of_birth'],
                 'surname': message.ec_decrypted['surname'],
                 'note': message.ec_decrypted['note'],
             }
@@ -44,7 +42,7 @@ class Notify(HarrieThread):
                 "source": message.source,
                 "source_row": message.row_number,
                 "source_filename": message.filename,
-                "source_submitted_at": message.datetime
+                "source_submitted_at": message.datetime,
             }
             ret_val = self.session.post(self.api_notification, json=notification)
 
@@ -65,20 +63,17 @@ class Notify(HarrieThread):
                         continue
                     logging.debug('Processing msg#%s', message.uuid)
                     try:
-                        message.set_processing(self.name)
+                        self.processing(message.uuid)
                         self.process(message)
                     except Exception as ex:  # pylint: disable=broad-except
                         if message.error:
                             # This message already was in error. can't put it
                             # back on the error queue. now what?
-                            logging.warning(
-                                'While processing failed msg#%s ' 'an exception occurred',
-                                message.uuid
-                            )
+                            logging.warning('While processing failed msg#%s ' 'an exception occurred', message.uuid)
                         else:
                             message.error = str(ex)
                     finally:
-                        message.set_done()
+                        self.work_done(message.uuid)
                         currentqueue.task_done()
                 except queue.Empty:
                     # Nothing to do on this queue

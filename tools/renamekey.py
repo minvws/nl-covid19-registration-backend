@@ -27,8 +27,7 @@ def copykey(key, name):
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
-        print('{} needs two args, oldkey and newkey'.format(sys.argv[0]),
-              file=sys.stderr)
+        print('{} needs two args, oldkey and newkey'.format(sys.argv[0]), file=sys.stderr)
         sys.exit(1)
     # als het hierop faalt dan heb je het niet goed gestart.
     old, new = sys.argv[1:]  # pylint: disable=unbalanced-tuple-unpacking

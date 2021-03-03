@@ -29,5 +29,6 @@ Unidecode==1.1.2
 urllib3==1.26.2
 zeep==4.0.0
 unidecode==1.1.2
-
 Jinja2~=2.11.2
+# cryptography library should be removes when test_hsn is not dependent on it anymore;
+cryptography

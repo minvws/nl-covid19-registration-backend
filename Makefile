@@ -1,7 +1,7 @@
 SHELL = bash
 .ONESHELL:
 
-pysrcdirs = app/ tests/
+pysrcdirs = app/ tests/ tools/
 
 help: ## Show this help.
 	@# Create a simple helptext for make targets.
@@ -24,25 +24,13 @@ clean_venv:
 	@echo "Cleaning venv"
 	@rm -rf .venv
 
-# Run unit tests and integration tests.
+test: ## Run unittests
 test: venv
-	@. .venv/bin/activate; . .env; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests
+	mkdir -p certs; touch certs/waarisbrenno.crt; touch certs/waarisbrenno.key
+	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m unittest discover -v 
 	@. .venv/bin/activate; . .env; coverage report
-	
-# Run unit tests, do not update docker compose.
-utests: venv
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests/utests || true
-	@. .venv/bin/activate; . .env; coverage report
-
-# Run integration tests.
-itests: venv
-	@. .venv/bin/activate; . .env; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests/itests || true
-	@. .venv/bin/activate; . .env; coverage report
-
-mock-services: 
-	./make-mock-services.sh
+	# Skip the pretty report
+	# @. .venv/bin/activate; . .env; coverage html
 
 badges:
 	# run after qa tools are done. Most useful in the build process.
@@ -101,8 +89,9 @@ run-vaccinations: venv
     # Replaces run.sh.
 	@. .venv/bin/activate; . .env; python3 -m app.harrie5 --stream=vaccinations
 
-config: ## Create a development config file
-config: harrie5.conf.j2 dev.conf.json
+config: harrie5.conf ## Create a development config file
+
+harrie5.conf: harrie5.conf.j2 dev.conf.json
 	@. .venv/bin/activate; python3 -m tools.create_conf
 
 harrie5.conf.j2 dev.conf.json:

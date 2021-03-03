@@ -4,6 +4,7 @@ on:
  create:
    tags:
      - v*
+     - t*
 
 jobs:
   build:

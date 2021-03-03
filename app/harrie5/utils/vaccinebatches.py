@@ -3,13 +3,20 @@
 from datetime import date
 import logging
 import psycopg2
-import app.harrie5.modules #pylint: disable=unused-import # noqa: F401 Need to import modules because of circular dependencies
+import app.harrie5.modules  # pylint: disable=unused-import # noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.config import config
 
 
 class ChargeNumberService:
-    table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date",
-                     "created_at", "updated_at"]
+    table_columns = [
+        "hpk_code",
+        "product_name",
+        "lot_number",
+        "entry_date",
+        "expiration_date",
+        "created_at",
+        "updated_at",
+    ]
 
     def __init__(self):
         # fmt: off
@@ -27,8 +34,7 @@ class ChargeNumberService:
 
     @classmethod
     def sql(cls):
-        return ("SELECT " + (", ".join(cls.table_columns)) +  # nosec
-                " FROM public.vaccine_batches;")
+        return "SELECT " + (", ".join(cls.table_columns)) + " FROM public.vaccine_batches;"  # nosec
         # (This is secure because table_columns is a constant and not user input)
 
     def initialize(self):
@@ -40,10 +46,6 @@ class ChargeNumberService:
             self.conn.commit()
 
         self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
-        self.first_delivery = {
-            row['lot_number']: row['entry_date']
-            for row in self.charge_numbers
-        }
 
     def to_valid_lot_number(self, lot_number: str) -> str:
         if not lot_number:
@@ -77,9 +79,6 @@ class ChargeNumberService:
         logging.warning('found %d valid alternatives for batch number %s', len(valid_alternatives), lot_number)
         return sorted(valid_alternatives, key=len)[0]
 
-    def get_first_delivery_date(self, lot_number: str) -> date:
-        return self.first_delivery[lot_number]
-
     def get_lot_number(self, lot_number: str) -> str:
         return self.by_lot_number[lot_number]['lot_number']
 
@@ -88,3 +87,6 @@ class ChargeNumberService:
 
     def get_expiration_date(self, lot_number: str) -> date:
         return self.by_lot_number[lot_number]['expiration_date']
+
+    def get_hpk_code(self, lot_number: str) -> str:
+        return self.by_lot_number[lot_number]['hpk_code']

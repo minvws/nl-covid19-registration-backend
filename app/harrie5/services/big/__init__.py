@@ -58,7 +58,7 @@ class BIGOphalenService(AbstractSOAPService):
         )
         try:
             result = self.call_api(request)
-        except Exception: #pylint: disable=broad-except
+        except Exception:  # pylint: disable=broad-except
             logging.error("failed retrieving BIG registration for number %s", big)
             return _EMPTY_DICT
 

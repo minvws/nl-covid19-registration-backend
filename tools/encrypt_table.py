@@ -18,8 +18,9 @@ def encrypt(mybox, item):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(prog='Decode')
-    parser.add_argument('-c', '--config', help='Configuration file', default='harrie5.conf',
-                        type=argparse.FileType('r'))
+    parser.add_argument(
+        '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
+    )
 
     args = parser.parse_args()
     config = configparser.ConfigParser()
@@ -51,7 +52,7 @@ if __name__ == '__main__':
                 big = encrypt(box, str(big).encode())
                 with connection.cursor() as insCursor:
                     insCursor.execute(sql_insert, (bsn, big, keyid))
-    except Exception:   # pylint: disable=broad-except
+    except Exception:  # pylint: disable=broad-except
         connection.rollback()
     else:
         connection.commit()

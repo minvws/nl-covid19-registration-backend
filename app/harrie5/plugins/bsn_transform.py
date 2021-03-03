@@ -1,3 +1,5 @@
+import unittest
+from unittest import TestCase
 import logging
 from typing import Dict, Union
 from dataclasses import dataclass, asdict
@@ -13,7 +15,7 @@ def transformargs():
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
     """
-    return ['bsn', 'validations', 'type', 'year_of_birth']
+    return ['bsn', 'validations', 'date_of_birth_bsn', 'type']
 
 
 @dataclass(frozen=True)
@@ -30,11 +32,11 @@ _EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '')
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 
-def transform(bsn: str, validations: Dict[str, bool], type_of_identification, year_of_birth) -> Dict[str, str]:
-    if type_of_identification != "bsn":
-        return {} # Returns no keys so that none of the existing fields will be overwritten
+def transform(bsn: str, validations: Dict[str, bool], date_of_birth_bsn: str, mytype: str) -> Dict[str, str]:
+    if not validations.get('bsn', False) and date_of_birth_bsn:
+        return _EMPTY_DICT
 
-    if not validations.get('bsn', False):
+    if not mytype == "bsn":  # pylint: disable=redefined-builtin
         return _EMPTY_DICT
 
     if bsn is None or bsn == '':
@@ -51,7 +53,6 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     # we do not want to expose any details for people that have an indication
     # of secrecy
     if 'IndicatieGeheim' in result and result['IndicatieGeheim'].Werkelijk != 'Geen beperking':
-
         return _EMPTY_DICT
 
     # NB: The BSN Service is our authoritative source.
@@ -65,7 +66,7 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
         # fmt: on
     except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse date of birth')
-        year_of_birth_int = year_of_birth
+        year_of_birth_int = None
 
     try:
         # fmt: off
@@ -75,7 +76,6 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse postal code')
         postal_code_int = None
-
     return asdict(
         ReturnRecord(
             result['Geslachtsaanduiding'].Werkelijk.lower(),
@@ -86,3 +86,35 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
             result['GemeenteVanInschrijving'].Werkelijk,
         )
     )
+
+
+class BsnTransformTest(TestCase):
+    """Unittests
+    Included in the plugin file to keep plugins compact
+    """
+
+    def test_no_args(self):
+        with self.assertRaises(TypeError):
+            transform()  # pylint: disable=no-value-for-parameter
+
+    def test_bsn_fail(self):
+        self.assertDictEqual(asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))  # pylint: disable=no-value-for-parameter
+
+    @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
+    def test_good(self):
+        totest = transform('123456782', {'bsn': True}, '01-01-2000', 'bsn')
+        self.assertDictEqual(
+            asdict(
+                ReturnRecord(
+                    gender='m',
+                    year_of_birth=2000,
+                    postal_code_digits=1234,
+                    city='Test_Woonplaatsnaam',
+                    region='Test_Gemeente van inschrijving',
+                )
+            ),
+            totest,
+        )
+
+    def runTest(self):  # pylint: disable=invalid-name
+        """Required, makes that every test is run"""

@@ -16,15 +16,17 @@ class ErrorPrinter(HarrieThread):
         self.start()
 
     def process(self, message: Message):
-        logging.error("An error occured while processing %s#%s: %s", message.__class__.__name__, message.uuid, message.error)
+        logging.error("Failed to export %s: %s", message.uuid, message.payload)
 
     def run(self):
         """Error uses a different run loop, to prevent loops."""
         while True:
+            logging.debug('Run start loop')
             message = self.in_queue.get()
             if message == 'stop':
                 logging.debug('Stopping')
                 break
+            logging.debug('Processing msg#%s', message.uuid)
             try:
                 self.process(message)
                 if self.out_queue is not None:

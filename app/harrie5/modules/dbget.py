@@ -6,7 +6,6 @@ from app.harrie5.model import Message
 from app.harrie5.modules.thread import DBThread
 
 
-
 class DBGet(DBThread):
     def __init__(self, cls: Message, error_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         """Get thread does not have/use in_queue, it retrieves data from
@@ -24,7 +23,7 @@ class DBGet(DBThread):
                 cursor.execute(sql)
                 for (uuid, payload) in cursor.fetchall():
                     logging.debug('Processing msg#%s', uuid)
-                    message = self.cls(uuid, self.error_queue, payload)
+                    message = self.cls(uuid, payload, self.error_queue)
                     logging.debug('Created msg#%s', uuid)
                     self.out_queue.put(message)
                 self.connection.commit()
