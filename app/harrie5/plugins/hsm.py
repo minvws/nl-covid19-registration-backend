@@ -107,7 +107,12 @@ class HardwareSecurityModule:
         contain ONE private key. Hence, the first object with the given
         attributes is the only one.
         """
-        attrs = {Attribute.LABEL: self.object_label, Attribute.CLASS: self.attr_class}
+        if self.object_label is None:
+            cnf = config['DEFAULT']
+            attrs = {Attribute.LABEL: 'KEY MAN key', Attribute.CLASS: self.attr_class}
+        else:
+            attrs = {Attribute.LABEL: self.object_label, Attribute.CLASS: self.attr_class}
+
         self.session = self.token.open(user_pin=self.pin, rw=False)
         try:
             all_objects = self.session.get_objects(attrs=attrs)
@@ -118,7 +123,7 @@ class HardwareSecurityModule:
             except StopIteration:
                 return res
         except StopIteration:
-            raise NoSuchToken('No token exists with specifications: {}'.format(attrs))
+            raise NoSuchToken('No token exists with specifications: {}'.format(attrs))  # pylint: disable=raise-missing-from
 
         return res
 
