@@ -23,7 +23,7 @@ class DecryptSMIME(HarrieThread):
             payload = message.registration
             # Detect PEM in payload
             if not asn1crypto.pem.detect(payload):
-                raise Exception('Could not detect PEM in msg#{}'.format(message.uuid))
+                raise ValueError('Could not detect PEM in msg#{}'.format(message.uuid))
             # Get der_bytes
             _, _, der_bytes = asn1crypto.pem.unarmor(payload)
             # Retrive the serial usinf asn1
