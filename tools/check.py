@@ -314,24 +314,25 @@ if __name__ == '__main__':
                     exporter.updaterecord('validated', data[index].row['id'], False)
 
     if updatevalided or showprivate:
-        try:
-            bsn = bsn_service.request(data[index].decrypted['bsn'])
-            if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
-                data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
-                data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
-            if updatevalided:
-                if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
-                    exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:  # pylint: disable=line-too-long
-                    exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
-                if bsn['Postcode'].Werkelijk:
-                    postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
-                    if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
-                        exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
-                if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():  # pylint: disable=line-too-long
-                    exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
-        except ValueError:  # bsn voldoet niet aan formaat
-            pass
+        for index, value in enumerate(data):
+            try:
+                bsn = bsn_service.request(data[index].decrypted['bsn'])
+                if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
+                    data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
+                    data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
+                if updatevalided:
+                    if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
+                        exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
+                    if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:  # pylint: disable=line-too-long
+                        exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
+                    if bsn['Postcode'].Werkelijk:
+                        postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
+                        if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
+                            exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
+                    if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():  # pylint: disable=line-too-long
+                        exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
+            except ValueError:  # bsn voldoet niet aan formaat
+                pass
 
     amount = len(data)  # pylint: disable=invalid-name
 

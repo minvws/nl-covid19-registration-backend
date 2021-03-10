@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 
-import pkcs11
 import sys
-import os
-import json
-import codecs
 
 import nacl.hash
 from nacl.encoding import Base64Encoder

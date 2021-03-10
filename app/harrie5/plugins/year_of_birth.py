@@ -13,10 +13,10 @@ def transformargs():
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
     """
-    return ['date_of_birth']
+    return ['date_of_birth', 'type']
 
 
-def transform(birthdate):
+def transform(birthdate, type_of_identification):
     ret_dict = {}
     if isinstance(birthdate, bytes):
         birthdate = birthdate.decode()
@@ -24,6 +24,10 @@ def transform(birthdate):
         birthdate = str(birthdate)
     if match := getyear.match(birthdate):
         ret_dict['year_of_birth'] = int(match['year'])
+        print("BIRTHDATE '{}' gives {}".format(birthdate, int(match['year'])))
+    elif type_of_identification == "no-opt-in":
+        ret_dict['year_of_birth'] = None
+        print("BIRTHDATE '{}' gives ERROR!!".format(birthdate))
     else:
         raise ValueError('Year of Birth: Could not extract year from birthdate.')
     return ret_dict
@@ -41,19 +45,19 @@ class YearOfBirthTest(TestCase):
 
     def test_correct(self):
         """transform two calls with valid input"""
-        self.assertEqual(transform(birthdate='12-01-2001')['year_of_birth'], 2001)
-        self.assertEqual(transform('01011970')['year_of_birth'], 1970)
+        self.assertEqual(transform('12-01-2001', 'bsn')['year_of_birth'], 2001)
+        self.assertEqual(transform('01011970', 'bsn')['year_of_birth'], 1970)
 
     def test_bytes(self):
         """validate bytes format is accepted"""
-        self.assertEqual(transform(b'99\\99\\9090')['year_of_birth'], 9090)
+        self.assertEqual(transform(b'99\\99\\9090', 'bsn')['year_of_birth'], 9090)
 
     def test_valueerror(self):
         """validate nan raises ValueError"""
         with self.assertRaises(ValueError):
-            transform('123pipo')
+            transform('123pipo', 'bsn')
         with self.assertRaises(ValueError):
-            transform('pipo123')
+            transform('pipo123', 'bsn')
 
     def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""
