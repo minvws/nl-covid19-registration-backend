@@ -18,7 +18,7 @@ from app.harrie5.modules.cleanqueue import CleanQueue
 from app.harrie5.model import VaccinationRedo
 
 
-def start():
+def start(_stream_args: list = None):
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue()  # Fill my memory please

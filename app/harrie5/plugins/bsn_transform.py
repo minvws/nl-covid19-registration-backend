@@ -1,5 +1,3 @@
-import unittest
-from unittest import TestCase
 import logging
 from typing import Dict, Union
 from dataclasses import dataclass, asdict
@@ -9,12 +7,13 @@ from app.harrie5.utils import format as hformat
 
 _BSN_SERVICE = BSNOpvragenService()
 
+
 def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
     the data it must transform and nothing else.
     """
-    return ['bsn', 'validations']
+    return ['bsn', 'validations', 'type', 'year_of_birth']
 
 
 @dataclass(frozen=True)
@@ -31,7 +30,10 @@ _EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '')
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 
-def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
+def transform(bsn: str, validations: Dict[str, bool], type_of_identification, year_of_birth) -> Dict[str, str]:
+    if type_of_identification != "bsn":
+        return {} # Returns no keys so that none of the existing fields will be overwritten
+
     if not validations.get('bsn', False):
         return _EMPTY_DICT
 
@@ -63,7 +65,7 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
         # fmt: on
     except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse date of birth')
-        year_of_birth_int = None
+        year_of_birth_int = year_of_birth
 
     try:
         # fmt: off
@@ -84,35 +86,3 @@ def transform(bsn: str, validations: Dict[str, bool]) -> Dict[str, str]:
             result['GemeenteVanInschrijving'].Werkelijk,
         )
     )
-
-
-class BsnTransformTest(TestCase):
-    """Unittests
-    Included in the plugin file to keep plugins compact
-    """
-
-    def test_no_args(self):
-        with self.assertRaises(TypeError):
-            transform()  # pylint: disable=no-value-for-parameter
-
-    def test_bsn_fail(self):
-        self.assertDictEqual(asdict(_EMPTY_RECORD), transform('123', {'bsn': True}))
-
-    @unittest.skip("Could not find the TLS certificate file, invalid path: resources/cert/bsn-server-test-crt.key")
-    def test_good(self):
-        totest = transform('123456782', {'bsn': True})
-        self.assertDictEqual(
-            asdict(
-                ReturnRecord(
-                    gender='m',
-                    year_of_birth=2000,
-                    postal_code_digits=1234,
-                    city='Test_Woonplaatsnaam',
-                    region='Test_Gemeente van inschrijving',
-                )
-            ),
-            totest,
-        )
-
-    def runTest(self):  # pylint: disable=invalid-name
-        """Required, makes that every test is run"""

@@ -24,7 +24,7 @@ class DBGet(DBThread):
                 cursor.execute(sql)
                 for (uuid, payload) in cursor.fetchall():
                     logging.debug('Processing msg#%s', uuid)
-                    message = self.cls(uuid, payload, self.error_queue)
+                    message = self.cls(uuid, self.error_queue, payload)
                     logging.debug('Created msg#%s', uuid)
                     self.out_queue.put(message)
                 self.connection.commit()

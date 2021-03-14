@@ -24,13 +24,25 @@ clean_venv:
 	@echo "Cleaning venv"
 	@rm -rf .venv
 
-test: ## Run unittests
+# Run unit tests and integration tests.
 test: venv
-	mkdir -p certs; touch certs/waarisbrenno.crt; touch certs/waarisbrenno.key
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m unittest discover -v 
+	@. .venv/bin/activate; . .env; env -i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests
 	@. .venv/bin/activate; . .env; coverage report
-	# Skip the pretty report
-	# @. .venv/bin/activate; . .env; coverage html
+	
+# Run unit tests, do not update docker compose.
+utests: venv
+	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests/utests || true
+	@. .venv/bin/activate; . .env; coverage report
+
+# Run integration tests.
+itests: venv
+	@. .venv/bin/activate; . .env; env -i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests/itests || true
+	@. .venv/bin/activate; . .env; coverage report
+
+mock-services: 
+	./make-mock-services.sh
 
 badges:
 	# run after qa tools are done. Most useful in the build process.

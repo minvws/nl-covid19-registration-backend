@@ -20,7 +20,7 @@ from app.harrie5.modules.heartbeat import HeartBeat
 from app.harrie5.model import Vaccination
 
 
-def start():
+def start(_stream_args: list = None):
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue(queue_limit)

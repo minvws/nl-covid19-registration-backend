@@ -8,11 +8,9 @@ Transform retrieves the KvK information and returns the (complex) Dict. Transfor
 empty dict when no information can be retrieved.
 """
 
-from unittest import TestCase
 import logging
 from typing import Any, Dict
 
-from app.harrie5.config import config
 # from app.harrie5.services.kvk import KvKOphalenInschrijvingService
 
 _KVK_SERVICE = None  # KvKOphalenInschrijvingService()
@@ -73,28 +71,3 @@ def transform(kvk_info: Dict[str, Any], validations: Dict[str, bool]) -> Dict[st
         return kvk_info
 
     return kvk_info_extra
-
-
-class KvKTest(TestCase):
-    """Unittests
-    Included in the plugin file to keep plugins compact
-    """
-
-    def setUp(self) -> None:
-        config.read("harrie5.conf")
-
-    def test_validate_too_short(self):
-        self.assertFalse(validate("123"))
-
-    def test_validate_non_numerics(self):
-        self.assertFalse(validate("aap"))
-
-    def test_validate_non_existing(self):
-        self.assertIsNone(validate("99999999"))
-
-    def test_updating(self):
-        result = transform("12345678")   # pylint: disable=no-value-for-parameter
-        self.assertEqual("12345678", result["kvkNumber"])
-
-    def runTest(self):  # pylint: disable=invalid-name
-        """Required, makes that every test is run"""

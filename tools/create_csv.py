@@ -153,7 +153,7 @@ class ExportRow:
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
                  mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
-                 mypostcode2_service: Postcode2Service, row_data, first_ever):
+                 mypostcode2_service: Postcode2Service, row_data, first_ever): # pylint: disable=redefined-outer-name
         self._bsn_service = mybsn_service
         self._charge_number_service = mycharge_number_service
         self._postcode2_service = mypostcode2_service
@@ -253,23 +253,23 @@ class ExportRow:
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
-        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date"
+        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date" # pylint: disable=C0301:
 
     def _validate_after_first_ever(self):
         assert self.first_ever <= self._get_jab_date(), "Vaccination done before first ever"
 
     def _validate_before_tomorrow(self):
-        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), "Vaccination date after tomorrow"
+        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), "Vaccination date after tomorrow" # pylint: disable=C0301:
 
     def _validate_vaccination_date_after_lot_entry(self):
         lot_number = self._get_batchnummer()
-        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery"
+        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery" # pylint: disable=C0301:
 
     # Validation disabled because Annejan:
     #    "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
     #def _validate_vaccination_date_before_lot_expiration(self):
     #    lot_number = self._get_batchnummer()
-    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number), "Vaccination date after lot expiration"
+    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number), "Vaccination date after lot expiration" # pylint: disable=line-too-long
 
     def _validate_vaccination_date_equal_to_encrypted_vaccination_date(self):
         first = self._get_first_vaccination()
@@ -286,7 +286,7 @@ class ExportRow:
 
 class Exporter:
     def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
-                 first_ever, mybsn_service: BSNOpvragenService,
+                 first_ever, mybsn_service: BSNOpvragenService, # pylint: disable=redefined-outer-name
                  mycharge_number_service: ChargeNumberService,
                  mypostcode2_service: Postcode2Service):
         self.keyid = mykeyid
