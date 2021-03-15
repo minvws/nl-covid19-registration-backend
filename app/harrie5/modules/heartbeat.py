@@ -1,11 +1,12 @@
 import logging
 import time
-from app.harrie5.modules.thread import DBThread
+import threading
+from app.harrie5.modules.thread import DBThread, SleeperThread
 
 from app.harrie5.config import config
 
 
-class HeartBeat(DBThread):
+class HeartBeat(DBThread, SleeperThread):
     def __init__(self):
         """Simple heartbeat check, insert a heartbeat record into the metrics table at a configurable interval."""
         super().__init__()
@@ -29,15 +30,14 @@ class HeartBeat(DBThread):
                 runtime = time.time_ns() - self._start
                 cursor.execute(metric_sql, (runtime,))
                 self._start = time.time_ns()
-        except Exception as error:
-            self.connection.rollback()
-            raise Exception('ERROR: While inserting heartbeat data in backend_db') from error
-        else:
             # commit the inserts
             self.connection.commit()
             # sleep for 2 minutes.
-            time.sleep(self.interval)
+            self.sleep(self.interval)
+        except Exception as error:
+            self.connection.rollback()
+            raise Exception('ERROR: While inserting heartbeat data in backend_db') from error
 
     def run(self):
-        while True:
+        while not self.stop_event.is_set():
             self.doprocess()

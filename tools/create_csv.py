@@ -19,7 +19,6 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules  #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
-from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
@@ -154,7 +153,7 @@ class ExportRow:
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
                  mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
-                 mypostcode2_service: Postcode2Service, row_data, myfirst_ever):
+                 mypostcode2_service: Postcode2Service, row_data, first_ever): # pylint: disable=redefined-outer-name
         self._bsn_service = mybsn_service
         self._charge_number_service = mycharge_number_service
         self._postcode2_service = mypostcode2_service
@@ -162,7 +161,7 @@ class ExportRow:
         self._row = dict(zip(ExportRow.table_columns, row_data))
         self._decrypted = self._decrypt(mykeyid, mybox)
 
-        self.first_ever = myfirst_ever
+        self.first_ever = first_ever
 
     def _decrypt(self, mykeyid, mybox) -> dict:
         payload = self._row['payload']
@@ -254,28 +253,23 @@ class ExportRow:
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
-        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), \
-            "Vaccination date before first delivery date"
+        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date" # pylint: disable=C0301:
 
     def _validate_after_first_ever(self):
-        assert self.first_ever <= self._get_jab_date(), \
-            "Vaccination done before first ever"
+        assert self.first_ever <= self._get_jab_date(), "Vaccination done before first ever"
 
     def _validate_before_tomorrow(self):
-        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), \
-            "Vaccination date after tomorrow"
+        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), "Vaccination date after tomorrow" # pylint: disable=C0301:
 
     def _validate_vaccination_date_after_lot_entry(self):
         lot_number = self._get_batchnummer()
-        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), \
-            "Vaccination date before lot delivery"
+        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery" # pylint: disable=C0301:
 
     # Validation disabled because Annejan:
     #    "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
     #def _validate_vaccination_date_before_lot_expiration(self):
     #    lot_number = self._get_batchnummer()
-    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number),
-    #                                   "Vaccination date after lot expiration"
+    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number), "Vaccination date after lot expiration" # pylint: disable=line-too-long
 
     def _validate_vaccination_date_equal_to_encrypted_vaccination_date(self):
         first = self._get_first_vaccination()
@@ -291,14 +285,14 @@ class ExportRow:
             raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
 
 class Exporter:
-    def __init__(self, mykeyid, mybox, myconn,  # pylint: disable=too-many-arguments
-                 myfirst_ever, mybsn_service: BSNOpvragenService,
+    def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
+                 first_ever, mybsn_service: BSNOpvragenService, # pylint: disable=redefined-outer-name
                  mycharge_number_service: ChargeNumberService,
                  mypostcode2_service: Postcode2Service):
         self.keyid = mykeyid
         self.box = mybox
         self.conn = myconn
-        self.first_ever = myfirst_ever
+        self.first_ever = first_ever
         self.bsn_service = mybsn_service
         self.charge_number_service = mycharge_number_service
         self.postcode2_service = mypostcode2_service
@@ -411,7 +405,13 @@ if __name__ == '__main__':
         sys.exit(1)
 
     # Load keys
-    keyid, key = RetrieveHSMKey.get_instance().retrieve_rawkey()
+    keyfile = config['DEFAULT']['encrypt_key_file']
+    try:
+        with open(keyfile, 'r') as infile:
+            key = infile.read().strip()
+    except IOError as error:
+        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', error) from error
+    keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
     # fmt: off

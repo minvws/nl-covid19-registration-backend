@@ -23,3 +23,7 @@ secrets
 zeiko_code_coverage.svg
 AD_*
 BRBA-*
+harrie-5@.service
+*.egg-info
+tests/itests/docker-compose.yml
+tests/mock_services/harrie4/env

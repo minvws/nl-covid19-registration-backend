@@ -7,3 +7,6 @@ autoflake
 coverage
 Jinja2
 coverage-badge
+sqlalchemy
+pytest
+testcontainers

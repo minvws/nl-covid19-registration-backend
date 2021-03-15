@@ -64,7 +64,7 @@ if __name__ == '__main__':
         rawMessage = json.load(fin)
     uuid = rawMessage['id']
 
-    message = Message(uuid, rawMessage, errQueue)
+    message = Message(uuid, errQueue, rawMessage)
 
     pprint(run(DecryptSMIME, message, config, ['rsa_decrypted']))
     pprint(run(DecryptEC, message, config, ['ec_decrypted']))

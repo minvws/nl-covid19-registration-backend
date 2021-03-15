@@ -3,7 +3,7 @@ import time
 
 from app.harrie5.config import config
 
-from app.harrie5.streams._util import monitor_threads
+from app.harrie5.streams.stream import Stream
 
 from app.harrie5.modules.error import Error
 from app.harrie5.modules.get import Get
@@ -20,7 +20,7 @@ from app.harrie5.modules.heartbeat import HeartBeat
 from app.harrie5.model import Vaccination
 
 
-def start():
+def start(_stream_args: list = None):
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue(queue_limit)
@@ -45,11 +45,10 @@ def start():
         Encrypt(Vaccination, enriched_queue, encrypted_queue),
         WriteVaccinations(Vaccination, encrypted_queue, written_queue),
         WriteMetrics(Vaccination, written_queue, metrics_queue),
-        Notify(Vaccination, in_queues=(metrics_queue, notifyerror_queue)),
+        Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue]),
         HeartBeat()
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
-    while True:
-        monitor_threads(threads)
-        time.sleep(0.5)
+    stream = Stream(threads)
+    stream.run()

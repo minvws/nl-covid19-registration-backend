@@ -1,3 +1,4 @@
+
 from typing import List
 import logging
 import queue
@@ -16,6 +17,7 @@ class Notify(HarrieThread):
         self.queues = in_queues
         self.session = HarrieSession()
         self.api_sync = cls.config['api_post_sync']
+        self.cls = cls
         try:
             self.api_notification = cls.config['api_post_notification']
         except KeyError:
@@ -50,7 +52,7 @@ class Notify(HarrieThread):
         """Notify uses a different run loop, it can receive work
         from multiple queues
         """
-        while True:
+        while not self.stop_event.is_set():
             # Use a copy of queues, as stopped queues will be removed.
             for currentqueue in self.queues[:]:
                 try:
@@ -63,7 +65,7 @@ class Notify(HarrieThread):
                         continue
                     logging.debug('Processing msg#%s', message.uuid)
                     try:
-                        self.processing(message.uuid)
+                        message.set_processing(self.name)
                         self.process(message)
                     except Exception as ex:  # pylint: disable=broad-except
                         if message.error:
@@ -76,7 +78,7 @@ class Notify(HarrieThread):
                         else:
                             message.error = str(ex)
                     finally:
-                        self.work_done(message.uuid)
+                        message.set_done()
                         currentqueue.task_done()
                 except queue.Empty:
                     # Nothing to do on this queue

@@ -32,12 +32,16 @@ class ChargeNumberService:
         # (This is secure because table_columns is a constant and not user input)
 
     def initialize(self):
-        with self.conn.cursor() as cursor:
-            cursor.execute(self.sql())
-            for row_data in cursor.fetchall():
-                row = dict(zip(self.table_columns, row_data))
-                self.charge_numbers.append(row)
+        try:
+            with self.conn.cursor() as cursor:
+                cursor.execute(self.sql())
+                for row_data in cursor.fetchall():
+                    row = dict(zip(self.table_columns, row_data))
+                    self.charge_numbers.append(row)
             self.conn.commit()
+        except Exception as error:
+            self.conn.rollback()
+            raise Exception('ERROR: Failed to read vaccine batches') from error
 
         self.by_lot_number = {row['lot_number']: row for row in self.charge_numbers}
         self.first_delivery = {

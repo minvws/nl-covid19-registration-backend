@@ -15,6 +15,7 @@ from nacl.encoding import Base64Encoder
 from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
 from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.modules.thread import SleeperThread
 
 
 class Work:
@@ -36,9 +37,9 @@ class Work:
         raise StopIteration()
 
 
-class AdminRegistration(threading.Thread):
+class AdminRegistration(SleeperThread):
     def __init__(self):
-        super().__init__(daemon=True)
+        super().__init__()
         self.name = self.__class__.__name__
         self._connection = None
         self.api_post_admin_url = config[self.name]['api_post_admin_url']
@@ -46,6 +47,7 @@ class AdminRegistration(threading.Thread):
         # Get encryption key
         self.keyid, self.key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
+        self.stop_event = threading.Event()
         logging.debug('Starting')
         self.start()
 
@@ -62,22 +64,26 @@ class AdminRegistration(threading.Thread):
 
     def get_stock(self, skip):
         logging.debug('Getting stock')
-        with self.connection.cursor() as cursor:
-            # fmt: off
-            sql = (
-                'select id, name, email '
-                'from administrators '
-                'where otp_url is null'
-            )
-            # fmt: on
-            cursor.execute(sql)
-            stock = {}
-            for identifier, name, email in Work(cursor.fetchall()):
-                if identifier in skip:
-                    continue
-                logging.debug('Adding item#%s', identifier)
-                stock[identifier] = {'id': identifier, 'name': name, 'email': email}
+        try:
+            with self.connection.cursor() as cursor:
+                # fmt: off
+                sql = (
+                    'select id, name, email '
+                    'from administrators '
+                    'where otp_url is null'
+                )
+                # fmt: on
+                cursor.execute(sql)
+                stock = {}
+                for identifier, name, email in Work(cursor.fetchall()):
+                    if identifier in skip:
+                        continue
+                    logging.debug('Adding item#%s', identifier)
+                    stock[identifier] = {'id': identifier, 'name': name, 'email': email}
             self.connection.commit()
+        except Exception as error:
+            self.connection.rollback()
+            raise Exception('ERROR: while getting stock') from error
         return stock
 
     def encrypt(self, item):
@@ -92,19 +98,23 @@ class AdminRegistration(threading.Thread):
         for key, value in kwargs.items():  # pylint: disable=C0201
             if key in ['initial_password', 'otp_url']:
                 kwargs[key] = self.encrypt(value)
-        with self.connection.cursor() as cursor:
-            # fmt: off
-            statement = (
-                'update administrators '
-                'set {}, updated_at = current_timestamp '
-                'where id = {}'
-            )
-            # fmt: on
-            # All fieldnames used are either hardcoded in python or in the config file,
-            # none are set by user input.
-            sql = statement.format(', '.join(keys), identifier)  # nosec See #52.
-            cursor.execute(sql, tuple(kwargs.values()))
+        try:
+            with self.connection.cursor() as cursor:
+                # fmt: off
+                statement = (
+                    'update administrators '
+                    'set {}, updated_at = current_timestamp '
+                    'where id = {}'
+                )
+                # fmt: on
+                # All fieldnames used are either hardcoded in python or in the config file,
+                # none are set by user input.
+                sql = statement.format(', '.join(keys), identifier)  # nosec See #52.
+                cursor.execute(sql, tuple(kwargs.values()))
             self.connection.commit()
+        except Exception as error:
+            self.connection.rollback()
+            raise Exception('ERROR: while writing') from error
 
     def register(self, **kwargs):
         identifier = kwargs.pop('id')
@@ -119,7 +129,7 @@ class AdminRegistration(threading.Thread):
         interval = 1
         interval_max = int(config[self.name]['polling_interval_max'])
         skip = []
-        while True:
+        while not self.stop_event.is_set():
             for identifier, item in self.get_stock(skip).items():
                 try:
                     logging.debug('Processing item#%s', identifier)
@@ -130,7 +140,7 @@ class AdminRegistration(threading.Thread):
                     skip.append(identifier)
                 interval = 1
             interval = min(interval * 2, interval_max)
-            time.sleep(interval)
+            self.sleep(interval)
 
     def check_timeout(self, timeout):
         self.join(timeout=timeout)
@@ -139,3 +149,7 @@ class AdminRegistration(threading.Thread):
 
         logging.debug('Thread %s stopped', self.name)
         raise TimeoutError
+
+    def stop(self):
+        logging.debug('Stopping thread %s cleanly', self.name)
+        self.stop_event.set()

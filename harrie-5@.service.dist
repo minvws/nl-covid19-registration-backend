@@ -1,0 +1,12 @@
+[Unit]
+Description=Harrie-5 %I service
+
+[Service]
+Type=simple
+WorkingDirectory={WORKING_DIR}
+SyslogIdentifier=harrie-5-%I
+ExecStart={WORKING_DIR}/run_%i.sh
+Environment="HARRIE_RUNNER=service"
+
+[Install]
+WantedBy=multi-user.target

@@ -3,7 +3,7 @@ import time
 
 from app.harrie5.config import config
 
-from app.harrie5.streams._util import monitor_threads
+from app.harrie5.streams.stream import Stream
 
 from app.harrie5.modules.error import Error
 from app.harrie5.modules.dbget import DBGet
@@ -18,7 +18,7 @@ from app.harrie5.modules.cleanqueue import CleanQueue
 from app.harrie5.model import VaccinationRedo
 
 
-def start():
+def start(_stream_args: list = None):
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue()  # Fill my memory please
@@ -41,10 +41,9 @@ def start():
         Enrich(VaccinationRedo, validated_queue, enriched_queue),
         Encrypt(VaccinationRedo, enriched_queue, encrypted_queue),
         WriteUpdateVaccinations(VaccinationRedo, encrypted_queue, written_queue),
-        CleanQueue(VaccinationRedo, in_queues=(written_queue, )),
+        CleanQueue(VaccinationRedo, in_queues=[written_queue]),
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
-    while True:
-        monitor_threads(threads)
-        time.sleep(0.5)
+    stream = Stream(threads)
+    stream.run()

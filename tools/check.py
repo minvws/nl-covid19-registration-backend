@@ -234,7 +234,8 @@ if __name__ == '__main__':
 
     # First the specials
     if args.idfromfile:
-        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])
+        # pylint: disable=consider-using-generator
+        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])  # pylint: disable=consider-using-generator
     if args.bsn:
         decrypted_search["bsn"] = input('Please enter BSN: ')
     if args.zorgnummer:
