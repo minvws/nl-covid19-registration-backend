@@ -119,12 +119,12 @@ class HardwareSecurityModule:
             res = next(all_objects)
             try:
                 next(all_objects)
-                raise MultipleObjectsReturned('Multiple objects have been returned, only one expected.'
-                                              'Provided pecifications {}'.format(attrs))
+                raise MultipleObjectsReturned('Multiple objects have been '
+                                              'returned. Only one expected')
             except StopIteration:
                 return res
-        except StopIteration as stop_iter_exc:
-            raise NoSuchToken('No token exists with specifications: {}'.format(attrs)) from stop_iter_exc
+        except StopIteration:
+            raise NoSuchToken('No token exists with specifications: {}'.format(attrs))  # pylint: disable=raise-missing-from
 
         return res
 
@@ -215,7 +215,7 @@ class HarrieCrypto:
                                         mechanism))
             plaintext = self._yubikey_out_queue.get()
         if isinstance(plaintext, Exception):
-            raise plaintext  # pylint: disable=W0707
+            raise plaintext
         return plaintext
 
     def _utimaco_decrypt(self, message, key_serial,
@@ -237,7 +237,7 @@ class HarrieCrypto:
             # Exceptions are returned though the queue the same way as
             # return values. Raising this value puts it back to following
             # regular python paradigms
-            raise plaintext  # pylint: disable=W0707
+            raise plaintext
         return plaintext
 
     def get_aes_key(self, key_serial: str):
@@ -254,7 +254,7 @@ class HarrieCrypto:
                 # Exceptions are returned though the queue the same way as
                 # return values. Raising this value puts it back to following
                 # regular python paradigms
-                raise plaintext  # pylint: disable=W0707
+                raise plaintext
         except NoSuchToken:
             # When the key is not in the utimaco, we assume it to be a yubikey
             with self._yubikey_lock:

@@ -1,3 +1,4 @@
+
 from typing import List, Tuple
 
 import threading
@@ -6,7 +7,6 @@ from functools import lru_cache
 import nacl.hash
 from nacl.encoding import HexEncoder
 
-from app.harrie5.config import config
 from app.harrie5.plugins.hsm import HarrieCrypto
 from app.harrie5.config import config
 
@@ -66,8 +66,8 @@ class RetrieveHSMKey():
         try:
             with open(keyfile, 'r') as infile:
                 rawkey = infile.read().strip()
-        except IOError as io_error:
-            raise Exception('Fatal: {} file could not be read. Aborting.'.format(filename), io_error) from io_error
+        except IOError as error:
+            raise Exception('Fatal: {} file could not be read. Aborting.'.format(filename), error)
 
         return self._compute_key_id(rawkey), rawkey
 

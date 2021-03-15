@@ -268,7 +268,13 @@ if __name__ == '__main__':
         logging.warning("Tools/check showing private data.")
 
     # Load keys
-    keyid, key = RetrieveHSMKey.get_instance().retrieve_rawkey()
+    keyfile = config['DEFAULT']['encrypt_key_file']
+    try:
+        with open(keyfile, 'r') as infile:
+            key = infile.read().strip()
+    except IOError as error:
+        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', error) from error
+    keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
     # fmt: off
