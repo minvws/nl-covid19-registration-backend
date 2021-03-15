@@ -33,9 +33,12 @@ jobs:
         python-version: 3.8
     - name: Install dependencies
       run: |
+        sudo apt-get install libgcc1 libc++1 
         python -m pip install --upgrade pip
         pip install flake8
+        pip install -r requirements.txt
         sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
+      # ls -al /usr/lib/x86_64-linux-gnu/softhsm/
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
@@ -46,28 +49,6 @@ jobs:
       run: make lint
     - name: Audit with bandid
       run: make audit
-    - name: Create softhsm
-      run: |
-        PIN=0000
-        export GNUTLS_PIN=$PIN
-        export GNUTLS_SO_PIN=$PIN
-        PWD=$(pwd)
-        export SOFTHSM2_CONF=$PWD/softhsm2.conf
-        mkdir tokens
-        {
-          echo "directories.tokendir = $PWD/tokens/"
-          echo "objectstore.backend = file"
-          echo "log.level = ERROR"
-          echo "slots.removable = false"
-        } > softhsm2.conf
-        softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
-        TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
-        p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --outfile "ontvanger.pub" --login
-        openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > ontvanger.pem
-        LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
-        p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
-        p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
-        export SOFTHSM2_CONF=$PWD/softhsm2.conf
     - name: Fill Jinja2 config
       run: |
         echo '{
@@ -100,8 +81,8 @@ jobs:
                           "pin_file": "certs/hsm.pin"
                       },
                       "yubi": {
-                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
-                          "slot_label": "KEY MAN key",
+                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+                          "slot_label": "token",
                           "pin_file": "secrets/yubikey.pin",
                           "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
                       },
@@ -119,14 +100,46 @@ jobs:
                   }
               }' > dev.conf.json
         make config
+    - name: Create softhsm
+      run: |
+        PIN=0000
+        mkdir certs
+        mkdir secrets
+        echo $PIN > certs/hsm.pin
+        echo $PIN > secrets/yubikey.pin
+        export GNUTLS_PIN=$PIN
+        export GNUTLS_SO_PIN=$PIN
+        PWD=$(pwd)
+        export SOFTHSM2_CONF=$PWD/softhsm2.conf
+        mkdir tokens
+        {
+          echo "directories.tokendir = $PWD/tokens/"
+          echo "objectstore.backend = file"
+          echo "log.level = ERROR"
+          echo "slots.removable = false"
+        } > softhsm2.conf
+        softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
+        TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
+        p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --outfile "ontvanger.pub" --login
+        openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > ontvanger.pem
+        LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
+        p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
+        p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
+    - name: Add HSM test key
+      run: |
+        export SOFTHSM2_CONF=$(pwd)/softhsm2.conf
+        python -m pip install PyNaCl==1.4.0 python-pkcs11==0.7.0
+        python -m tools.create_hsm_key key1
     - name: Create EC keypair
       run: |
-        mkdir secrets
         php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
     - name: Test with unittest
-      run: make test
+      run: |
+        export SOFTHSM2_CONF=$(pwd)/softhsm2.conf
+        make test
     - name: Make Coverage Badge
-      run: make badges
+      run: |
+        make badges
     - name: Copy code coverage to reporting server
       # This uploads _two_ files because it looks like this software doesn't understand one and is not tested for it.
       uses: appleboy/scp-action@master

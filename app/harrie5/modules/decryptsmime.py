@@ -35,7 +35,7 @@ class DecryptSMIME(HarrieThread):
                                 for rinfo in content['recipient_infos']}
 
             # Get private key using serial
-            aeskey = self.hsm.decrypt(serials_and_keys, mechanism=pkcs11.Mechanism.RSA_PKCS)
+            aeskey = self.hsm.decrypt(serials_and_keys)
 
             # Get AES cipher
             enc_content_info = content['encrypted_content_info']

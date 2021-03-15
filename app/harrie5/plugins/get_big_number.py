@@ -4,6 +4,8 @@ import psycopg2
 import nacl.public
 import nacl.hash
 from nacl.encoding import Base64Encoder
+
+from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.config import config
 
 MEMORYTABLE = None
@@ -37,9 +39,11 @@ def transformargs() -> List[str]:
 def load_all():
     global MEMORYTABLE
     # Get the private key and derive the public key from it.
-    with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
-        private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
-        # public = private.public_key
+    # with open(config['DEFAULT']['ec_priv_key_file'], mode='r') as keyfile:
+    #     private = nacl.public.PrivateKey(keyfile.read().strip(), encoder=Base64Encoder)
+    #     public = private.public_key
+    _, privatekey = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='ec_priv_key_file')
+    private = nacl.public.PrivateKey(privatekey, encoder=Base64Encoder)
     # Create a encrypting SealedBox and keyid from public key
     # keyid = nacl.hash.blake2b(public.encode(), encoder=Base64Encoder).decode()
     # Create a decrypting SealedBox from private key
