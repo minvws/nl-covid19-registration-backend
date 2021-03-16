@@ -132,7 +132,8 @@ class HardwareSecurityModule:
         """
         Closes the running HSM session
         """
-        self.session.close()
+        if self.session:
+            self.session.close()
 
     def decrypt(self, message, label=None, mechanism=Mechanism.RSA_PKCS):
         """
@@ -225,9 +226,6 @@ class HarrieCrypto:
         utimaco doesn't have the key.
         """
         with self._utimaco_lock:
-            self._utimaco_in_queue.put(('set_object_attrs', key_serial))
-            self._utimaco_out_queue.get()
-
             self._utimaco_in_queue.put(('decrypt',
                                         message,
                                         key_serial,
