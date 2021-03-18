@@ -64,6 +64,7 @@ jobs:
           echo "log.level = ERROR"
           echo "slots.removable = false"
         } > softhsm2.conf
+
         softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
         TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
         p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --outfile "ontvanger.pub" --login
@@ -71,6 +72,12 @@ jobs:
         LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
         p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
         p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
+
+        softhsm2-util --init-token --free --label yubiemulator --so-pin $PIN --pin $PIN
+        TOKEN=$(p11tool --list-token-urls | grep yubiemulator | head -n 1)
+        p11tool --generate-rsa --bits 2048 --label "KEY MAN key" "$TOKEN" --outfile "yubi.pub" --login
+        openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > yubi.pem
+        export SOFTHSM2_CONF=$PWD/softhsm2.conf
     - name: Fill Jinja2 config
       run: |
         echo '{
@@ -121,9 +128,13 @@ jobs:
                       }
                   }
               }' > dev.conf.json
+              mkdir -p secrets
+              echo '0000' > secrets/yubikey.pin
+              echo '0000' > secrets/hsm.pin
         make config
     - name: Create EC keypair
       run: |
+        mkdir -p secrets
         php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
     - name: Test with unittest
       run: SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test

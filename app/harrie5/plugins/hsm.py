@@ -3,12 +3,15 @@ Module for managing HSMs in the HarryCrypto way. Fairly implementation-specific
 Use the HarrieCrypto class and have it delegate functions to the right HSM.
 
 """
+from signal import pthread_kill, SIGABRT
+from threading import main_thread
+from logging import critical
 import json
 
 from multiprocessing import Process, Queue, Lock
 from codecs import decode
 
-from pkcs11 import Object as pkcs11_object
+from pkcs11 import Object as pkcs11_object, PinIncorrect
 from pkcs11 import lib as pkcs11lib
 from pkcs11 import Attribute, ObjectClass, Mechanism
 from pkcs11.exceptions import NoSuchToken, MultipleObjectsReturned
@@ -24,6 +27,9 @@ from app.harrie5.config import config
 # leave a comment reminding people to include this command in their main
 pickling_support.install()
 
+def report_and_kill(reason):
+    critical(reason)
+    pthread_kill(main_thread().ident, SIGABRT)
 
 class HardwareSecurityModule:
     """
@@ -64,11 +70,12 @@ class HardwareSecurityModule:
             try:
                 queue_entry = in_queue.get()
                 allowed = {'decrypt': connection.decrypt,
+                           'test_pin': connection.test_pin,
                            'get_decrypted_object':
                            connection.get_decrypted_object}
                 tocall = queue_entry[0]
                 if len(queue_entry) == 1 and tocall in allowed:
-                    answer = allowed[tocall]([None])
+                    answer = allowed[tocall]()
                 else:
                     answer = allowed[tocall](*queue_entry[1:])
                 out_queue.put(answer)
@@ -91,6 +98,14 @@ class HardwareSecurityModule:
                           daemon=True)
         process.start()
         return process
+
+    def test_pin(self):
+        """
+        Opens and closes the hsm in order to check the correctness of the
+        pincode; raises a PinIncorrect if the pincode is incorrect
+        """
+        session = self.token.open(user_pin=self.pin, rw=False)
+        session.close()
 
     def open_session(self, object_label: str, attr_class: ObjectClass = ObjectClass.PRIVATE_KEY) -> pkcs11_object:
         """
@@ -123,8 +138,8 @@ class HardwareSecurityModule:
                                               'returned. Only one expected')
             except StopIteration:
                 return res
-        except StopIteration:
-            raise NoSuchToken('No token exists with specifications: {}'.format(attrs))  # pylint: disable=raise-missing-from
+        except StopIteration as error:
+            raise NoSuchToken('No token exists with specifications: {}'.format(attrs)) from error
 
         return res
 
@@ -202,12 +217,49 @@ class HarrieCrypto:
                                            cnf['yubi_pin_file'],
                                            cnf['yubi_slot_label'])
 
+    def test_pin_else_die(self):
+        """
+        tests whether the pin code is correct and continues functioning, or,
+        when the pincode is wrong, kills the main thread to stop the program
+        from continuing
+        """
+        self._utimaco_in_queue.put(('test_pin',))
+        plaintext = self._utimaco_out_queue.get()
+        if isinstance(plaintext, PinIncorrect):
+            # When the pincode is incorrect, this will stay incorrect until
+            # the code has been changed. If we keep trying the same pin over
+            # and over again, it will lock the device, rendering it unusable
+            # Hence, we will kill the main process
+            # to die when this occurs
+            report_and_kill("Utimaco Pin Is Incorrect")
+
+        self._yubikey_in_queue.put(('test_pin',))
+        plaintext = self._yubikey_out_queue.get()
+        if isinstance(plaintext, PinIncorrect):
+            # When the pincode is incorrect, this will stay incorrect until
+            # the code has been changed. If we keep trying the same pin over
+            # and over again, it will lock the device, rendering it unusable
+            # Hence, we will kill the main process
+            # to die when this occurs
+            report_and_kill("Yubikey Pin Is Incorrect")
+
+
+
     def decrypt(self, messages, mechanism=Mechanism.RSA_PKCS):
         for key_serial, message in messages.items():
             try:
                 return self._utimaco_decrypt(message, key_serial, mechanism)
             except (NoSuchToken, KeyError):
+                # In this situation the utimaco just doesn't have the key in
+                # question. This is expected behaviour so we can just continue
                 continue
+            except PinIncorrect:
+                # When the pincode is incorrect, this will stay incorrect until
+                # the code has been changed. If we keep trying the same pin over
+                # and over again, it will lock the device, rendering it unusable
+                # Hence, we will kill the main process
+                # to die when this occurs
+                report_and_kill("Utimaco Pin Is Incorrect")
         # When the key is not in the utimaco, we assume it to be a yubikey key
         with self._yubikey_lock:
             self._yubikey_in_queue.put(('decrypt',
@@ -216,6 +268,13 @@ class HarrieCrypto:
                                         mechanism))
             plaintext = self._yubikey_out_queue.get()
         if isinstance(plaintext, Exception):
+            if isinstance(plaintext, PinIncorrect):
+                # When the pincode is incorrect, this will stay incorrect until
+                # the code has been changed. If we keep trying the same pin over
+                # and over again, it will lock the device, rendering it unusable
+                # Hence, we will kill the main process
+                # to die when this occurs
+                report_and_kill("Yubikey Pin Is Incorrect")
             raise plaintext
         return plaintext
 
@@ -249,6 +308,13 @@ class HarrieCrypto:
                                             key_serial))
                 plaintext = self._utimaco_out_queue.get()
             if isinstance(plaintext, Exception):
+                if isinstance(plaintext, PinIncorrect):
+                    # When the pincode is incorrect, this will stay incorrect until
+                    # the code has been changed. If we keep trying the same pin over
+                    # and over again, it will lock the device, rendering it unusable
+                    # Hence, we will kill the main process
+                    # to die when this occurs
+                    report_and_kill("Yubikey Pin Is Incorrect")
                 # Exceptions are returned though the queue the same way as
                 # return values. Raising this value puts it back to following
                 # regular python paradigms
@@ -260,6 +326,13 @@ class HarrieCrypto:
                                             key_serial))
                 plaintext = self._yubikey_out_queue.get()
             if isinstance(plaintext, Exception):
+                if isinstance(plaintext, PinIncorrect):
+                    # When the pincode is incorrect, this will stay incorrect until
+                    # the code has been changed. If we keep trying the same pin over
+                    # and over again, it will lock the device, rendering it unusable
+                    # Hence, we will kill the main process
+                    # to die when this occurs
+                    report_and_kill("Yubikey Pin Is Incorrect")
                 # Raising the plaintext itself rather than re-raising.
-                raise plaintext  # pylint: disable=raise-missing-from
+                raise plaintext  # pylint: disable=bad-option-value
         return plaintext

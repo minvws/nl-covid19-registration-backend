@@ -8,6 +8,7 @@ import argparse
 import importlib
 from typing import List
 from app.harrie5.config import config
+from app.harrie5.plugins.hsm import HarrieCrypto
 
 class ColorFormatter(logging.Formatter):
     """Logging Formatter to add colors and count warning / errors"""
@@ -23,8 +24,9 @@ class ColorFormatter(logging.Formatter):
         log_fmt = self.formats.get(record.levelno)
         formatter = logging.Formatter(log_fmt)
         return formatter.format(record)
-    
+
     def __init__(self, fmt):
+        super().__init__()
         self.formats = {
             logging.DEBUG: self.grey + fmt + self.reset,
             logging.INFO: self.blue + fmt + self.reset,
@@ -53,6 +55,7 @@ def configure_application():
     # setup logging
     logger = logging.getLogger()  # Get the 'root' logger
 
+
     if 'logcolor' in config['main'] and config['main']['logcolor'] == '1':
         color_log = logging.StreamHandler()
         color_log.setLevel(getattr(logging, config['main']['loglevel'].upper()))
@@ -76,6 +79,7 @@ def configure_application():
     #urllib uses warnings instead of the logger sometimes, this should move all warnings to the logger
     logging.captureWarnings(True)
 
+    HarrieCrypto().test_pin_else_die()
     # sanity check requested stream
     streams = available_streams()
 
@@ -114,5 +118,5 @@ def available_streams() -> List[str]:
 
 
 if __name__ == '__main__':
-    requested_stream, stream_args = configure_application()
+    requested_stream, stream_args = configure_application()  # pylint: disable=invalid-name
     start_stream(stream_name=requested_stream, mystream_args=stream_args)
