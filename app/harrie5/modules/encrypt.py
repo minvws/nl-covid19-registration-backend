@@ -39,6 +39,12 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
             if isinstance(value, bytes):
                 value = value.decode()
             payload[field] = value
+
+        # If we are working with some form of anonymity we do not want the digest to be blocking. Add UUID to payload.
+        type_of_identification = getattr(message, 'type_of_identification', None)
+        if type_of_identification == 'no-opt-in' or type_of_identification == 'bescas':
+            payload['uuid'] = getattr(message, 'external_id')
+
         payload = json.dumps(payload).encode()
         # Create a hash
         setattr(message, self.target_digest, nacl.hash.blake2b(payload, key=self.hashkey).decode())

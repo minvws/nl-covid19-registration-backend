@@ -2,7 +2,7 @@ import queue
 import time
 
 from app.harrie5.modules.get import Get
-from app.harrie5.modules.error import Error
+from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
 from app.harrie5.modules.enrich import Enrich
@@ -50,7 +50,7 @@ def start(_stream_args: list = None):
 
     # Now setup threads
     threads = [
-        Error(error_queue, notify_error_queue),
+        ErrorHandler(error_queue, notify_error_queue),
         Get(AccountRequest, error_queue, received_queue),
         DecryptSMIME(received_queue, smime_decrypted_queue),
         DecryptEC(AccountRequest, smime_decrypted_queue, ecdecrypted_queue),

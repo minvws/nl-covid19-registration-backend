@@ -1,9 +1,16 @@
-from app.harrie5.services.retrievehsmkey import *
-
 import unittest
+
+from pkcs11.exceptions import NoSuchToken
+
+from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
+from tools.create_hsm_key import create_hsm_dbkey
+from tools.delete_hsm_key import delete_hsm_dbkey
 
 
 class TestRetrievekey(unittest.TestCase):
+
+    def setUp(self):
+        create_hsm_dbkey('key1')
 
     def test_rawkey_from_nonexist_file(self):
         filename = ""
@@ -15,7 +22,7 @@ class TestRetrievekey(unittest.TestCase):
             RetrieveHSMKey.get_instance().retrieve_rawkey()
 
     def test_rawkey_keyid_nonexistent(self):
-        with self.assertRaises(NoSuchKey):
+        with self.assertRaises(NoSuchToken):
             RetrieveHSMKey.get_instance().retrieve_rawkey(key_id='hi')
 
     def test_retrieve_key(self):
@@ -24,3 +31,6 @@ class TestRetrievekey(unittest.TestCase):
         kid, key = RetrieveHSMKey.get_instance().retrieve_rawkey(key_id=keyid)
         self.assertEqual(kid, keyid)
         self.assertEqual(key, expected_key)
+
+    def tearDown(self):
+        delete_hsm_dbkey('key1')

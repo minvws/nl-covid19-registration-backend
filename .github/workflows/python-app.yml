@@ -49,6 +49,10 @@ jobs:
     - name: Create softhsm
       run: |
         PIN=0000
+        mkdir certs
+        mkdir secrets
+        echo $PIN > certs/hsm.pin
+        echo $PIN > secrets/yubikey.pin
         export GNUTLS_PIN=$PIN
         export GNUTLS_SO_PIN=$PIN
         PWD=$(pwd)
@@ -67,7 +71,6 @@ jobs:
         LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
         p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
         p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
-        export SOFTHSM2_CONF=$PWD/softhsm2.conf
     - name: Fill Jinja2 config
       run: |
         echo '{
@@ -100,8 +103,8 @@ jobs:
                           "pin_file": "certs/hsm.pin"
                       },
                       "yubi": {
-                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
-                          "slot_label": "KEY MAN key",
+                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+                          "slot_label": "token",
                           "pin_file": "secrets/yubikey.pin",
                           "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
                       },
@@ -121,10 +124,9 @@ jobs:
         make config
     - name: Create EC keypair
       run: |
-        mkdir secrets
         php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
     - name: Test with unittest
-      run: make test
+      run: SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
     - name: Make Coverage Badge
       run: make badges
     - name: Copy code coverage to reporting server

@@ -10,17 +10,6 @@ from nacl.encoding import HexEncoder
 from app.harrie5.plugins.hsm import HarrieCrypto
 from app.harrie5.config import config
 
-__all__ = [
-    'NoSuchKey',
-    'RetrieveHSMKey'
-]
-
-
-class NoSuchKey(RuntimeError):
-    """
-      No key matching the description was found
-    """
-
 
 class RetrieveHSMKey():
     __instance = None

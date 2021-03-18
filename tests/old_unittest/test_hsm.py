@@ -56,11 +56,8 @@ class HardwareSecurityModuleTester(TestCase):
     def test_decrypt_keeps_working(self):
         """Tests if the decryption engine is still running after it has been sent a broken request"""
         self.test_decrypt()
-        try:
+
+        with self.assertRaises(KeyError):
             self.harriecrypto.decrypt({"nonexistent serial": "undecodable data"})
-            # Test we do not reach this statement after the error throw
-            self.assertFalse(True)  # pylint: disable=redundant-unittest-assert
-        except KeyError:
-            # this should happen, no problem
-            pass
+
         self.test_decrypt()

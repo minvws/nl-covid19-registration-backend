@@ -9,7 +9,7 @@ from app.harrie5.modules.thread import DBThread
 from app.harrie5.config import config
 
 
-class Error(DBThread):
+class ErrorHandler(DBThread):
     def __init__(self, in_queue: Union[queue.Queue, None] = None, out_queue: Union[queue.Queue, None] = None):
         if in_queue is None:
             self.queuelimit = int(config['DEFAULT']['queuelimit'])
@@ -43,7 +43,7 @@ class Error(DBThread):
                 
 
     def run(self):
-        """Error uses a different run loop, to prevent loops."""
+        """ErrorHandler uses a different run loop, to prevent loops."""
         while not self.stop_event.is_set():
             logging.debug('Run start loop')
             message = self.in_queue.get()

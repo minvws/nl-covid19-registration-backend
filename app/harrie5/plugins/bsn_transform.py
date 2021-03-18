@@ -32,7 +32,7 @@ _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 def transform(bsn: str, validations: Dict[str, bool], type_of_identification, year_of_birth) -> Dict[str, str]:
     if type_of_identification != "bsn":
-        return {} # Returns no keys so that none of the existing fields will be overwritten
+        return _EMPTY_DICT # Returns no keys so that none of the existing fields will be overwritten
 
     if not validations.get('bsn', False):
         return _EMPTY_DICT

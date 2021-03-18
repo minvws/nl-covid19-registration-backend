@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+import pkcs11
+import sys
+
+import nacl.hash
+from nacl.encoding import HexEncoder
+
+from app.harrie5.config import config
+
+
+def delete_hsm_dbkey(dbkey):
+    print("Deleting object and keys for the provided dbkey")
+
+    hsm_slot_label = config['DEFAULT']['hsm_slot_label']
+    pin_file = config['DEFAULT']['hsm_pin_file']
+
+    with open(pin_file, 'r') as pfile:
+        pin = pfile.read().strip()
+
+    lib = pkcs11.lib(config['DEFAULT']['hsm_pkcs_module'])
+    token = lib.get_token(token_label=hsm_slot_label)
+    session = token.open(rw=True, user_pin=pin)
+
+    data_label = nacl.hash.blake2b(dbkey.encode(), encoder=HexEncoder).decode()
+
+    key_attr = {
+            pkcs11.Attribute.CLASS: pkcs11.ObjectClass.SECRET_KEY,
+            pkcs11.Attribute.KEY_TYPE: pkcs11.KeyType.AES,
+            pkcs11.Attribute.LABEL: data_label
+    }
+
+    data_attr = {
+            pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA,
+            pkcs11.Attribute.LABEL: data_label
+    }
+
+    try:
+        next(session.get_objects(key_attr))
+        next(session.get_objects(data_attr))
+    except StopIteration:
+        print("Trying to delete non-existing dbkey objects. Either key or data object does not exist. Quitting.")
+        return
+
+    # Remove keys
+    for key_object in session.get_objects(key_attr):
+        key_object.destroy()
+
+    # Remove data objects
+    for data_object in session.get_objects(data_attr):
+        data_object.destroy()
+
+    session.close()
+    print("Done.")
+
+
+if __name__ == "__main__":
+
+    with open('harrie5.conf', 'r') as file:
+        config.read_file(file)
+
+    dbkey = sys.argv[1]
+
+    delete_hsm_dbkey(dbkey)
+
+    sys.exit(0)

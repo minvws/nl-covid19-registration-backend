@@ -5,7 +5,7 @@ from app.harrie5.config import config
 
 from app.harrie5.streams.stream import Stream
 
-from app.harrie5.modules.error import Error
+from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.get import Get
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
@@ -36,7 +36,7 @@ def start(_stream_args: list = None):
 
     # Now setup threads
     threads = [
-        Error(error_queue, notifyerror_queue),
+        ErrorHandler(error_queue, notifyerror_queue),
         Get(Vaccination, error_queue, received_queue),
         DecryptSMIME(received_queue, smimedecrypted_queue),
         DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue),

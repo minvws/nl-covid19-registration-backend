@@ -1,49 +1,52 @@
 {
-    "env": "dev",
-    "software_run_dir": "",
-    "app": {
-        "h4_url": "https://braniebananie.nl:4443",
-        "h4_cert_file": "certs/waarisbrenno.crt",
-        "h4_key_file": "certs/waarisbrenno.key",
-        "ec_priv_key_file": "certs/.ec.priv",
-        "db_key_file": "certs/keikozeiko.key",
-        "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
-        "log": {
-            "location": "/dev/log",
-            "level": "DEBUG"
-        },
-        "db": {
-            "host": "localhost",
-            "port": 5432,
-            "username": "zeiko",
-            "password": "",
-            "database": "backend_db",
-            "sslmode": "false",
-            "ssl_root_cert": null,
-            "ssl_cert": null,
-            "ssl_key": null
-        },
-        "hsm": {
-            "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
-            "slot_label": "KEY MAN key",
-            "pin_file": "secrets/yubikey.pin"
-        },
-        "yubi": {
-            "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
-            "slot_label": "KEY MAN key",
-            "pin_file": "secrets/yubikey.pin",
-            "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
-        },
-        "bsn": {
-            "server_cert_file": "resources/cert/bsn-server-test-crt.key",
-            "wsdl_env": "dev"
-        },
-        "kvk": {
-            "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
-            "wsdl_env": "dev"
-        },
-        "rivm_export": {
-            "certificate": "certs/rivm.crt"
-        }
+  "env": "dev",
+  "software_run_dir": "",
+  "app": {
+    "h4_url": "https://harrie4.localdev:8444",
+    "h4_cert_file": "certs/harrie4.localdev.crt",
+    "h4_key_file": "certs/harrie4.localdev.key",
+    "ec_priv_key_file": "certs/ec.priv",
+    "db_key_file": "secrets/db.key",
+    "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
+    "log": {
+      "location": "/dev/log",
+      "level": "DEBUG"
+    },
+    "db": {
+      "host": "localhost",
+      "port": 5433,
+      "username": "zeiko",
+      "password": "zeiko",
+      "database": "backend_db",
+      "sslmode": false,
+      "ssl_root_cert": null,
+      "ssl_cert": null,
+      "ssl_key": null
+    },
+    "hsm": {
+      "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+      "slot_label": "token",
+      "pin_file": "certs/hsm.pin"
+    },
+    "yubi": {
+      "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
+      "slot_label": "KEY MAN key",
+      "pin_file": "secrets/yubikey.pin",
+      "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
+    },
+    "bsn": {
+      "server_cert_file": "resources/cert/bsn-server-test-crt.key",
+      "wsdl_env": "dev"
+    },
+    "kvk": {
+      "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
+      "wsdl_env": "dev"
+    },
+    "rivm_export": {
+      "certificate": "certs/rivm.crt"
+    },
+    "export": {
+      "certificate": "certs/export.pem"
     }
+  }
 }

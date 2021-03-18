@@ -26,20 +26,20 @@ clean_venv:
 
 # Run unit tests and integration tests.
 test: venv
-	@. .venv/bin/activate; . .env; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests
-	@. .venv/bin/activate; . .env; coverage report
+	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate; coverage run --include 'app/*' -m pytest tests
+	@. .venv/bin/activate; coverage report
 	
 # Run unit tests, do not update docker compose.
 utests: venv
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests/utests || true
-	@. .venv/bin/activate; . .env; coverage report
+	@. .venv/bin/activate; coverage run --include 'app/*' -m pytest tests/utests || true
+	@. .venv/bin/activate; coverage report
 
 # Run integration tests.
 itests: venv
-	@. .venv/bin/activate; . .env; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env; coverage run --include 'app/*' -m pytest tests/itests || true
-	@. .venv/bin/activate; . .env; coverage report
+	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate; coverage run --include 'app/*' -m pytest tests/itests || true
+	@. .venv/bin/activate; coverage report
 
 mock-services: 
 	./make-mock-services.sh
@@ -87,7 +87,7 @@ fix: venv requirements-dev ## Automatically fix style issues
 
 audit: venv requirements-dev ## Run security audit
     # Performs security audits, todo: should be performed in github actions as well, any should break the build.
-	@. .venv/bin/activate; . .env; python3 -m bandit -r ${pysrcdirs}
+	@. .venv/bin/activate; . .env; python3 -m bandit --configfile bandit.yaml -r ${pysrcdirs}
 
 lint: venv requirements-dev
     # Do basic linting
