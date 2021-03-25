@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 /usr/bin/logger "Starting RIVM export"
 
 CODE_DIR=/usr/local/harrie5/current
@@ -8,19 +10,21 @@ CSV_DIR=/usr/local/harrie5/csv_files
 cd $CODE_DIR
 source .venv/bin/activate
 
+FILENAME=BRBA-B0001-$CSV_DIR/$(date +%Y%m%d%H%M).csv.smime
+
 # Generate the export file.
-FILE=$(python -m tools.create_csv -e)
+python -m tools.create_csv -e -o $FILENAME
 
-if [ -f $FILE ]; then
-  mv $FILE $CSV_DIR
+if [ -f $FILENAME ]; then
+#  mv $FILE $CSV_DIR
 
-  ./sftp_rivm_csv_upload_file.sh $CSV_DIR/$FILE
+  ./sftp_rivm_csv_upload_file.sh $FILENAME
   if [ $? != 0 ]; then
-    /usr/bin/logger "ERROR: RIVM upload failed for $FILE"
+    /usr/bin/logger "ERROR: RIVM upload failed for $FILENAME"
   else
-    /usr/bin/logger "RIVM export successful $FILE uploaded"
-    rm $CSV_DIR/$FILE
+    /usr/bin/logger "RIVM export successful $FILENAME uploaded"
+#    rm $FILENAME
   fi
 else
-  /usr/bin/logger "ERROR: RIVM export failed for $FILE"
+  /usr/bin/logger "ERROR: RIVM export failed for $FILENAME"
 fi
