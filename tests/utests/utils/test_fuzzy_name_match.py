@@ -1,7 +1,7 @@
 import unittest
 from typing import Tuple, Union
 
-import app.harrie5.modules.fuzzy as fuzzy
+from app.harrie5.utils import fuzzy
 
 
 def extract_suffix(string: str) -> Tuple[str, Union[str, None]]:

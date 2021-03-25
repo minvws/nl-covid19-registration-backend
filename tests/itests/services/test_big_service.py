@@ -3,8 +3,6 @@ import unittest
 from app.harrie5.config import config
 from app.harrie5.services.big import BIGOphalenService
 
-config.read("harrie5.conf")
-
 
 class TestBIGOphalenService(unittest.TestCase):
     def setUp(self) -> None:

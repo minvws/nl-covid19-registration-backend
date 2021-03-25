@@ -1,3 +1,4 @@
+import re
 from requests import Session, HTTPError
 import urllib3
 from app.harrie5.config import config
@@ -12,7 +13,7 @@ class HarrieSession(Session):
         self.cert = (config['DEFAULT']['harrie4_cert'], config['DEFAULT']['harrie4_key'])
 
     def join(self, path):
-        return '{}/{}'.format(self._host, path.lstrip('/'))
+        return '{}/{}'.format(self._host, re.sub(r'/{2,}', '/', path.lstrip("/")))
 
     def request(self, method, path, content_type="application/json", **kwargs):  # pylint: disable=arguments-differ
         """Convenience wrapper, fixes url with host part and loads json"""

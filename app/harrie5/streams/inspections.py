@@ -57,3 +57,4 @@ def start(_stream_args: list = None):
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
     stream = Stream(threads)
     stream.run()
+    return stream

@@ -33,6 +33,9 @@ def post_inspection(uuid):
     print("Inspection post on UUID:{}, with data: {}".format(uuid, request.data))
     return make_response({'uuid': uuid, 'status_code': 200})
 
+@api.route('/response_code/<code>', methods=['GET'])
+def get_response_code(code):
+	return make_response(code, code)
 
 if __name__ == '__main__':
     api.run(port=FLASK_PORT, host=FLASK_HOST, ssl_context='adhoc')

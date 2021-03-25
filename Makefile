@@ -24,22 +24,22 @@ clean_venv:
 	@echo "Cleaning venv"
 	@rm -rf .venv
 
+local_install: venv
+	@. .venv/bin/activate; pip install -e .
+
 # Run unit tests and integration tests.
 test: venv
 	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; coverage run --include 'app/*' -m pytest tests
-	@. .venv/bin/activate; coverage report
+	@. .venv/bin/activate; . .env; pytest --cov=app --no-cov-on-fail tests/
 	
 # Run unit tests, do not update docker compose.
 utests: venv
-	@. .venv/bin/activate; coverage run --include 'app/*' -m pytest tests/utests || true
-	@. .venv/bin/activate; coverage report
+	@. .venv/bin/activate; . .env; pytest --cov=app --no-cov-on-fail tests/utests
 
 # Run integration tests.
 itests: venv
 	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; coverage run --include 'app/*' -m pytest tests/itests || true
-	@. .venv/bin/activate; coverage report
+	@. .venv/bin/activate; . .env;pytest --cov=app --no-cov-on-fail tests/itests
 
 mock-services: 
 	./make-mock-services.sh
@@ -48,7 +48,7 @@ badges:
 	# run after qa tools are done. Most useful in the build process.
 	. .venv/bin/activate; coverage-badge -o zeiko_code_coverage.svg
 
-requirements: ## Create a new requirements file, use with care!
+requirements: ## Create a new requirements file, use with care!	
 requirements: .venv/bin/activate
 	@cp requirements.txt requirements.old
 	@. .venv/bin/activate && pip freeze > requirements.txt

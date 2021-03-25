@@ -1,5 +1,6 @@
 from typing import Tuple, Union, List, Dict
 from functools import lru_cache
+import logging
 
 from zeep.xsd import ComplexType
 
@@ -20,19 +21,21 @@ _NAMESPACE = 'ns0'
 
 
 def _has_all_in_paths(paths: List[str], vraag: ComplexType) -> bool:
+    vraag_cursor = vraag
     for path in paths:
         branches = path.split('.')
         for branch in branches:
-            if branch not in vraag:
+            if branch not in vraag_cursor:
                 return False
-            vraag = vraag[branch]
-            if vraag is None or vraag == '':
+            vraag_cursor = vraag_cursor[branch]
+            if vraag_cursor is None or vraag_cursor == '':
                 return False
+        vraag_cursor = vraag
     return True
 
 
 def _check_zoekpaden(vraag: ComplexType) -> bool:
-    for search_path in _ZOEKPADEN:
+    for search_path in _ZOEKPADEN[1:]:
         if _has_all_in_paths(search_path, vraag):
             return True
     return False

@@ -10,8 +10,9 @@ from nacl.encoding import HexEncoder
 from app.harrie5.config import config
 
 
-def create_hsm_dbkey(dbkey):
-    print("Starting the creation of token for provided dbkey")
+def create_hsm_dbkey(dbkey, debug=True):
+    if debug:
+        print("Starting the creation of token for provided dbkey")
 
     hsm_slot_label = config['DEFAULT']['hsm_slot_label']
     pin_file = config['DEFAULT']['hsm_pin_file']
@@ -28,8 +29,9 @@ def create_hsm_dbkey(dbkey):
     key = session.generate_key(pkcs11.KeyType.AES, 256, label=data_label, store=True)
     iv = session.generate_random(128)
 
-    print("New HSM AES key is generated and saved under label: {}".format(data_label))
-    print("Saving data object")
+    if debug:
+        print("New HSM AES key is generated and saved under label: {}".format(data_label))
+        print("Saving data object")
 
     data = {
         'encrypted_key': codecs.encode(key.encrypt(dbkey, mechanism_param=iv), 'hex').decode(),

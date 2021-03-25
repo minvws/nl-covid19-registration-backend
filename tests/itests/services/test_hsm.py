@@ -2,6 +2,7 @@ from os.path import isfile
 from unittest import TestCase, skipIf
 from threading import Thread
 from multiprocessing import Process
+import logging
 
 from asn1crypto.x509 import Certificate
 from asn1crypto.pem import unarmor
@@ -9,7 +10,8 @@ from Crypto.PublicKey.RSA import import_key  # nosec we use pycryptodome, not py
 from Crypto.Cipher import PKCS1_v1_5  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
 
 from app.harrie5.config import config
-from app.harrie5.plugins.hsm import HarrieCrypto
+from app.harrie5.services.hsm import HarrieCrypto
+
 
 class HardwareSecurityModuleTester(TestCase):
     def setUp(self):
@@ -33,10 +35,6 @@ class HardwareSecurityModuleTester(TestCase):
         self.yubiserial = '{:040X}'.format(cert.serial_number)
 
         # set up config to use the simulated environment
-        config.set('DEFAULT', 'hsm_slot_label', 'token')
-        config.set('DEFAULT', 'hsm_pkcs_module', '/usr/lib/softhsm/libsofthsm2.so')
-        config.set('DEFAULT', 'yubi_slot_label', 'yubiemulator')
-        config.set('DEFAULT', 'yubi_pkcs_module', '/usr/lib/softhsm/libsofthsm2.so')
         config.set('DEFAULT', 'yubi_key_serial', self.yubiserial)
 
         self.harriecrypto = HarrieCrypto()

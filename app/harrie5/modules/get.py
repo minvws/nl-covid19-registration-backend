@@ -40,6 +40,8 @@ class Get(HarrieThread, SleeperThread):  # pylint: disable=R0903
                             break
                         # Sleep a little so other threads may start.
                         self.sleep(0.5)
+                        if self.stop_event.is_set():
+                            break
                 else:
                     interval = 1
                 # Get a random message
@@ -50,6 +52,7 @@ class Get(HarrieThread, SleeperThread):  # pylint: disable=R0903
                     continue
                 logging.debug('Processing %s#%s', self.cls.__name__, uuid)
                 message = self.cls(uuid, self.error_queue, payload)
+                message.set_processing(self.name)
                 logging.debug('Created %s#%s', message.__class__.__name__, message.uuid)
                 self.out_queue.put(message)
             except HTTPError as ex:

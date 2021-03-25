@@ -11,9 +11,9 @@ empty dict when no information can be retrieved.
 import logging
 from typing import Any, Dict
 
-# from app.harrie5.services.kvk import KvKOphalenInschrijvingService
+from app.harrie5.services.kvk import KvKOphalenInschrijvingService
 
-_KVK_SERVICE = None  # KvKOphalenInschrijvingService()
+_KVK_SERVICE = KvKOphalenInschrijvingService()
 _EMPTY_DICT = dict()
 
 

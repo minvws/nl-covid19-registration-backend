@@ -2,7 +2,7 @@
 
 import threading
 import logging
-import time
+
 import random
 import json
 from requests import RequestException
@@ -14,7 +14,7 @@ from nacl.encoding import Base64Encoder
 
 from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
-from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.services.hsm import RetrieveHSMKey
 from app.harrie5.modules.thread import SleeperThread
 
 

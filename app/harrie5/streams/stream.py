@@ -7,11 +7,21 @@ from app.harrie5.modules.thread import SleeperThread
 
 class Stream:
 
-    def __init__(self, threads: list=None, signals: list=[signal.SIGABRT, signal.SIGHUP, signal.SIGINT, signal.SIGTERM]):
+    def __init__(self, threads: list=None, signals: list=None):
         self.stop_event = Event()
         self.final_stop = Event()
         self.threads = threads
-        self.signals = signals
+        if signals is not None:
+            self.signals = signals
+        else:
+            self.signals = [signal.SIGABRT, signal.SIGHUP, signal.SIGINT, signal.SIGTERM]
+
+    def __del__(self):
+        logging.debug("Stream object got deconstructed! Resetting signal handling")
+        try:
+            self.reset_signal_handling()
+        except ValueError:
+            logging.debug("Could not reset signal handling, probably not running in main thread")
 
     def handle_stop_signal(self, signalnum, frame):
         signalname = signal.Signals(signalnum).name #pylint: disable=E1101
@@ -43,6 +53,11 @@ class Stream:
             signal.signal(sig, self.handle_stop_signal)
         logging.info("Set up signal handling")
 
+    def reset_signal_handling(self):
+        for sig in self.signals:
+            signal.signal(sig, signal.SIG_DFL)
+        logging.debug("Reset signal handling")
+
     def monitor_threads(self):
         for (name, (thread, (args, kwargs))) in self.threads.items():
             try:
@@ -66,3 +81,4 @@ class Stream:
         while not self.final_stop.is_set():
             self.monitor_threads()
             time.sleep(0.5)
+        self.reset_signal_handling()

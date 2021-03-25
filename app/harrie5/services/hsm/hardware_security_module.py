@@ -7,9 +7,11 @@ from signal import pthread_kill, SIGABRT
 from threading import main_thread
 from logging import critical
 import json
+import logging
 
 from multiprocessing import Process, Queue, Lock
 from codecs import decode
+from threading import Event
 
 from pkcs11 import Object as pkcs11_object, PinIncorrect
 from pkcs11 import lib as pkcs11lib
@@ -199,6 +201,7 @@ class HarrieCrypto:
     def __init__(self):
         cnf = config['DEFAULT']
         self.yubi_key_serial = cnf['yubi_key_serial']
+        # self.stop_event = Event()
         self._utimaco_in_queue = Queue()
         self._yubikey_in_queue = Queue()
         self._utimaco_out_queue = Queue()
@@ -242,8 +245,6 @@ class HarrieCrypto:
             # Hence, we will kill the main process
             # to die when this occurs
             report_and_kill("Yubikey Pin Is Incorrect")
-
-
 
     def decrypt(self, messages, mechanism=Mechanism.RSA_PKCS):
         for key_serial, message in messages.items():

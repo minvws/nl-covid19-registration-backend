@@ -8,7 +8,7 @@ from nacl.encoding import Base64Encoder
 from app.harrie5.model import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.magic import rewrite_key
-from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.services.hsm import RetrieveHSMKey
 
 
 class DecryptEC(HarrieThread):

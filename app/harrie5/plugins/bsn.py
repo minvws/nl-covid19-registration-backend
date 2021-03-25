@@ -3,7 +3,7 @@ from unidecode import unidecode
 from app.harrie5.utils import format as hformat
 
 from app.harrie5.services.bsn import BSNOpvragenService
-import app.harrie5.modules.fuzzy as fuzzy
+import app.harrie5.utils.fuzzy as fuzzy
 
 regex_digits = re.compile(r'\d+$')
 

@@ -28,3 +28,7 @@ harrie-5@.service
 tests/itests/docker-compose.yml
 tests/mock_services/harrie4/env
 ontvanger.pem
+yubi.pem
+testdata-*
+softhsm2.conf
+tokens

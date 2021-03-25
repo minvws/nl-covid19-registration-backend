@@ -10,143 +10,130 @@ on:
     branches: [ develop, master ]
 
 jobs:
-  build:
-
+  code-quality:
     runs-on: ubuntu-20.04
 
-    services:
-      postgres:
-        image: postgres:12.5
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ci_db_test
-        ports:
-          - 5432:5432
-        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v2
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v2
+        with:
+          python-version: 3.8
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8
+      - name: Lint with flake8
+        run: |
+          # stop the build if there are Python syntax errors or undefined names
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+      - name: Lint with pylint
+        run: make lint
+      - name: Audit with bandid
+        run: make audit
+  tests:
+    runs-on: ubuntu-20.04
 
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up Python 3.8
-      uses: actions/setup-python@v2
-      with:
-        python-version: 3.8
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install flake8
-        sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
-    - name: Lint with flake8
-      run: |
-        # stop the build if there are Python syntax errors or undefined names
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-    - name: Lint with pylint
-      run: make lint
-    - name: Audit with bandid
-      run: make audit
-    - name: Create softhsm
-      run: |
-        PIN=0000
-        mkdir certs
-        mkdir secrets
-        echo $PIN > certs/hsm.pin
-        echo $PIN > secrets/yubikey.pin
-        export GNUTLS_PIN=$PIN
-        export GNUTLS_SO_PIN=$PIN
-        PWD=$(pwd)
-        export SOFTHSM2_CONF=$PWD/softhsm2.conf
-        mkdir tokens
-        {
-          echo "directories.tokendir = $PWD/tokens/"
-          echo "objectstore.backend = file"
-          echo "log.level = ERROR"
-          echo "slots.removable = false"
-        } > softhsm2.conf
-
-        softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
-        TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
-        p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --outfile "ontvanger.pub" --login
-        openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > ontvanger.pem
-        LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
-        p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
-        p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
-
-        softhsm2-util --init-token --free --label yubiemulator --so-pin $PIN --pin $PIN
-        TOKEN=$(p11tool --list-token-urls | grep yubiemulator | head -n 1)
-        p11tool --generate-rsa --bits 2048 --label "KEY MAN key" "$TOKEN" --outfile "yubi.pub" --login
-        openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > yubi.pem
-        export SOFTHSM2_CONF=$PWD/softhsm2.conf
-    - name: Fill Jinja2 config
-      run: |
-        echo '{
-                  "software_run_dir": "",
-                  "app": {
-                      "h4_url": "https://harrie4.localdev:8444",
-                      "h4_cert_file": "certs/harrie4.localdev.crt",
-                      "h4_key_file": "certs/harrie4.localdev.key",
-                      "ec_priv_key_file": "certs/ec.priv",
-                      "db_key_file": "secrets/db.key",
-                      "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
-                      "log": {
-                          "location": "/dev/log",
-                          "level": "DEBUG"
-                      },
-                      "db": {
-                          "host": "localhost",
-                          "port": 5432,
-                          "username": "postgres",
-                          "password": "postgres",
-                          "database": "ci_db_test",
-                          "sslmode": false,
-                          "ssl_root_cert": null,
-                          "ssl_cert": null,
-                          "ssl_key": null
-                      },
-                      "hsm": {
-                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
-                          "slot_label": "token",
-                          "pin_file": "certs/hsm.pin"
-                      },
-                      "yubi": {
-                          "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
-                          "slot_label": "token",
-                          "pin_file": "secrets/yubikey.pin",
-                          "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
-                      },
-                      "bsn": {
-                          "server_cert_file": "resources/cert/bsn-server-test-crt.key",
-                          "wsdl_env": "dev"
-                      },
-                      "kvk": {
-                          "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
-                          "wsdl_env": "dev"
-                      },
-                      "rivm_export": {
-                          "certificate": "certs/export.pem"
-                      }
-                  }
-              }' > dev.conf.json
-              mkdir -p secrets
-              echo '0000' > secrets/yubikey.pin
-              echo '0000' > secrets/hsm.pin
-        make config
-    - name: Create EC keypair
-      run: |
-        mkdir -p secrets
-        php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
-    - name: Test with unittest
-      run: SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
-    - name: Make Coverage Badge
-      run: make badges
-    - name: Copy code coverage to reporting server
-      # This uploads _two_ files because it looks like this software doesn't understand one and is not tested for it.
-      uses: appleboy/scp-action@master
-      with:
-        host: ${{ secrets.reporting_ssh_host }}
-        username: ${{ secrets.reporting_ssh_user }}
-        key: ${{ secrets.reporting_ssh_key }}
-        port: "22"
-        source: "zeiko_code_coverage.svg,README.md"
-        target: "~/html/badges/"
+      - uses: actions/checkout@v2
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v2
+        with:
+          python-version: 3.8
+      - name: Create Self-signed CA
+        uses: kofemann/action-create-certificate@v0.0.4
+        with:
+          hostcert: 'harrie4.localdev.crt'
+          hostkey: 'harrie4.localdev.key'
+      - name: Move Self-signed CA
+        run: |
+          mkdir -p certs
+          chmod +rwx certs
+          sudo chmod +r harrie4.localdev.crt
+          sudo chmod +r harrie4.localdev.key
+          mv harrie4.localdev.crt certs/
+          mv harrie4.localdev.key certs/
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          make requirements-dev
+          sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
+      - name: Create softhsm
+        run: |
+          sh ./github_create_softhsm.sh
+      - name: Fill Jinja2 config
+        run: |
+          echo '{
+                    "software_run_dir": "",
+                    "app": {
+                        "h4_url": "https://harrie4.localdev:8444",
+                        "h4_cert_file": "certs/harrie4.localdev.crt",
+                        "h4_key_file": "certs/harrie4.localdev.key",
+                        "ec_priv_key_file": "certs/ec.priv",
+                        "db_key_file": "secrets/db.key",
+                        "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
+                        "log": {
+                            "location": "/dev/log",
+                            "level": "DEBUG"
+                        },
+                        "db": {
+                            "host": "localhost",
+                            "port": 5432,
+                            "username": "postgres",
+                            "password": "postgres",
+                            "database": "ci_db_test",
+                            "sslmode": false,
+                            "ssl_root_cert": null,
+                            "ssl_cert": null,
+                            "ssl_key": null
+                        },
+                        "hsm": {
+                            "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+                            "slot_label": "token",
+                            "pin_file": "certs/hsm.pin"
+                        },
+                        "yubi": {
+                            "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+                            "slot_label": "yubiemulator",
+                            "pin_file": "secrets/yubikey.pin",
+                            "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
+                        },
+                        "bsn": {
+                            "server_cert_file": "resources/cert/bsn-server-test-crt.key",
+                            "wsdl_env": "dev"
+                        },
+                        "kvk": {
+                            "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",
+                            "wsdl_env": "dev"
+                        },
+                        "rivm_export": {
+                            "certificate": "certs/export.pem"
+                        }
+                    }
+                }' > dev.conf.json
+                mkdir -p secrets
+                echo '0000' > secrets/yubikey.pin
+                echo '0000' > secrets/hsm.pin
+          make config
+      - name: Create EC keypair
+        run: |
+          mkdir -p secrets
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+      - name: Test with unittest
+        run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
+      - name: Make Coverage Badge
+        run: |
+          make badges
+      - name: Copy code coverage to reporting server
+        # This uploads _two_ files because it looks like this software doesn't understand one and is not tested for it.
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.reporting_ssh_host }}
+          username: ${{ secrets.reporting_ssh_user }}
+          key: ${{ secrets.reporting_ssh_key }}
+          port: "22"
+          source: "zeiko_code_coverage.svg,README.md"
+          target: "~/html/badges/"

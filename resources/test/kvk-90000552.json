@@ -1,0 +1,638 @@
+{
+  "XMLName": {
+    "Space": "http://schemas.kvk.nl/schemas/hrip/dataservice/2015/02",
+    "Local": "ophalenInschrijvingResponse"
+  },
+  "meldingen": {
+    "informatie": [
+      {
+        "code": "IPD0000",
+        "omschrijving": "Het product is succesvol geproduceerd",
+        "referentie": "90000552"
+      }
+    ]
+  },
+  "peilmoment": "20200924122839746",
+  "product": {
+    "maatschappelijkeActiviteit": {
+      "XMLName": {
+        "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+        "Local": "maatschappelijkeActiviteit"
+      },
+      "registratie": {
+        "datumAanvang": "20161013",
+        "registratieTijdstip": "20161014145157037"
+      },
+      "kvkNummer": "90000552",
+      "nonMailing": {
+        "code": "J",
+        "omschrijving": "Ja",
+        "referentieType": "geenRT"
+      },
+      "incidenteelUitlenenArbeidskrachten": {
+        "code": "N",
+        "omschrijving": "Nee",
+        "referentieType": "geenRT"
+      },
+      "bezoekLocatie": {
+        "registratie": {
+          "datumAanvang": "20161013",
+          "registratieTijdstip": "20161014145157037"
+        },
+        "afgeschermd": {
+          "code": "N",
+          "omschrijving": "Nee",
+          "referentieType": "geenRT"
+        },
+        "adres": {
+          "binnenlandsAdres": {
+            "XMLName": {
+              "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+              "Local": "binnenlandsAdres"
+            },
+            "straatnaam": "Croleskwartier",
+            "huisnummer": 42,
+            "postcode": {
+              "cijfercombinatie": "8651",
+              "lettercombinatie": "HE"
+            },
+            "plaats": "IJlst",
+            "bagId": {
+              "identificatieNummeraanduiding": "0074999999803156",
+              "identificatieAdresseerbaarObject": "0074999999876765"
+            }
+          }
+        },
+        "volledigAdres": "Croleskwartier 42 8651HE IJlst"
+      },
+      "postLocatie": {
+        "registratie": {
+          "datumAanvang": "20161013",
+          "registratieTijdstip": "20161014145157037"
+        },
+        "afgeschermd": {
+          "code": "N",
+          "omschrijving": "Nee",
+          "referentieType": "geenRT"
+        },
+        "adres": {
+          "binnenlandsAdres": {
+            "XMLName": {
+              "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+              "Local": "binnenlandsAdres"
+            },
+            "straatnaam": "Croleskwartier",
+            "huisnummer": 42,
+            "postcode": {
+              "cijfercombinatie": "8651",
+              "lettercombinatie": "HE"
+            },
+            "plaats": "IJlst",
+            "bagId": {
+              "identificatieNummeraanduiding": "0074999999803156",
+              "identificatieAdresseerbaarObject": "0074999999876765"
+            }
+          }
+        },
+        "volledigAdres": "Croleskwartier 42 8651HE IJlst"
+      },
+      "naam": "Local zimelectrics B.V.",
+      "manifesteertZichAls": {
+        "relatieRegistratie": {
+          "datumAanvang": "20161013",
+          "registratieTijdstip": "20161014145157037"
+        },
+        "onderneming": {
+          "XMLName": {
+            "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+            "Local": "onderneming"
+          },
+          "registratie": {
+            "datumAanvang": "20161013",
+            "registratieTijdstip": "20161014145157037"
+          },
+          "kvkNummer": "90000552",
+          "sbiActiviteit": [
+            {
+              "registratie": {
+                "datumAanvang": "20161013",
+                "registratieTijdstip": "20161014145157037"
+              },
+              "sbiCode": {
+                "code": "6311",
+                "omschrijving": "Gegevensverwerking, webhosting en aanverwante activiteiten",
+                "referentieType": "ActiviteitCode"
+              },
+              "isHoofdactiviteit": {
+                "code": "J",
+                "omschrijving": "Ja",
+                "referentieType": "geenRT"
+              }
+            },
+            {
+              "registratie": {
+                "datumAanvang": "20161013",
+                "registratieTijdstip": "20161014145157037"
+              },
+              "sbiCode": {
+                "code": "6312",
+                "omschrijving": "Webportals",
+                "referentieType": "ActiviteitCode"
+              },
+              "isHoofdactiviteit": {
+                "code": "N",
+                "omschrijving": "Nee",
+                "referentieType": "geenRT"
+              }
+            }
+          ],
+          "handeltOnder": [
+            {
+              "handelsnaam": {
+                "registratie": {
+                  "datumAanvang": "20170502",
+                  "registratieTijdstip": "20170504160222846"
+                },
+                "naam": "Local zimelectrics B.V."
+              }
+            },
+            {
+              "handelsnaam": {
+                "registratie": {
+                  "datumAanvang": "20170407",
+                  "registratieTijdstip": "20170410093136510"
+                },
+                "naam": "Local zimelectrics B.V. de tweede",
+                "volgorde": 1
+              }
+            }
+          ],
+          "wordtUitgeoefendIn": [
+            {
+              "relatieRegistratie": {
+                "datumAanvang": "20161013",
+                "registratieTijdstip": "20161014145157037"
+              },
+              "commercieleVestiging": {
+                "XMLName": {
+                  "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+                  "Local": "commercieleVestiging"
+                },
+                "registratie": {
+                  "datumAanvang": "20161013",
+                  "registratieTijdstip": "20161014145157037"
+                },
+                "vestigingsnummer": "990000787722",
+                "bezoekLocatie": {
+                  "registratie": {
+                    "datumAanvang": "20161013",
+                    "registratieTijdstip": "20161014145157037"
+                  },
+                  "afgeschermd": {
+                    "code": "N",
+                    "omschrijving": "Nee",
+                    "referentieType": "geenRT"
+                  },
+                  "adres": {
+                    "binnenlandsAdres": {
+                      "XMLName": {
+                        "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+                        "Local": "binnenlandsAdres"
+                      },
+                      "straatnaam": "Croleskwartier",
+                      "huisnummer": 42,
+                      "postcode": {
+                        "cijfercombinatie": "8651",
+                        "lettercombinatie": "HE"
+                      },
+                      "plaats": "IJlst",
+                      "bagId": {
+                        "identificatieNummeraanduiding": "0074999999803156",
+                        "identificatieAdresseerbaarObject": "0074999999876765"
+                      }
+                    }
+                  },
+                  "volledigAdres": "Croleskwartier 42 8651HE IJlst"
+                },
+                "eersteHandelsnaam": "Local zimelectrics B.V.",
+                "activiteiten": {
+                  "omschrijving": "Het uitvoeren, beheren en onderhouden van een digital engagement platform voor zichzelf en anderen, alsmede het beheer van alle vormen van gebruikersgegevens en andere data.",
+                  "sbiActiviteit": [
+                    {
+                      "registratie": {
+                        "datumAanvang": "20161013",
+                        "registratieTijdstip": "20161014145157037"
+                      },
+                      "sbiCode": {
+                        "code": "6311",
+                        "omschrijving": "Gegevensverwerking, webhosting en aanverwante activiteiten",
+                        "referentieType": "ActiviteitCode"
+                      },
+                      "isHoofdactiviteit": {
+                        "code": "J",
+                        "omschrijving": "Ja",
+                        "referentieType": "geenRT"
+                      }
+                    },
+                    {
+                      "registratie": {
+                        "datumAanvang": "20161013",
+                        "registratieTijdstip": "20161014145157037"
+                      },
+                      "sbiCode": {
+                        "code": "6312",
+                        "omschrijving": "Webportals",
+                        "referentieType": "ActiviteitCode"
+                      },
+                      "isHoofdactiviteit": {
+                        "code": "N",
+                        "omschrijving": "Nee",
+                        "referentieType": "geenRT"
+                      }
+                    }
+                  ],
+                  "exporteert": {
+                    "code": "N",
+                    "omschrijving": "Nee",
+                    "referentieType": "geenRT"
+                  },
+                  "importeert": {
+                    "code": "N",
+                    "omschrijving": "Nee",
+                    "referentieType": "geenRT"
+                  }
+                },
+                "handeltOnder": [
+                  {
+                    "relatieRegistratie": {
+                      "datumAanvang": "20170502",
+                      "registratieTijdstip": "20170504160222846"
+                    },
+                    "handelsnaam": {
+                      "registratie": {
+                        "datumAanvang": "20170502",
+                        "registratieTijdstip": "20170504160222846"
+                      },
+                      "naam": "Local zimelectrics B.V."
+                    }
+                  },
+                  {
+                    "relatieRegistratie": {
+                      "datumAanvang": "20170407",
+                      "registratieTijdstip": "20170410093136510"
+                    },
+                    "handelsnaam": {
+                      "registratie": {
+                        "datumAanvang": "20170407",
+                        "registratieTijdstip": "20170410093136510"
+                      },
+                      "naam": "Local zimelectrics B.V. de tweede",
+                      "volgorde": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "wordtGeleidVanuit": {
+        "commercieleVestiging": {
+          "XMLName": {
+            "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+            "Local": "commercieleVestiging"
+          },
+          "registratie": {
+            "datumAanvang": "20161013",
+            "registratieTijdstip": "20161014145157037"
+          },
+          "vestigingsnummer": "990000787722",
+          "bezoekLocatie": {
+            "registratie": {
+              "datumAanvang": "20161013",
+              "registratieTijdstip": "20161014145157037"
+            },
+            "afgeschermd": {
+              "code": "N",
+              "omschrijving": "Nee",
+              "referentieType": "geenRT"
+            },
+            "adres": {
+              "binnenlandsAdres": {
+                "XMLName": {
+                  "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+                  "Local": "binnenlandsAdres"
+                },
+                "straatnaam": "Croleskwartier",
+                "huisnummer": 42,
+                "postcode": {
+                  "cijfercombinatie": "8651",
+                  "lettercombinatie": "HE"
+                },
+                "plaats": "IJlst",
+                "bagId": {
+                  "identificatieNummeraanduiding": "0074999999803156",
+                  "identificatieAdresseerbaarObject": "0074999999876765"
+                }
+              }
+            },
+            "volledigAdres": "Croleskwartier 42 8651HE IJlst"
+          },
+          "eersteHandelsnaam": "Local zimelectrics B.V.",
+          "activiteiten": {
+            "omschrijving": "Het uitvoeren, beheren en onderhouden van een digital engagement platform voor zichzelf en anderen, alsmede het beheer van alle vormen van gebruikersgegevens en andere data.",
+            "sbiActiviteit": [
+              {
+                "registratie": {
+                  "datumAanvang": "20161013",
+                  "registratieTijdstip": "20161014145157037"
+                },
+                "sbiCode": {
+                  "code": "6311",
+                  "omschrijving": "Gegevensverwerking, webhosting en aanverwante activiteiten",
+                  "referentieType": "ActiviteitCode"
+                },
+                "isHoofdactiviteit": {
+                  "code": "J",
+                  "omschrijving": "Ja",
+                  "referentieType": "geenRT"
+                }
+              },
+              {
+                "registratie": {
+                  "datumAanvang": "20161013",
+                  "registratieTijdstip": "20161014145157037"
+                },
+                "sbiCode": {
+                  "code": "6312",
+                  "omschrijving": "Webportals",
+                  "referentieType": "ActiviteitCode"
+                },
+                "isHoofdactiviteit": {
+                  "code": "N",
+                  "omschrijving": "Nee",
+                  "referentieType": "geenRT"
+                }
+              }
+            ],
+            "exporteert": {
+              "code": "N",
+              "omschrijving": "Nee",
+              "referentieType": "geenRT"
+            },
+            "importeert": {
+              "code": "N",
+              "omschrijving": "Nee",
+              "referentieType": "geenRT"
+            }
+          },
+          "handeltOnder": [
+            {
+              "relatieRegistratie": {
+                "datumAanvang": "20170502",
+                "registratieTijdstip": "20170504160222846"
+              },
+              "handelsnaam": {
+                "registratie": {
+                  "datumAanvang": "20170502",
+                  "registratieTijdstip": "20170504160222846"
+                },
+                "naam": "Local zimelectrics B.V."
+              }
+            },
+            {
+              "relatieRegistratie": {
+                "datumAanvang": "20170407",
+                "registratieTijdstip": "20170410093136510"
+              },
+              "handelsnaam": {
+                "registratie": {
+                  "datumAanvang": "20170407",
+                  "registratieTijdstip": "20170410093136510"
+                },
+                "naam": "Local zimelectrics B.V. de tweede",
+                "volgorde": 1
+              }
+            }
+          ]
+        }
+      },
+      "heeftAlsEigenaar": {
+        "relatieRegistratie": {
+          "datumAanvang": "20161013",
+          "registratieTijdstip": "20161014145157037"
+        },
+        "rechtspersoon": {
+          "XMLName": {
+            "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+            "Local": "rechtspersoon"
+          },
+          "extraElementen": {
+            "extraElement": [
+              {
+                "-": "20170502",
+                "naam": "datumAanvangStatuten"
+              },
+              {
+                "-": "20170502",
+                "naam": "datumAkteStatuten"
+              }
+            ]
+          },
+          "registratie": {
+            "datumAanvang": "20161013",
+            "registratieTijdstip": "20161014145157037"
+          },
+          "persoonRechtsvorm": "Besloten Vennootschap",
+          "volledigeNaam": "Local zimelectrics B.V.",
+          "uitgebreideRechtsvorm": "Besloten Vennootschap",
+          "heeft": [
+            {
+              "bestuursfunctie": {
+                "registratie": {
+                  "datumAanvang": "20161013",
+                  "registratieTijdstip": "20161014145157037"
+                },
+                "functietitel": {
+                  "registratie": {
+                    "datumAanvang": "20161013",
+                    "registratieTijdstip": "20161014145157037"
+                  },
+                  "titel": "Directeur",
+                  "isStatutaireTitel": {
+                    "code": "J",
+                    "omschrijving": "Ja",
+                    "referentieType": "geenRT"
+                  }
+                },
+                "functie": {
+                  "code": "02",
+                  "omschrijving": "Bestuurder",
+                  "referentieType": "FunctionarisRol"
+                },
+                "bevoegdheid": {
+                  "registratie": {
+                    "datumAanvang": "20170803",
+                    "registratieTijdstip": "20170823121556900"
+                  },
+                  "soort": {
+                    "code": "gb",
+                    "omschrijving": "Gezamenlijk bevoegd",
+                    "referentieType": "SoortBevoegdheidBestuurder"
+                  },
+                  "isBevoegdMetAnderePersonen": {
+                    "code": "N",
+                    "omschrijving": "Nee",
+                    "referentieType": "geenRT"
+                  }
+                }
+              }
+            },
+            {
+              "overigeFunctionaris": {
+                "registratie": {
+                  "datumAanvang": "20161013",
+                  "registratieTijdstip": "20161014145157037"
+                },
+                "functie": {
+                  "code": "08",
+                  "omschrijving": "Enig aandeelhouder",
+                  "referentieType": "FunctionarisRol"
+                }
+              }
+            },
+            {
+              "bestuursfunctie": {
+                "registratie": {
+                  "datumAanvang": "20170803",
+                  "registratieTijdstip": "20170823121556900"
+                },
+                "functietitel": {
+                  "registratie": {
+                    "datumAanvang": "20170803",
+                    "registratieTijdstip": "20170823121556900"
+                  },
+                  "titel": "Directeur",
+                  "isStatutaireTitel": {
+                    "code": "J",
+                    "omschrijving": "Ja",
+                    "referentieType": "geenRT"
+                  }
+                },
+                "functie": {
+                  "code": "02",
+                  "omschrijving": "Bestuurder",
+                  "referentieType": "FunctionarisRol"
+                },
+                "bevoegdheid": {
+                  "registratie": {
+                    "datumAanvang": "20170803",
+                    "registratieTijdstip": "20170823121556900"
+                  },
+                  "soort": {
+                    "code": "gb",
+                    "omschrijving": "Gezamenlijk bevoegd",
+                    "referentieType": "SoortBevoegdheidBestuurder"
+                  },
+                  "isBevoegdMetAnderePersonen": {
+                    "code": "N",
+                    "omschrijving": "Nee",
+                    "referentieType": "geenRT"
+                  }
+                }
+              }
+            }
+          ],
+          "rsin": "992063863",
+          "naamgeving": {
+            "registratie": {
+              "datumAanvang": "20170502",
+              "registratieTijdstip": "20170504160222846"
+            },
+            "naam": "Local zimelectrics B.V."
+          },
+          "rechtsvorm": {
+            "code": "BV",
+            "omschrijving": "Besloten Vennootschap",
+            "referentieType": "Rechtsvorm"
+          },
+          "statutaireZetel": "Nepplaats",
+          "aanvangStatutaireZetel": "20161013",
+          "datumAkteOprichting": "20161013",
+          "datumOprichting": "20161013",
+          "datumEersteInschrijvingHandelsregister": "20161014",
+          "datumAkteStatutenwijziging": "20170502",
+          "stelselInrichting": {
+            "code": "D",
+            "omschrijving": "Dualistisch",
+            "referentieType": "StelselInrichting"
+          },
+          "structuur": {
+            "code": "GS",
+            "omschrijving": "Gewone structuur",
+            "referentieType": "RechtsvormStructuur"
+          },
+          "geplaatstKapitaal": {
+            "registratie": {
+              "datumAanvang": "20161013",
+              "registratieTijdstip": "20161014145157037"
+            },
+            "bedrag": {
+              "waarde": 1,
+              "valuta": {
+                "code": "EUR",
+                "omschrijving": "Euro",
+                "referentieType": "Valuta"
+              }
+            }
+          },
+          "gestortKapitaal": {
+            "registratie": {
+              "datumAanvang": "20161013",
+              "registratieTijdstip": "20161014145157037"
+            },
+            "bedrag": {
+              "waarde": 1,
+              "valuta": {
+                "code": "EUR",
+                "omschrijving": "Euro",
+                "referentieType": "Valuta"
+              }
+            }
+          },
+          "bezoekLocatie": {
+            "registratie": {
+              "datumAanvang": "20161013",
+              "registratieTijdstip": "20161014145157037"
+            },
+            "afgeschermd": {
+              "code": "N",
+              "omschrijving": "Nee",
+              "referentieType": "geenRT"
+            },
+            "adres": {
+              "binnenlandsAdres": {
+                "XMLName": {
+                  "Space": "http://schemas.kvk.nl/schemas/hrip/catalogus/2015/02",
+                  "Local": "binnenlandsAdres"
+                },
+                "straatnaam": "Croleskwartier",
+                "huisnummer": 42,
+                "postcode": {
+                  "cijfercombinatie": "8651",
+                  "lettercombinatie": "HE"
+                },
+                "plaats": "IJlst",
+                "bagId": {
+                  "identificatieNummeraanduiding": "0074999999803156",
+                  "identificatieAdresseerbaarObject": "0074999999876765"
+                }
+              }
+            },
+            "volledigAdres": "Croleskwartier 42 8651HE IJlst"
+          }
+        }
+      }
+    }
+  }
+}

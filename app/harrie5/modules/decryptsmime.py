@@ -1,5 +1,6 @@
 import json
 import queue
+import logging
 from typing import Union
 import asn1crypto
 import asn1crypto.cms
@@ -8,7 +9,7 @@ import pkcs11
 from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
 from app.harrie5.model import Message
 from app.harrie5.modules.thread import HarrieThread
-from app.harrie5.plugins.hsm import HarrieCrypto
+from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 
 
 class DecryptSMIME(HarrieThread):
@@ -46,3 +47,8 @@ class DecryptSMIME(HarrieThread):
             padded = cipher.decrypt(enc_content)
             # Get the JSON from the padded string (remove padidng ofcourse)
             message.rsa_decrypted = json.loads(padded[: -padded[-1]])
+
+    def stop(self):
+        logging.debug('Stopping thread %s cleanly', self.name)
+        self.in_queue.put("stop")
+        self.stop_event.set()

@@ -1,8 +1,7 @@
 import os
 import pytest
 
-from requests import Session
-
+from app.harrie5.utils.api import HarrieSession
 from testcontainers.compose import DockerCompose
 from testcontainers.postgres import PostgresContainer
 
@@ -15,7 +14,7 @@ POSTGRES_DB = os.environ.get("TEST_POSTGRES_DB", "test")
 
 
 # TODO: import backend_db structures
-@pytest.fixture(scope='session', autouse=True)
+@pytest.fixture(scope='session')
 def backend_db():
     print("\n Creating Postgresql Test database...")
     psql = PostgresContainer('postgres:11.3-alpine', user=POSTGRES_USER, password=POSTGRES_PASSWORD, dbname=POSTGRES_DB)
@@ -27,7 +26,7 @@ def backend_db():
     psql.stop()
 
 
-@pytest.fixture(scope='session', autouse=True)
+@pytest.fixture(scope='session')
 def composer():
     # Create harrie4 docker container running a small testing application
     print("\n Creating all composer services...")
@@ -55,7 +54,7 @@ def composer():
 
 @pytest.fixture(scope='session', autouse=True)
 def harrie4_session():
-    session = Session()
+    session = HarrieSession()
     session.verify = False
     yield session
     session.close()

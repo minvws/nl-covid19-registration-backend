@@ -9,3 +9,4 @@ def start(_stream_args: list = None):
     threads = {t.name: (t, (None,None)) for t in threads}  # pylint: disable=no-member
     stream = Stream(threads)
     stream.run()
+    return stream

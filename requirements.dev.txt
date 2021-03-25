@@ -9,4 +9,7 @@ Jinja2
 coverage-badge
 sqlalchemy
 pytest
+pytest-cov
+pytest-mock
 testcontainers
+tblib

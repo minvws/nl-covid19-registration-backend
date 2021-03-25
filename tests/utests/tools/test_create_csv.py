@@ -6,9 +6,9 @@ import json
 import pytz
 
 from tools import create_csv as dut
-from .mock.database import MockDatabaseConnection
-from .mock.nacl import MockBox
-from .mock.plugins import MockPlugins, MockTransformer
+from ...mock_classes.database import MockDatabaseConnection
+from ...mock_classes.nacl import MockBox
+from ...mock_classes.plugins import MockPlugins, MockTransformer
 
 
 def decrypt(data, keyfile):

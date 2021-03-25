@@ -26,7 +26,7 @@ from app.harrie5.modules.enrich import Enrich
 from app.harrie5.modules.notify import Notify
 from app.harrie5.modules.write import WriteVaccinations
 
-from .utils.regexmatcher import RegexMatcher
+from ...utils.regexmatcher import RegexMatcher
 
 
 AESKEY = b'kZXbqaiNff2SGmal+FmHbzDHg22nZm8VM5PSiVZgk98='
@@ -72,6 +72,8 @@ def get_free_port():
     return port
 
 
+#TODO: rename to VaccinationMessagePath
+#TODO: Use harrie4 mock
 class TestPath(unittest.TestCase):
     @unittest.skipIf(not os.path.isfile('test.msg'), "test.msg not found, cannot run test.")
     def setUp(self):

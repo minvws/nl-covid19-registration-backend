@@ -8,7 +8,7 @@ import argparse
 import importlib
 from typing import List
 from app.harrie5.config import config
-from app.harrie5.plugins.hsm import HarrieCrypto
+from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 
 class ColorFormatter(logging.Formatter):
     """Logging Formatter to add colors and count warning / errors"""
@@ -115,7 +115,6 @@ def available_streams() -> List[str]:
     return [
         f.replace('.py', '') for f in files if not f.startswith('.') and not f.startswith('_') and f.endswith('.py')
     ]
-
 
 if __name__ == '__main__':
     requested_stream, stream_args = configure_application()  # pylint: disable=invalid-name

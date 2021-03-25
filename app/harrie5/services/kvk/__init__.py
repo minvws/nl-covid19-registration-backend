@@ -1,25 +1,19 @@
 import re
 from functools import lru_cache
 from typing import Dict, Any, Union
+import requests
 
-
-from app.harrie5.services import AbstractSecureSOAPService
-
-_DATASERVICE_WSDL = "kvkdataservice.wsdl"
+_DATASERVICE_URL = "http://127.0.0.1:8421"
 _VALIDATION_REGEX = re.compile("[0-9]{8}")
 
 
-class KvKOphalenInschrijvingService(AbstractSecureSOAPService):
+class KvKOphalenInschrijvingService:
     """
     Chamber of Commerce service to retrieve registration data.
     """
 
     def __init__(self):
-        # signature = Signature("resources/cert/h5.test.brba.nl.key", "resources/cert/h5.test.brba.nl.cer")
-        super().__init__("kvk", _DATASERVICE_WSDL)  # , signature)
-
-    def init_service(self):
-        self.service = self.client.service.ophalenInschrijving
+        super().__init__()
 
     @lru_cache(maxsize=7)
     def retrieve(self, kvk: str) -> Union[Dict[str, Any], None]:
@@ -32,14 +26,18 @@ class KvKOphalenInschrijvingService(AbstractSecureSOAPService):
         if _VALIDATION_REGEX.fullmatch(kvk) is None:
             raise ValueError('KvK number does not comply')
 
-        _ophalen_request = self.factory.InschrijvingRequestType(
-            klantreferentie='my-reference',
-            kvkNummer=kvk,
-            # rsin=None,
-        )
+        try:
+            out = self.do_request(kvk)
+        except Exception:
+            raise ValueError('KvK service returned an error')
 
-        # TODO This is a stub for as long as we do not yet have the full KvK details to complete this service
-        if kvk == "99999999":
+        return out
+
+    def do_request(self, kvk: str) -> Union[Dict[str, Any], None]:
+        resp = requests.get(_DATASERVICE_URL + "/query/" + kvk)
+
+        # Error while fetching data from URL
+        if resp.status_code != 200:
             return None
 
-        return dict(kvkNumber=kvk, message="Nog geen aanvullende informatie van de Kamer van Koophandel kunnen ophalen")
+        return dict(kvkNumber=kvk, json=resp.json())

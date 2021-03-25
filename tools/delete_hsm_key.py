@@ -8,8 +8,9 @@ from nacl.encoding import HexEncoder
 from app.harrie5.config import config
 
 
-def delete_hsm_dbkey(dbkey):
-    print("Deleting object and keys for the provided dbkey")
+def delete_hsm_dbkey(dbkey, debug=True):
+    if debug:
+        print("Deleting object and keys for the provided dbkey")
 
     hsm_slot_label = config['DEFAULT']['hsm_slot_label']
     pin_file = config['DEFAULT']['hsm_pin_file']
@@ -38,7 +39,8 @@ def delete_hsm_dbkey(dbkey):
         next(session.get_objects(key_attr))
         next(session.get_objects(data_attr))
     except StopIteration:
-        print("Trying to delete non-existing dbkey objects. Either key or data object does not exist. Quitting.")
+        if debug:
+            print("Trying to delete non-existing dbkey objects. Either key or data object does not exist. Quitting.")
         return
 
     # Remove keys
@@ -50,7 +52,8 @@ def delete_hsm_dbkey(dbkey):
         data_object.destroy()
 
     session.close()
-    print("Done.")
+    if debug:
+        print("Done.")
 
 
 if __name__ == "__main__":

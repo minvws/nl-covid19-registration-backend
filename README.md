@@ -23,11 +23,19 @@ What it might do in the future:
 # When using virtualenv
 make venv
 make requirements
+make config
 ```
 
 ## Unit testing
+To start testing you need to make sure pytest and testcontainers have been installed (defined in requirements-dev.txt, use `make requirements-dev`). In order to start testing you 
+also need to install the harrie5 app locally. This is done by executing the command `make local_install`.
+
+You can run 3 types of tests: all tests, integration tests & unittests. Respectively:
+
 ```bash
 make test
+make itests
+make utests
 ```
 
 ## Running
