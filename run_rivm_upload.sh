@@ -10,7 +10,7 @@ CSV_DIR=/usr/local/harrie5/csv_files
 cd $CODE_DIR
 source .venv/bin/activate
 
-FILENAME=BRBA-B0001-$CSV_DIR/$(date +%Y%m%d%H%M).csv.smime
+FILENAME=$CSV_DIR/BRBA-B0001-$(date +%Y%m%d%H%M).csv.smime
 
 # Generate the export file.
 python -m tools.create_csv -e -o $FILENAME
