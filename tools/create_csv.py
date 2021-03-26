@@ -1,5 +1,5 @@
 #!/bin/env python3
-
+import base64
 import json
 import argparse
 import csv
@@ -166,7 +166,8 @@ class ExportRow:
     def _decrypt(self, mykeyid, mybox) -> dict:
         payload = self._row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
-        if payload['keyid'] != mykeyid:
+        myhexkeyid = "".join(format(x, '02x') for x in base64.b64decode(mykeyid))
+        if payload['keyid'] != mykeyid and payload['keyid'] != myhexkeyid:
             raise ValueError('cannot decrypt; mismatching keyid')
         decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
