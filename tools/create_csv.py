@@ -19,6 +19,7 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules  #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
+from app.harrie5.services.hsm import RetrieveHSMKey
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
@@ -406,13 +407,7 @@ if __name__ == '__main__':
         sys.exit(1)
 
     # Load keys
-    keyfile = config['DEFAULT']['encrypt_key_file']
-    try:
-        with open(keyfile, 'r') as infile:
-            key = infile.read().strip()
-    except IOError as error:
-        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', error) from error
-    keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
+    keyid, key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
     # fmt: off

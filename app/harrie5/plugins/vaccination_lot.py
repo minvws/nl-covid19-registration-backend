@@ -28,3 +28,20 @@ def validate(date_enc, lot_number):
         raise Exception("Vaccination date is before lot delivery date")
 
     return True
+
+
+def transformargs():
+    """Returns a list of arguments that must be passed to transform.
+    Using this construction ensures a transformation function only receives
+    the data it must transform and nothing else.
+    """
+    return ['lot_number']
+
+
+def transform(lot_number):
+    lot_number = _service.to_valid_lot_number(lot_number)
+    hpk_code = _service.get_hpk_code(lot_number)
+    return {
+        'lot_number': lot_number,
+        'hpk_code': hpk_code
+    }

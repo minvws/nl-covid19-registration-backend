@@ -21,7 +21,7 @@ def test_service_logging(mocker):
     assert len(logger.handlers) > 0
     found = False
     for handler in logger.handlers:
-        if isinstance(handler, logging.StreamHandler): # using type here on purpose so we ignore _FileHandler which gets added by pytest
+        if isinstance(handler, logging.StreamHandler):
             if hasattr(handler.stream, "name"):
                 assert not 'stderr' in handler.stream.name
         if isinstance(handler, SysLogHandler):

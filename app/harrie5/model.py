@@ -3,6 +3,7 @@ import traceback
 import io
 import queue
 import logging
+import json
 from typing import Dict, List, Tuple, Union
 from datetime import datetime
 
@@ -39,7 +40,7 @@ class Runtime:
     def keys(self) -> Tuple[str, str]:
         return 'source', 'runtime'
 
-class HarrieModel:
+class Model:
     uuid_field = "external_id"
     _config_section = ""
 
@@ -141,7 +142,7 @@ class HarrieModel:
         logging.warning("No permission checking function defined for class {}".format(self.__class__.__name__))
         return True
 
-class DatabaseRow(HarrieModel):
+class DatabaseRow(Model):
     def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
         super().__init__(uuid, error_queue, **kwargs)
         self.row = row
@@ -192,12 +193,12 @@ class DatabaseRowWithEncryptedPayload(DatabaseRow):
                 return self.payload[name]
         raise AttributeError('Propetry {} not found on {}'.format(name, self.__class__.__name__))
 
-class DatabaseQuery(HarrieModel):
+class DatabaseQuery(Model):
     def __init__(self, uuid: str, error_queue: queue.Queue, query_args: list, **kwargs):
         super().__init__(uuid, error_queue, **kwargs)
         self.query_args = query_args
 
-class DatabaseLogEntry(HarrieModel):
+class DatabaseLogEntry(Model):
     write_table = None
     write_columns = {}
 
@@ -223,7 +224,7 @@ class DatabaseCollection(DatabaseQuery):
             exported_rows[getattr(row, "uuid")] = row.as_dict()
         return exported_rows
 
-class ApiJsonGet(HarrieModel):
+class ApiJsonGet(Model):
     get_endpoint = "/"
     uuid_field = "id"
     _config_section = "main"
@@ -241,7 +242,7 @@ class ApiJsonGet(HarrieModel):
     def write_sql(self):
         raise Exception("No write query defined")
 
-class ApiJsonPost(HarrieModel):
+class ApiJsonPost(Model):
     post_endpoint = "/" # Note: including a {} in the post endpoint will insert the UUID (see post module)
     uuid_field = "id"
     _config_section = "main"
@@ -267,7 +268,7 @@ class ApiJsonPost(HarrieModel):
 
 # ---
 
-class Message(HarrieModel): #pylint: disable=too-many-instance-attributes
+class Message(Model): #pylint: disable=too-many-instance-attributes
     _config_section = "Message"
 
     def __init__(self, uuid: str, error_queue: queue.Queue, payload: str, **kwargs):
@@ -331,6 +332,22 @@ class Message(HarrieModel): #pylint: disable=too-many-instance-attributes
 
 class Vaccination(Message):
     _config_section = "Vaccination"
+
+    def query_log_error(self):
+        query = (
+            'INSERT INTO failed_registrations'
+            '(external_id, failed_at, source, error, exception, payload)'
+            'VALUES (%s, %s, %s, %s, %s, %s)'
+        )
+        values = [
+            self.uuid,
+            datetime.now(),
+            self.stage,
+            self.error,
+            self.exception,
+            json.dumps(self.payload),
+        ]
+        return query, values
 
 
 class VaccinationRedo(Message):

@@ -27,7 +27,8 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch):
     cursor = mock_conn.cursor().__enter__()
     monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
 
-    error_queue = ErrorHandler().in_queue
+    error_queue = queue.Queue()
+    ErrorHandler(error_queue)
     message = Vaccination('1', error_queue, '')
     # TODO: all fields need to exist!
     message.ec_decrypted = {'note': b'Some text'}

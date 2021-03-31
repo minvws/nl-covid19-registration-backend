@@ -15,8 +15,8 @@ from app.harrie5.config import config
 QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
 
 @pytest.fixture
-def vaccination_decryptor(keyfile):
-    with patch.dict(config['DEFAULT'], {'ec_priv_key_file': keyfile.name}):
+def vaccination_decryptor(eckeyfile):
+    with patch.dict(config['DEFAULT'], {'ec_priv_key_file': eckeyfile.name}):
         test_queue = queue.Queue(QUEUE_LIMIT)
         decrypt_ec = DecryptEC(Vaccination, test_queue)
 
@@ -24,8 +24,8 @@ def vaccination_decryptor(keyfile):
     decrypt_ec.stop()
 
 @pytest.fixture
-def account_decryptor(keyfile):
-    with patch.dict(config['DEFAULT'], {'ec_priv_key_file': keyfile.name}):
+def account_decryptor(eckeyfile):
+    with patch.dict(config['DEFAULT'], {'ec_priv_key_file': eckeyfile.name}):
         test_queue = queue.Queue(QUEUE_LIMIT)
         decrypt_ec = DecryptEC(AccountRequest, test_queue)
 

@@ -25,27 +25,52 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
         self.hashkey = cls.config['static_hash_key'].encode()
         # Get fields that should be stored encrypted
         self.encrypted_fields = cls.get_fields('encrypt_fields')
+        self.encrypted_sedula_fields = cls.get_fields('enc_sedula_fields')
         self.target_digest = cls.config['enc_digest_name']
         self.target_blob = cls.config['enc_blob_name']
         self.target_orig = cls.config['enc_original_payload']
         self.start()
 
-    def process(self, message: Message):
-        logging.debug('msg#%s Encrypt privacy fields', message.uuid)
-        # Privacy fields are grouped in payload JSON string and then encrypted
+    def _create_payload(self, message, values):
         payload = {}
-        for field in self.encrypted_fields:
+        for field in values:
             value = getattr(message, field, '')
             # decode bytes
             if isinstance(value, bytes):
                 value = value.decode()
             payload[field] = value
 
-        # If we are working with some form of anonymity we do not want the digest to be blocking. Add UUID to payload.
-        type_of_identification = getattr(message, 'type_of_identification', None)
-        if type_of_identification == 'no-opt-in' or type_of_identification == 'bescas':
-            payload['uuid'] = getattr(message, 'external_id')
+        return payload
 
+    def _get_bsn_payload(self, message):
+        return self._create_payload(message, self.encrypted_fields)
+
+    def _get_sedula_payload(self, message):
+        return self._create_payload(message, self.encrypted_sedula_fields)
+
+    def get_payload(self, message):
+
+        if message.type_of_identification == 'bsn':
+            return self._get_bsn_payload(message)
+
+        elif message.type_of_identification == 'no-opt-in' or message.type_of_identification == 'bescas':
+            payload = self._get_bsn_payload(message)
+            # If we are working with some form of anonymity we do not want the digest to be blocking.
+            # We guarantee the uniqueness of bescas and no-opt-in:
+            payload['uuid'] = getattr(message, 'external_id')
+            return payload
+
+        elif message.type_of_identification == 'sedula':
+            return self._get_sedula_payload(message)
+
+        else:
+            raise ValueError('Type of identification: {} is unknown. Please provide a valid type.')
+
+
+    def process(self, message: Message):
+        logging.debug('msg#%s Encrypt privacy fields', message.uuid)
+        # Privacy fields are grouped in payload JSON string and then encrypted
+        payload = self.get_payload(message)
         payload = json.dumps(payload).encode()
         # Create a hash
         setattr(message, self.target_digest, nacl.hash.blake2b(payload, key=self.hashkey).decode())

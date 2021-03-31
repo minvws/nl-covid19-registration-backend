@@ -2,7 +2,7 @@ import queue
 import time
 from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
-from app.harrie5.modules.errorprinter import ErrorPrinter
+from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.get import SimpleGet
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter
 from app.harrie5.modules.post import Post
@@ -25,7 +25,7 @@ def start(_stream_args: list = None):
         DatabaseUpdateWriter (RegistrantRequest, error_queue, received_queue, processed_queue), # Put them into the database
         Post                 (RegistrantRequest, error_queue, processed_queue, posted_queue), # Notify harrie-4
         SetDone              (RegistrantRequest, posted_queue, None), # Remove from worklist as done
-        ErrorPrinter         (error_queue, notify_error_queue), # Print error message if processing failed
+        ErrorHandler         (error_queue, notify_error_queue), # Print error message if processing failed
         SetFailed            (RegistrantRequest, notify_error_queue, None), # Remove from worklist as failed
     ]
 

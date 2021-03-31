@@ -31,7 +31,7 @@ def transformargs():
     This ensures that this module only receives the data that is required for
     this transformation and nothing else.
     """
-    return ["organisations[].kvk_info"]
+    return ["organisations[].kvk_info.kvkNumber"]
 
 
 def validate(kvk_nummer: str) -> bool:
@@ -46,7 +46,7 @@ def validate(kvk_nummer: str) -> bool:
     return kvk_info is not None
 
 
-def transform(kvk_info: Dict[str, Any], validations: Dict[str, bool]) -> Dict[str, Any]:
+def transform(kvk_nummer: str, validations: Dict[str, bool]) -> Dict[str, Any]:
     """
     Retrieves the KvK (Chamber of Commerce) data of the given KvK Number (organization number)
     and adds these to the raw data
@@ -54,20 +54,16 @@ def transform(kvk_info: Dict[str, Any], validations: Dict[str, bool]) -> Dict[st
     if not validations.get('kvk', False):
         return _EMPTY_DICT
 
-    kvk_nummer = "unknown"
-    kvk_info_extra = None
-
     try:
-        kvk_nummer = kvk_info['kvkNumber']
-        kvk_info_extra = _KVK_SERVICE.retrieve(kvk_nummer)
+        kvk_info = _KVK_SERVICE.retrieve(kvk_nummer)
     except Exception:  # pylint: disable=broad-except
-        kvk_info['error'] = f"failed to retrieve KvK information for number {kvk_nummer}"
-        logging.error(kvk_info['error'])
-        return kvk_info
+        kvk_error = f"failed to retrieve KvK information for number {kvk_nummer}"
+        logging.error(kvk_error)
+        return _EMPTY_DICT
 
-    if kvk_info_extra is None:
-        kvk_info['error'] = f"no information retrieved for KvK number {kvk_nummer}"
-        logging.error(kvk_info['error'])
-        return kvk_info
+    if kvk_info is None:
+        kvk_error = f"no information retrieved for KvK number {kvk_nummer}"
+        logging.error(kvk_error)
+        return _EMPTY_DICT
 
-    return kvk_info_extra
+    return kvk_info

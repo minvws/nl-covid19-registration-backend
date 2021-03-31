@@ -92,3 +92,6 @@ class ChargeNumberService:
 
     def get_expiration_date(self, lot_number: str) -> date:
         return self.by_lot_number[lot_number]['expiration_date']
+
+    def get_hpk_code(self, lot_number: str) -> str:
+        return self.by_lot_number[lot_number]['hpk_code']

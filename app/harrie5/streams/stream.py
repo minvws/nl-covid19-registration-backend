@@ -17,11 +17,12 @@ class Stream:
             self.signals = [signal.SIGABRT, signal.SIGHUP, signal.SIGINT, signal.SIGTERM]
 
     def __del__(self):
-        logging.debug("Stream object got deconstructed! Resetting signal handling")
-        try:
-            self.reset_signal_handling()
-        except ValueError:
-            logging.debug("Could not reset signal handling, probably not running in main thread")
+        if not self.final_stop.is_set():
+            logging.debug("Stream object got deconstructed! Resetting signal handling")
+            try:
+                self.reset_signal_handling()
+            except (ValueError, TypeError):
+                logging.debug("Could not reset signal handling, probably not running in main thread")
 
     def handle_stop_signal(self, signalnum, frame):
         signalname = signal.Signals(signalnum).name #pylint: disable=E1101

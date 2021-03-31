@@ -2,7 +2,7 @@ import queue
 import time
 from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
-from app.harrie5.modules.errorprinter import ErrorPrinter
+from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.get import SimpleGet
 from app.harrie5.modules.post import Post
 from app.harrie5.modules.decrypt import Decrypt
@@ -33,7 +33,6 @@ def start(_stream_args: list = None):
     row_decrypted_queue = queue.Queue(queue_limit)
     row_enriched_queue = queue.Queue(queue_limit)
     row_filtered_queue =  queue.Queue(queue_limit)
-    row_processed_queue = queue.Queue(queue_limit)
 
     threads = [
         # Request path
@@ -43,14 +42,14 @@ def start(_stream_args: list = None):
         Collector       (InspectionRequest, error_queue, response_queue, result_queue), # Collect all rows resulting from a request (this waits for the processing of all individual rows to complete)
         DatabaseWriter  (InspectionRequest, error_queue, result_queue, written_queue),
         Post            (InspectionRequest, error_queue, written_queue), # Post the result back to harrie 4
-        ErrorPrinter    (error_queue, notify_error_queue),
+        ErrorHandler    (error_queue, notify_error_queue),
         Post            (InspectionRequest, None, notify_error_queue), # Post the failed requests back to harrie 4
 
         # Row path
         Decrypt         (InspectionRow, row_error_queue, row_input_queue, row_decrypted_queue), # Decrypt the encrypted fields
         Enrich          (InspectionRow, row_decrypted_queue, row_enriched_queue), # Modify the records read from the database
         Filter          (InspectionRow, row_enriched_queue, row_filtered_queue), # Check if the row passes the requests filter
-        SetDone         (InspectionRow, row_filtered_queue, row_processed_queue), # Signal that processing of the row has been completed
+        SetDone         (InspectionRow, row_filtered_queue), # Signal that processing of the row has been completed
         SetFailed       (InspectionRow, row_error_queue), # Signal that processing of the row has failed
     ]
 

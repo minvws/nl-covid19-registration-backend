@@ -10,6 +10,9 @@ CSV_DIR=/usr/local/harrie5/csv_files
 cd $CODE_DIR
 source .venv/bin/activate
 
+# Created files only have to be readable by the owner.
+umask 077
+
 FILENAME=$CSV_DIR/BRBA-B0001-$(date +%Y%m%d%H%M).csv.smime
 
 # Generate the export file.

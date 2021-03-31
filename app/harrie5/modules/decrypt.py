@@ -8,6 +8,7 @@ import nacl.hash
 from nacl.encoding import Base64Encoder
 from app.harrie5.model import Message
 from app.harrie5.modules.thread import HarrieThread
+from app.harrie5.services.hsm import RetrieveHSMKey
 
 
 class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too-few-public-methods
@@ -18,13 +19,7 @@ class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too
         super().__init__(in_queue, out_queue)
         self.error_queue = error_queue
         # Get encryption key
-        keyfile = cls.config['encrypt_key_file']
-        try:
-            with open(keyfile, 'r') as infile:
-                self.key = infile.read().strip()
-        except IOError as error:
-            raise Exception('Fatal: encrypt_key file could not be read. Aborting.') from error
-        self.keyid = nacl.hash.blake2b(self.key.encode(), encoder=Base64Encoder).decode()
+        self.keyid, self.key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         # Static hash key for more entropy
         self.hashkey = cls.config['static_hash_key'].encode()

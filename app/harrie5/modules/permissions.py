@@ -1,11 +1,11 @@
 from typing import Union
 import queue
 import logging
-from app.harrie5.model import HarrieModel
+from app.harrie5.model import Model
 from app.harrie5.modules.thread import DBThread
 
 class CheckPermission(DBThread):
-    def __init__(self, cls: HarrieModel, error_queue: Union[queue.Queue, None], in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
+    def __init__(self, cls: Model, error_queue: Union[queue.Queue, None], in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue=in_queue, out_queue=out_queue)
         self.error_queue = error_queue
         self.cls = cls
