@@ -29,12 +29,11 @@ class YearOfBirthTest(TestCase):
         self.assertEqual(transform(birthdate=None, type_of_identification='no-opt-in')['year_of_birth'], None)
         self.assertEqual(transform('01011970', type_of_identification='no-opt-in')['year_of_birth'], 1970)
 
-    # TODO: Fix and add bescas testcases. Bescas: 2010 is valid input, output is 2010. But is also optional.
-    @pytest.mark.skip(reason="bescas year of birth transform is still to be defined.")
     def test_correct_bescas(self):
         """transform two calls with valid input"""
         self.assertEqual(transform(birthdate=None, type_of_identification='bescas')['year_of_birth'], None)
-        self.assertEqual(transform('01011970', type_of_identification='bescas')['year_of_birth'], 1970)
+        self.assertEqual(transform('1970', type_of_identification='bescas')['year_of_birth'], 1970)
+        self.assertEqual(transform('01012020', type_of_identification='bescas')['year_of_birth'], 2020)
 
     def test_bytes(self):
         """validate bytes format is accepted"""

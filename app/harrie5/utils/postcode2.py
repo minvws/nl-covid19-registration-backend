@@ -25,7 +25,7 @@ class Postcode2Service:
                 cursor.execute(self.sql())
                 for row_data in cursor.fetchall():
                     row = dict(zip(self.table_columns, row_data))
-                    location = row[self.table_columns[0]]
+                    location = row[self.table_columns[0]].lower()
                     postcode = row[self.table_columns[1]]
                     if not location in self.locations:
                         self.locations[location] = []
@@ -40,7 +40,9 @@ class Postcode2Service:
         return "SELECT %s FROM public.locations;" % ", ".join(cls.table_columns)  # nosec
 
     def location_to_postcode2(self, location: str) -> str:
-        if location in self.locations:
-            postcodes = self.locations[location]
+        #TODO: Implement fuzzy matching.
+        accepted_location = location.lower()
+        if accepted_location in self.locations:
+            postcodes = self.locations[accepted_location]
             return postcodes[0] if len(postcodes) == 1 else postcodes[random.randint(0, len(postcodes) - 1)]  # nosec
-        raise Exception("unknown location " + location)
+        raise ValueError("unknown location " + location)

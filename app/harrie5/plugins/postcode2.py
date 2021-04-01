@@ -15,7 +15,7 @@ def transformargs():
 
 @dataclass(frozen=True)
 class ReturnRecord:
-    postcode2: str
+    postal_code_digits: str
 
 _EMPTY_RECORD = ReturnRecord(None)
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
@@ -27,12 +27,3 @@ def transform(location: str):
             postcode2,
         )
     )
-
-class Postcode2Test(TestCase):
-    """Unittests
-    Included in the plugin file to keep plugins compact
-    """
-
-    def setUp(self) -> None:
-        with open('harrie5.conf', 'r') as conf:
-            config.read_file(conf)
