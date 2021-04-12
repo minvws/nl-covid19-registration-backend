@@ -12,13 +12,27 @@ ec_priv_key_file = {{ app.ec_priv_key_file }}
 # Configuration properties concerning the HSM interface
 # pkcs_module = /usr/lib64/pkcs11/libsofthsm2.so # SoftHSM on Fedora
 # pkcs_module = /usr/lib64/pkcs11/opensc-pkcs11.so # Yubikey on Fedora
+
 hsm_pkcs_module = {{ app.hsm.pkcs_module }}
 hsm_slot_label = {{ app.hsm.slot_label }}
 hsm_pin_file = {{ app.hsm.pin_file }}
+hsm_disabled = {{ app.hsm.disabled }}
 yubi_pkcs_module = {{app.yubi.pkcs_module}}
 yubi_pin_file = {{app.yubi.pin_file}}
 yubi_slot_label = {{app.yubi.slot_label}}
+yubi_disabled = {{ app.yubi.disabled }}
 yubi_key_serial = {{app.yubi.serial}}
+
+# Kill the whole program if the HSM has an error
+kill_on_crypto_error = False
+
+# pinfile_encrpytion says whether or not the pinfile is encrypted.
+# In case plaintext pinfiles are used, use the value 'False'
+# In case encrypted pinfiles are used (made with tools.encrypt_pinfile) use the value 'True'
+pinfile_encryption = {{app.pinfile_encryption}}
+# Salt is the file containing the salt to use for the key derivation for pinfile encryption
+# required when pinfile_encryption is True, otherwise not necesary
+salt_file = {{ app.saltfile }}
 
 # Key file used for encrypting private data
 encrypt_key_file = {{ app.db_key_file }}
@@ -45,9 +59,9 @@ first_vaccination_date = 2021-01-06
 
 [AdminRegistration]
 # path where the administrator features can be reached on the host url
-api_post_admin_url = administrator
-# slowest time in seconds the administrator service will poll for new data in getStock (new administrators)
-polling_interval_max = 8
+api_post_create_user = user
+# path where the administrator features can be reached on the host url
+api_post_reset_user = user/reset
 
 
 [Vaccination]

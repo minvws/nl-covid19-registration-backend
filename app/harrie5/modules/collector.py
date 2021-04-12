@@ -1,7 +1,7 @@
 from typing import Union
 import queue
 import logging
-from app.harrie5.model import DatabaseCollection
+from app.harrie5.models.databasecollection import DatabaseCollection
 from app.harrie5.modules.thread import HarrieThread
 
 class Collector(HarrieThread):

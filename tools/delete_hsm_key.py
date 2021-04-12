@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-import pkcs11
 import sys
+import pkcs11
 
 import nacl.hash
 from nacl.encoding import HexEncoder
@@ -25,14 +25,14 @@ def delete_hsm_dbkey(dbkey, debug=True):
     data_label = nacl.hash.blake2b(dbkey.encode(), encoder=HexEncoder).decode()
 
     key_attr = {
-            pkcs11.Attribute.CLASS: pkcs11.ObjectClass.SECRET_KEY,
-            pkcs11.Attribute.KEY_TYPE: pkcs11.KeyType.AES,
-            pkcs11.Attribute.LABEL: data_label
+        pkcs11.Attribute.CLASS: pkcs11.ObjectClass.SECRET_KEY,
+        pkcs11.Attribute.KEY_TYPE: pkcs11.KeyType.AES,
+        pkcs11.Attribute.LABEL: data_label
     }
 
     data_attr = {
-            pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA,
-            pkcs11.Attribute.LABEL: data_label
+        pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA,
+        pkcs11.Attribute.LABEL: data_label
     }
 
     try:
@@ -56,8 +56,7 @@ def delete_hsm_dbkey(dbkey, debug=True):
         print("Done.")
 
 
-if __name__ == "__main__":
-
+def main():
     with open('harrie5.conf', 'r') as file:
         config.read_file(file)
 
@@ -65,4 +64,6 @@ if __name__ == "__main__":
 
     delete_hsm_dbkey(dbkey)
 
-    sys.exit(0)
+
+if __name__ == "__main__":
+    main()

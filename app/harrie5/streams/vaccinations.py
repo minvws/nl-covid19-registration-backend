@@ -17,7 +17,7 @@ from app.harrie5.modules.write import WriteMetrics
 from app.harrie5.modules.notify import Notify
 from app.harrie5.modules.heartbeat import HeartBeat
 
-from app.harrie5.model import Vaccination
+from app.harrie5.models.vaccination import Vaccination
 
 
 def start(_stream_args: list = None):

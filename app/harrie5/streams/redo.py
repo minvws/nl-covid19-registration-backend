@@ -13,9 +13,8 @@ from app.harrie5.modules.enrich import Enrich
 from app.harrie5.modules.validate import Validate
 from app.harrie5.modules.encrypt import Encrypt
 from app.harrie5.modules.write import WriteUpdateVaccinations
-from app.harrie5.modules.cleanqueue import CleanQueue
 
-from app.harrie5.model import VaccinationRedo
+from app.harrie5.models.vaccinationredo import VaccinationRedo
 
 
 def start(_stream_args: list = None):
@@ -28,7 +27,6 @@ def start(_stream_args: list = None):
     enriched_queue = queue.Queue(queue_limit)
     validated_queue = queue.Queue(queue_limit)
     encrypted_queue = queue.Queue(queue_limit)
-    written_queue = queue.Queue(queue_limit)
     notifyerror_queue = queue.Queue(queue_limit)
 
     # Now setup threads
@@ -40,8 +38,7 @@ def start(_stream_args: list = None):
         Validate(VaccinationRedo, ecdecrypted_queue, validated_queue),
         Enrich(VaccinationRedo, validated_queue, enriched_queue),
         Encrypt(VaccinationRedo, enriched_queue, encrypted_queue),
-        WriteUpdateVaccinations(VaccinationRedo, encrypted_queue, written_queue),
-        CleanQueue(VaccinationRedo, in_queues=[written_queue]),
+        WriteUpdateVaccinations(VaccinationRedo, encrypted_queue)
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member

@@ -12,7 +12,7 @@ from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit
 
 from app.harrie5.config import config
 from app.harrie5.modules.decryptsmime import DecryptSMIME
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 
 
 AESKEY = b'kZXbqaiNff2SGmal+FmHbzDHg22nZm8VM5PSiVZgk98='

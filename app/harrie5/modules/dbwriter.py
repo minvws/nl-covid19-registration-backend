@@ -1,7 +1,9 @@
 from typing import Union
 import queue
 import logging
-from app.harrie5.model import DatabaseRow, DatabaseQuery
+import psycopg2
+from app.harrie5.models.databaserow import DatabaseRow
+from app.harrie5.models.databasequery import DatabaseQuery
 from app.harrie5.modules.thread import DBThread
 
 class DatabaseWriter(DBThread):
@@ -20,8 +22,17 @@ class DatabaseWriter(DBThread):
             (query, values) = message.write_sql()
             with self.connection.cursor() as cursor:
                 cursor.execute(query, values)
+                if hasattr(message, 'write_result'):
+                    try:
+                        message.write_result = cursor.fetchone()
+                    except psycopg2.ProgrammingError as error:
+                        # only do this for queries that return data
+                        logging.debug(error)
+
             logging.debug('Wrote %s#%s to the database', self.cls.__name__, message.uuid)
         except Exception as error:
+            if hasattr(self.cls, 'write_result'):
+                self.cls.write_result = 'Error while writing to the database'
             self.connection.rollback()
             raise Exception('Error while writing to the database') from error
         else:

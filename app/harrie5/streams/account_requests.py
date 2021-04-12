@@ -11,7 +11,7 @@ from app.harrie5.modules.validate import Validate
 from app.harrie5.modules.write import WriteAccountRequests
 from app.harrie5.modules.notify import Notify
 
-from app.harrie5.model import AccountRequest
+from app.harrie5.models.accountrequest import AccountRequest
 from app.harrie5.config import config
 
 from app.harrie5.streams.stream import Stream

@@ -25,7 +25,7 @@ PARSE_FIELDS_PATTERN = r'''
 RE_PARSE_FIELD_NAME = re.compile(PARSE_FIELDS_PATTERN, re.VERBOSE)
 
 
-def rewrite_key(key: str, data: Iterable, callback: Callable) -> Any:  # pylint: disable=too-many-return-statements,too-many-branches
+def rewrite_key(key: str, data: Iterable, callback: Callable, *callback_extra_args) -> Any:  # pylint: disable=too-many-return-statements,too-many-branches
     """Searches fields in a multidimensional dictionary/list (json)data blob.
     The value found will be passed to function callback and replaced with the return value of callback.
 
@@ -89,7 +89,7 @@ def rewrite_key(key: str, data: Iterable, callback: Callable) -> Any:  # pylint:
                 if first_part not in data:
                     # key not in dict
                     return
-            data[first_part] = callback(data[first_part])
+            data[first_part] = callback(data[first_part], *callback_extra_args)
             return
         if isinstance(data, list):
             if rest.isdigit():
@@ -101,7 +101,10 @@ def rewrite_key(key: str, data: Iterable, callback: Callable) -> Any:  # pylint:
             if rest not in data[first_part]:
                 # key not in dict
                 return
-        data[first_part][rest] = callback(data[first_part][rest])
+        if callback_extra_args is None:
+            data[first_part][rest] = callback(data[first_part][rest])
+        else:
+            data[first_part][rest] = callback(data[first_part][rest], *callback_extra_args)
         return
 
 

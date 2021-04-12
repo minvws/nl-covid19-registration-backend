@@ -1,44 +1,53 @@
-import unittest
-from unittest.mock import patch
+from datetime import datetime
 from threading import Thread
-import socket
-import time
-import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
-
-import pytest
-
-from http.server import HTTPServer, BaseHTTPRequestHandler
-
+import json
+import time
+import queue
+import socket
+import base64
+import random
 import requests
+import pytest
+from os.path import isfile
 
-from app.harrie5.modules.administrators import AdminRegistration
+from app.harrie5.modules.post import Post
+from app.harrie5.modules.error import ErrorHandler
+from app.harrie5.modules.dbreader import DatabaseReader
+from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
+from app.harrie5.models.updateadminjob import UpdateAdminJob
+from app.harrie5.models.createadminjob import CreateAdminJob
+from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
 from app.harrie5.config import config
-
 from ...utils.regexmatcher import RegexMatcher
+from unittest import skipIf
 
-fakedata = {
-    'id': '1',
-    'name': 'pipo',
-    'email': 'pipo@examle.com',
-    'initial_password': 'SpraaklerarenMateriaal',
-    'otp_url': ('otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'),
-}
+config.read('harrie5.conf')
 
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
     # pylint: disable=invalid-name
     def do_POST(self):
+
+        fakedata = {
+            'id': '1',
+            'name': "Voornaam achternaam",
+            'email': "testgebruiker@rijksoverheid.nl",
+            'initial_password': 'SpraaklerarenMateriaal',
+            'otp_url':
+            ('otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'),
+        }
+
         # Return a response with an HTTP 200 status.
         self.send_response(requests.codes.ok) # pylint: disable=no-member
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.end_headers()
-        if self.path == RegexMatcher('^/administrator'):
+        if self.path == RegexMatcher('^/user'):
             resp = json.dumps({k: v for k, v in fakedata.items() if k in ('initial_password', 'otp_url')})
             self.wfile.write(resp.encode('utf-8'))
 
     def log_message(self, *args):
-        """SILENCE!"""
         return
 
 
@@ -49,43 +58,725 @@ def get_free_port():
     sock.close()
     return port
 
+def random_bytes(amount):
+    return bytearray(random.getrandbits(8) for i in range(amount))
 
-class TestAdminRegistration(unittest.TestCase):
-    def setUp(self):
-        with open('harrie5.conf', 'r') as configfile:
-            config.read_file(configfile)
-        # Configure mock server.
-        self.mock_server_port = get_free_port()
-        self.mock_url = 'http://localhost:{}'.format(self.mock_server_port)
-        self.mock_server = HTTPServer(('localhost', self.mock_server_port), MockServerRequestHandler)
+@pytest.fixture
+def encrypt_key_file():
+    config['DEFAULT']['encrypt_key_file'] = 'test.key'
+    with open('test.key', 'w') as test_key:
+        test_key.write(base64.b64encode(random_bytes(32)).decode("utf-8"))
 
-        # Start running mock server in a separate thread.
-        # Daemon threads automatically shut down when the main process exits.
-        self.mock_server_thread = Thread(target=self.mock_server.serve_forever)
-        self.mock_server_thread.setDaemon(True)
-        self.mock_server_thread.start()
+    yield
+    os.remove('test.key')
 
-    @patch('psycopg2.connect')
-    # TODO: read config and see if the dynamic value exists. Could not find harrie5.conf somehow.
-    # TODO: use mocked database
-    @pytest.mark.skip(reason="Always failing if no administrators exist. Need to use mock database.")
-    @unittest.skipIf(not os.path.isfile(config['DEFAULT']['encrypt_key_file']), 'Encryption key not found')
-    def test_register(self, mock_conn):
-        config['DEFAULT']['harrie4_host'] = self.mock_url
-        cursor = mock_conn().cursor().__enter__()
-        cursor.fetchall.side_effect = [[(fakedata['id'], fakedata['name'], fakedata['email'])], [], [], []]
-        AdminRegistration()
-        time.sleep(1)
-        cursor.execute.assert_called()
-        cursor.fetchall.assert_called()
-        print(cursor.execute.call_args_list)
-        self.assertTrue(
-            cursor.execute.call_args_list[0][0][0] == RegexMatcher(r'^select'), 'Expected a select on cursor'
+@pytest.fixture
+def clean_entries(backend_db):
+    yield
+    with backend_db.cursor() as cursor:
+        sql = ("DELETE FROM public.administrators")
+        cursor.execute(sql)
+
+    with backend_db.cursor() as cursor:
+        sql = ("DELETE FROM public.account_jobs")
+        cursor.execute(sql)
+
+@pytest.fixture
+def mock_harrie_4():
+    # Configure mock server.
+    mock_server_port = get_free_port()
+    mock_url = 'http://localhost:{}'.format(mock_server_port)
+    mock_server = HTTPServer(('localhost', mock_server_port), MockServerRequestHandler)
+    config['DEFAULT']['harrie4_host'] = mock_url
+
+    # Start running mock server in a separate thread.
+    # Daemon threads automatically shut down when the main process exits.
+    mock_server_thread = Thread(target=mock_server.serve_forever)
+    mock_server_thread.setDaemon(True)
+    mock_server_thread.start()
+
+    yield
+
+@pytest.fixture
+def set_database_config(backend_db):
+    # Workaround for github actions issue
+    config['database']['port'] = backend_db.get_dsn_parameters()["port"]
+    config['database']['user'] = backend_db.get_dsn_parameters()["user"]
+    config['database']['password'] = backend_db.get_dsn_parameters()["user"]
+    config['database']['host'] = backend_db.get_dsn_parameters()["host"]
+    config['database']['database'] = backend_db.get_dsn_parameters()["dbname"]
+
+def create_account_jobs(backend_db, jobs):
+    write_columns = [
+        "user_id",
+        "external_id",
+        "fields_data",
+        "user_table",
+        "response_data",
+        "job_type",
+        "failed",
+        "resolved_at",
+        "created_at",
+    ]
+
+    for account_job in jobs:
+        with backend_db.cursor() as cursor:
+
+            sql = (
+                "INSERT INTO public.account_jobs " # nosec
+                "({}) VALUES ({}) ".format(
+                ", ".join(write_columns),
+                ', '.join(['%s'] * len(write_columns)))
+            )
+
+            cursor.execute(sql, account_job)
+            backend_db.commit()
+
+
+def create_administrators(backend_db, admins):
+    write_columns = [
+        "name",
+        "email",
+        "initial_password",
+        "otp_url",
+        "phone",
+        "location",
+        "street_address",
+        "zipcode",
+        "city",
+        "country",
+        "updated_at",
+        "created_at",
+    ]
+
+    for admin in admins:
+        with backend_db.cursor() as cursor:
+
+            sql = (
+                "INSERT INTO public.administrators " # nosec
+                "({}) VALUES ({}) RETURNING id;".format(
+                ", ".join(write_columns),
+                ', '.join(['%s'] * len(write_columns)))
+            )
+
+            cursor.execute(sql, admin)
+            backend_db.commit()
+
+# pylint: disable=redefined-outer-name
+# pylint: disable=unused-argument
+# pylint: disable=too-many-locals
+# pylint: disable=too-many-statements
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4):
+    account_jobs = [
+        [
+            None,
+            12,
+            json.dumps({
+                'name': "Voornaam achternaam",
+                'email': "testgebruiker@rijksoverheid.nl",
+                'phone': "0699999999",
+                'location': "Locatienaam",
+                'street_address': "Teststraat 1",
+                'city': "Den Haag",
+                'country': "Nederland",
+                'zipcode': "1111AA",
+            }),
+            "administrators",
+            "{}",
+            "create",
+            False,
+            None,
+            None
+        ]
+    ]
+
+    create_account_jobs(backend_db, account_jobs)
+
+    table_columns = [
+        "id",
+        "user_id",
+        "external_id",
+        "fields_data",
+        "created_at",
+        "updated_at",
+        "resolved_at",
+        "user_table",
+        "job_type",
+    ]
+
+    # First setup the needed queues
+    queue_limit = int(config['main']['queuelimit'])
+    # All jobs with errors
+    error_queue = queue.Queue()
+
+    # All create admin jobs
+    create_admin_jobs = queue.Queue()
+
+    # All account jobs that contain information from the frontend (harrie-4)
+    frontend_processed_jobs = queue.Queue(queue_limit)
+
+    # All 'create' account jobs that have been resolved
+    create_finalized_jobs = queue.Queue(queue_limit)
+
+    # create_update_id_jobs
+    create_update_id_jobs = queue.Queue(queue_limit)
+
+    # Create administrator path
+    # Get 'create' account jobs
+    DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
+    time.sleep(1)
+    assert not create_admin_jobs.empty()
+    assert error_queue.empty()
+    create_admin_jobs.put("stop")
+
+    # Create admins in harrie-4
+    Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    # Create zeiko administrators
+    frontend_processed_jobs.put("stop")
+    DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    create_update_id_jobs.put("stop")
+    # Update user_ids on the jobs, so that keiko can find them
+    DatabaseWriter   (CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    create_finalized_jobs.put("stop")
+    DatabaseUpdateWriter   (CreateAdminJob, error_queue, create_finalized_jobs, queue.Queue()).run()
+    time.sleep(1)
+    assert error_queue.empty()
+    time.sleep(2)
+
+    # Checking updated account jobs
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT {} FROM public.account_jobs".format(
+            ", ".join(table_columns)
+        ))
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_job = results[0]
+        first_job = CreateAdminJob.get_dict(first_job)
+
+        # Checking if the user ID is set on the job
+        assert first_job.get("user_id") == 1
+
+        # Checking if the job is marked as resolved
+        assert first_job.get("resolved_at") is not None
+        assert first_job.get("updated_at") is not None
+
+    # Checking created administrators
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT id, email, initial_password, otp_url FROM public.administrators"
         )
-        self.assertTrue(
-            cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^update'), 'Expected an update on cursor'
-        )
-        mock_conn().commit.assert_called()
 
-    def tearDown(self):
-        pass
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        first_admin = results[0]
+
+        # Checking if the admin has been created
+        assert first_admin[1] == "testgebruiker@rijksoverheid.nl"
+
+        # Intial password
+        assert first_admin[2] is not None
+        assert first_admin[2].get("ctext") is not None
+
+        # Otp url
+        assert first_admin[3] is not None
+        assert first_admin[3].get("ctext") is not None
+
+# pylint: disable=redefined-outer-name
+# pylint: disable=unused-argument
+# pylint: disable=too-many-locals
+# pylint: disable=too-many-statements
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entries, set_database_config):
+    account_jobs = [
+        [
+            2,
+            12,
+            json.dumps({
+                'name': "Voornaam achternaam",
+                'email': "testgebruiker@rijksoverheid.nl",
+                'phone': "0699999999",
+                'location': "Locatienaam",
+                'street_address': "Teststraat 1",
+                'city': "Den Haag",
+                'country': "Nederland",
+                'zipcode': "1111AA",
+            }),
+            "administrators",
+            "{}",
+            "clean_initial_credentials",
+            False,
+            None,
+            None
+        ]
+    ]
+
+    admins = [
+        [
+            "test admin",
+            "testadmin@rijksoverheid.nl",
+            # pylint: disable=protected-access
+            CreateAdminJob._encrypt("gezelligwachtwoordentesten"),
+            # pylint: disable=protected-access
+            CreateAdminJob._encrypt(
+                "'otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'"
+            ),
+            "0699999999",
+            "Locatienaam",
+            "Het binnenhof 1",
+            "1111AA",
+            "Den Haag",
+            "Nederland",
+            datetime.now(),
+            datetime.now(),
+        ]
+    ]
+    queue_limit = int(config['main']['queuelimit'])
+    create_account_jobs(backend_db, account_jobs)
+    create_administrators(backend_db, admins)
+
+    error_queue = queue.Queue()
+
+    # All 'clean initial credentials jobs'
+    clean_initial_credentials_jobs = queue.Queue()
+
+    # All 'clean initial credentials' jobs that have been resolved
+    clean_finalized_jobs = queue.Queue(queue_limit)
+
+    # Get 'clean credentials' account jobs
+    clean_initial_credentials_jobs.put("stop")
+    DatabaseReader   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs)
+    time.sleep(1)
+    assert error_queue.empty()
+
+    # Execute clean credentials jobs
+    clean_initial_credentials_jobs.put("stop")
+    DatabaseWriter   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    # Resolve 'clean' jobs
+    clean_finalized_jobs.put("stop")
+    DatabaseUpdateWriter   (CleanInitialCredentialsJob, error_queue, clean_finalized_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    table_columns = [
+        "id",
+        "user_id",
+        "external_id",
+        "fields_data",
+        "created_at",
+        "updated_at",
+        "resolved_at",
+        "user_table",
+        "job_type",
+    ]
+
+    # Checking updated account jobs
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT {} FROM public.account_jobs".format(
+            ", ".join(table_columns)
+        ))
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_job = results[0]
+        first_job = CreateAdminJob.get_dict(first_job)
+
+        # Checking if the user ID is set on the job
+        assert first_job.get("user_id") == 2
+
+        # Checking the job type
+        assert first_job.get("job_type") == "clean_initial_credentials"
+
+        # Checking if the job is marked as resolved
+        assert first_job.get("resolved_at") is not None
+        assert first_job.get("updated_at") is not None
+
+    # Checking created administrators
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT id, email, initial_password, otp_url FROM public.administrators"
+        )
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_admin = results[0]
+
+        # Checking if the admin has been created
+        assert first_admin[1] == "testadmin@rijksoverheid.nl"
+
+        # Checking if the credentials have been cleared
+        # Intial password
+        assert first_admin[2] is None
+
+        # Otp url
+        assert first_admin[3] is None
+
+# pylint: disable=redefined-outer-name
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_config):
+    account_jobs = [
+        [
+            3,
+            12,
+            json.dumps({
+                'name': "Nieuwe naam",
+                'email': "testgebruiker@rijksoverheid.nl",
+                'phone': "0699999999",
+                'location': "Locatienaam",
+                'street_address': "Nieuwestraat 999",
+                'city': "Den Haag",
+                'country': "Nederland",
+                'zipcode': "1111AA",
+            }),
+            "administrators",
+            "{}",
+            "update",
+            False,
+            None,
+            None
+        ]
+    ]
+
+    admins = [
+        [
+            "test admin",
+            "testadminrename@rijksoverheid.nl",
+            # pylint: disable=protected-access
+            CreateAdminJob._encrypt("gezelligwachtwoordentesten"),
+            # pylint: disable=protected-access
+            CreateAdminJob._encrypt(
+                "'otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'"
+            ),
+            "0699999999",
+            "Locatienaam",
+            "Het binnenhof 1",
+            "1111AA",
+            "Den Haag",
+            "Nederland",
+            datetime.now(),
+            datetime.now(),
+        ]
+    ]
+    queue_limit = int(config['main']['queuelimit'])
+    create_account_jobs(backend_db, account_jobs)
+    create_administrators(backend_db, admins)
+
+    error_queue = queue.Queue()
+
+    # All 'update details' jobs
+    update_admin_jobs = queue.Queue()
+
+    # All 'update details' jobs that have been resolved
+    update_finalized_jobs = queue.Queue(queue_limit)
+
+    # Update administrator path
+     # Get 'update details' account jobs
+    update_admin_jobs.put("stop")
+    DatabaseReader   (UpdateAdminJob, error_queue, update_admin_jobs)
+    time.sleep(1)
+    assert error_queue.empty()
+
+    # Execute update details jobs
+    update_admin_jobs.put("stop")
+    DatabaseWriter   (UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    # Resolve 'update details' jobs
+    update_finalized_jobs.put("stop")
+    DatabaseUpdateWriter   (UpdateAdminJob, error_queue, update_finalized_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    time.sleep(2)
+
+    table_columns = [
+        "id",
+        "user_id",
+        "external_id",
+        "fields_data",
+        "created_at",
+        "updated_at",
+        "resolved_at",
+        "user_table",
+        "job_type",
+    ]
+
+    # Checking updated account jobs
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT {} FROM public.account_jobs".format(
+            ", ".join(table_columns)
+        ))
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_job = results[0]
+        first_job = CreateAdminJob.get_dict(first_job)
+
+        # Checking the job type
+        assert first_job.get("job_type") == "update"
+
+        # Checking if the job is marked as resolved
+        assert first_job.get("resolved_at") is not None
+        assert first_job.get("updated_at") is not None
+
+    # Checking created administrators
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT id, email, initial_password, otp_url, name, location, street_address "
+            "FROM public.administrators"
+        )
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_admin = results[0]
+
+        # Checking if the admin has been updated
+        assert first_admin[1] == "testgebruiker@rijksoverheid.nl"
+
+        # Intial password
+        assert first_admin[2] is not None
+
+        # Otp url
+        assert first_admin[3] is not None
+
+        # Name
+        assert first_admin[4] == "Nieuwe naam"
+
+        # Street name
+        assert first_admin[6] == "Nieuwestraat 999"
+
+# pylint: disable=redefined-outer-name
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config):
+    config['DEFAULT']['harrie4_host'] = "https://localhost/this-should-fail-harrie-4"
+    account_jobs = [
+        [
+            None,
+            12,
+            json.dumps({
+                'name': "Voornaam achternaam",
+                'email': "testgebruiker@rijksoverheid.nl",
+                'phone': "0699999999",
+                'location': "Locatienaam",
+                'street_address': "Teststraat 1",
+                'city': "Den Haag",
+                'country': "Nederland",
+                'zipcode': "1111AA",
+            }),
+            "administrators",
+            "{}",
+            "create",
+            False,
+            None,
+            None
+        ]
+    ]
+
+    create_account_jobs(backend_db, account_jobs)
+
+    table_columns = [
+        "id",
+        "user_id",
+        "external_id",
+        "fields_data",
+        "response_data",
+        "created_at",
+        "updated_at",
+        "resolved_at",
+        "user_table",
+        "job_type",
+        "failed"
+    ]
+
+    # First setup the needed queues
+    queue_limit = int(config['main']['queuelimit'])
+    # All jobs with errors
+    error_queue = queue.Queue()
+
+    # All create admin jobs
+    create_admin_jobs = queue.Queue()
+
+    # All account jobs that contain information from the frontend (harrie-4)
+    frontend_processed_jobs = queue.Queue(queue_limit)
+
+    # Create administrator path
+    # Get 'create' account jobs
+    DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
+    time.sleep(1)
+    assert not create_admin_jobs.empty()
+    assert error_queue.empty()
+    create_admin_jobs.put("stop")
+
+    # Create admins in harrie-4
+    Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
+    time.sleep(1)
+    assert not error_queue.empty()
+
+    ErrorHandler    (error_queue)
+    time.sleep(2)
+
+    assert error_queue.empty()
+
+    # Checking updated account jobs
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT {} FROM public.account_jobs".format(
+            ", ".join(table_columns)
+        ))
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_job = results[0]
+        assert first_job[4].get("frontend_db") == "Failed to connect to harrie-4"
+        assert first_job[4].get("backend_db") is None
+        first_job = CreateAdminJob.get_dict(first_job)
+
+        # Checking the job type
+        assert first_job.get("failed")
+
+        # Checking if the job is marked as resolved
+        assert first_job.get("resolved_at") is not None
+
+# pylint: disable=redefined-outer-name
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4):
+    account_jobs = [
+        [
+            None,
+            12,
+            json.dumps({
+                'name': "Voornaam achternaam",
+                'email': "testadmin@rijksoverheid.nl",
+                'phone': "0699999999",
+                'location': "Locatienaam",
+                'street_address': "Teststraat 1",
+                'city': "Den Haag",
+                'country': "Nederland",
+                'zipcode': "1111AA",
+            }),
+            "administrators",
+            "{}",
+            "create",
+            False,
+            None,
+            None
+        ]
+    ]
+
+    admins = [
+        [
+            "test admin",
+            "testadmin@rijksoverheid.nl",
+            # pylint: disable=protected-access
+            CreateAdminJob._encrypt("gezelligwachtwoordentesten"),
+            # pylint: disable=protected-access
+            CreateAdminJob._encrypt(
+                "'otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'"
+            ),
+            "0699999999",
+            "Locatienaam",
+            "Het binnenhof 1",
+            "1111AA",
+            "Den Haag",
+            "Nederland",
+            datetime.now(),
+            datetime.now(),
+        ]
+    ]
+
+    create_account_jobs(backend_db, account_jobs)
+    create_administrators(backend_db, admins)
+
+    table_columns = [
+        "id",
+        "user_id",
+        "external_id",
+        "fields_data",
+        "response_data",
+        "created_at",
+        "updated_at",
+        "resolved_at",
+        "user_table",
+        "job_type",
+        "failed"
+    ]
+
+    # First setup the needed queues
+    queue_limit = int(config['main']['queuelimit'])
+    # All jobs with errors
+    error_queue = queue.Queue()
+
+    # All create admin jobs
+    create_admin_jobs = queue.Queue()
+
+    # All account jobs that contain information from the frontend (harrie-4)
+    frontend_processed_jobs = queue.Queue(queue_limit)
+
+    # create_update_id_jobs
+    create_update_id_jobs = queue.Queue(queue_limit)
+
+    # Create administrator path
+    # Get 'create' account jobs
+    DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
+    time.sleep(1)
+    assert not create_admin_jobs.empty()
+    assert error_queue.empty()
+    create_admin_jobs.put("stop")
+
+    # Create admins in harrie-4
+    Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
+    time.sleep(1)
+    assert error_queue.empty()
+
+    # Create zeiko administrators
+    frontend_processed_jobs.put("stop")
+    DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
+    time.sleep(1)
+    assert not error_queue.empty()
+
+    ErrorHandler    (error_queue)
+    time.sleep(2)
+
+    # Checking updated account jobs
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT {} FROM public.account_jobs".format(
+            ", ".join(table_columns)
+        ))
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        first_job = results[0]
+        assert first_job[4].get("frontend_db") is None
+        assert first_job[4].get("backend_db") == 'Exception writing to database'
+        first_job = CreateAdminJob.get_dict(first_job)
+
+        # Checking the job type
+        assert first_job.get("failed")
+
+        # Checking if the job is marked as resolved
+        assert first_job.get("resolved_at") is not None

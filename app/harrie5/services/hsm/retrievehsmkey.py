@@ -1,7 +1,6 @@
-
+from logging import warning
 from typing import List, Tuple
 
-import threading
 from functools import lru_cache
 
 import nacl.hash
@@ -12,51 +11,63 @@ from app.harrie5.config import config
 
 
 class RetrieveHSMKey():
-    __instance = None
+    def __init__(self):
+        self.harriecrypto = HarrieCrypto()
 
     @staticmethod
-    def get_instance():
-        if RetrieveHSMKey.__instance is None:
-            with threading.Lock():
-                if RetrieveHSMKey.__instance is None:
-                    RetrieveHSMKey()
-        return RetrieveHSMKey.__instance
-
-    def __init__(self):
-        if RetrieveHSMKey.__instance is None:
-            RetrieveHSMKey.__instance = self
-        else:
-            raise Exception('Failed to get singleton!')
-
-    def _compute_key_id(self, key: str) -> str:
+    def _compute_key_id(key: str) -> str:
         """
         Compute the key_id using the provided key.
         returns a hash sum
         """
         return nacl.hash.blake2b(key.encode(), encoder=HexEncoder).decode()
 
-    @lru_cache(maxsize=5)
+    def get_all_keys(self):
+        keylist = self._get_stored_keys_from_hsm()
+        try:
+            file_key = self.rawkey_from_file()
+            keylist[file_key[0]] = file_key[1]
+        except IOError:
+            warning("Cannot open keyfile %s")
+        except KeyError:
+            # No ec_priv_key_file is defined
+            pass
+        return keylist
+
+    def _get_stored_keys_from_hsm(self):
+        """
+        obtains ec keys from the HSM
+        """
+        dbkeys = self.harriecrypto.get_aes_keys()
+        return dbkeys
+
+    @lru_cache
     def _get_stored_key_from_hsm(self, aes_key_id: str) -> List[str]:
-        dbkey = HarrieCrypto().get_aes_key(aes_key_id)
+        """
+        Obtains an EC key from the HSM based on the aes_key_id given
+        """
+        dbkey = self.harriecrypto.get_aes_key(aes_key_id)
         kid = self._compute_key_id(dbkey)
 
         if not kid == aes_key_id:
-            raise Exception("computed key id and label de not match for label: {}".format(aes_key_id))
+            raise KeyError("computed key id and label de not match for label: "
+                           "{}".format(aes_key_id))
 
         return kid, dbkey
 
-    def rawkey_from_file(self, filename: str,
+    def rawkey_from_file(self, filename_ini_value: str = 'ec_priv_key_file',
                          section: str = 'DEFAULT') -> Tuple[str, str]:
         """
         Retrieve key from file defined in config DEFAULT.
         returns the key
         """
-        keyfile = config[section][filename]
+        keyfile = config[section][filename_ini_value]
         try:
             with open(keyfile, 'r') as infile:
                 rawkey = infile.read().strip()
         except IOError as error:
-            raise Exception('Fatal: {} file could not be read. Aborting.'.format(filename), error) from error
+            raise IOError('Fatal: {} file could not be read. '
+                          'Aborting.'.format(keyfile), error) from error
 
         return self._compute_key_id(rawkey), rawkey
 
@@ -68,9 +79,9 @@ class RetrieveHSMKey():
         """
         if key_id is None:
             if filename is None:
-                raise Exception("no key specifications have been identified to"
-                                "retrieve the key. Specify either a key_id or"
-                                "filename")
+                raise RuntimeError("no key specifications have been identified"
+                                   " to retrieve the key. Specify either a "
+                                   "key_id or filename")
             return self.rawkey_from_file(filename)
 
         kid, rawkey = self._get_stored_key_from_hsm(key_id)

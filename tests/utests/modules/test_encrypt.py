@@ -7,7 +7,7 @@ import pytest
 
 from nacl.encoding import Base64Encoder
 
-from app.harrie5.model import Vaccination
+from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.modules.encrypt import Encrypt
 
 from app.harrie5.config import config

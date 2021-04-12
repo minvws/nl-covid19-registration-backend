@@ -1,10 +1,13 @@
 from typing import Union
+import os
 import queue
 import logging
-from app.harrie5.model import DatabaseRow, DatabaseQuery, DatabaseCollection
-from app.harrie5.modules.thread import DBThread
+from app.harrie5.models.databaserow import DatabaseRow
+from app.harrie5.models.databasequery import DatabaseQuery
+from app.harrie5.models.databasecollection import DatabaseCollection
+from app.harrie5.modules.thread import DBThread, SleeperThread
 
-class DatabaseReaderSingle(DBThread):
+class DatabaseReader(DBThread, SleeperThread):
     def __init__(self, cls: DatabaseRow,
                  error_queue: Union[queue.Queue, None],
                  out_queue: Union[queue.Queue, None] = None,
@@ -16,24 +19,27 @@ class DatabaseReaderSingle(DBThread):
         self.start()
 
     def run(self):
-        try:
-            with self.connection.cursor() as cursor:
-                query = self.cls.sql(*self.query_args)
-                logging.debug("Query: %s", query)
-                cursor.execute(query)
-                for row_data in cursor.fetchall():
-                    row = self.cls.get_dict(row_data)
-                    uuid = row.pop(self.cls.uuid_field)
-                    message = self.cls(uuid, self.error_queue, row)
-                    logging.debug('Created msg#%s', uuid)
-                    self.out_queue.put(message)
-            self.connection.commit()
-        except Exception as error:
-            self.connection.rollback()
-            raise Exception('ERROR: Failed to select') from error
-        self.out_queue.put("stop")
+        while not self.stop_event.is_set():
+            try:
+                with self.connection.cursor() as cursor:
+                    query = self.cls.sql(*self.query_args)
+                    cursor.execute(query)
+                    for row_data in cursor.fetchall():
+                        row = self.cls.get_dict(row_data)
+                        uuid = row.pop(self.cls.uuid_field)
+                        message = self.cls(uuid, self.error_queue, row)
+                        if message not in self.out_queue.queue:
+                            self.out_queue.put(message)
+                self.connection.commit()
+            except Exception as error:
+                self.connection.rollback()
+                raise Exception('ERROR: Failed to select') from error
 
-class DatabaseReader(DBThread):
+            if os.getenv("PYTEST_CURRENT_TEST"):
+                break
+            self.sleep(60)
+
+class DatabaseReaderInput(DBThread):
     def __init__(self,
                  cls: Union[DatabaseRow, DatabaseCollection],
                  error_queue: Union[queue.Queue, None],
@@ -65,7 +71,7 @@ class DatabaseReader(DBThread):
             with self.connection.cursor() as cursor:
                 query_args = request.query_args
                 (query, values) = self.cls.sql(*query_args)
-                #logging.debug("Query: %s, Values: %s", query, values)
+                # logging.debug("Query: %s, Values: %s", query, values)
                 cursor.execute(query, values)
                 rows = []
                 for row_data in cursor.fetchall():

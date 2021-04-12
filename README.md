@@ -41,5 +41,62 @@ make utests
 ## Running
 
 ```bash
-./run.sh
+systemctl start harrie5-vaccinations
+systemctl start harrie5-account_requests
 ```
+
+## HSM/Yubikey/Utimaco Configuration
+The Yubikey and Utimaco HSM configuration requires the following settings:
+
+hsm\_pkcs\_module = path to the pkcs11 .so file for the utimaco
+
+hsm\_slot\_label = token label of the slot for the utimaco
+
+hsm\_pin\_file = location of the file containing the pincode for the utimaco
+
+yubi\_pkcs\_module = path to the pkcs11 .so file for the yubikey
+
+yubi\_pin\_file = location of the file containing the pincode of the yubikey
+
+yubi\_slot\_label = token label of the slot for the yubikey
+
+yubi\_key\_serial = hex serial id for the rsa key in the yubikey
+
+
+There are also a few optional settings:
+
+hsm\_disabled = defaults to False, when True, disables the use of the Utimaco HSM 
+
+yubi\_disabled = defaults to False, when True disables the use of the Yubikey HSM
+
+pinfile\_encryption = defaults to False, when True, uses encrypted pinfiles
+
+salt\_file = required if pinfile\_encryption is True; defines the file that contains the salt for the PKBDF2 key 
+
+## Changing from unencrypted to encrypted pinfile
+
+Step 1: have the pin\_code\_ temporarily available somewhere outside the pinfile
+
+Step 2: stop running harrie5 processes
+
+Step 3: run 'python -m tools.encrypt\_pincode $pinfile $saltfile'
+
+ensure $pinfile is the pinfile you will use in for a HSM in harrie5 config; $saltfile is the saltfile defined in harrie5 config
+
+Step 3.1: Enter a passphrase (store this in your vault, you will enter this every time you start the program)
+
+Step 3.2: Enter a pincode (this is the pincode related to the HSM related to the pinfile you defined)
+
+Step 4: repeat Step 3, 3.1, 3.2 for the other HSM. ENSURE YOU USE THE SAME PASSPHRASE!!
+
+Step 5: ensure 'salffile' is defined in the config and is the same you used in step 3 and 4
+
+Step 6: ensure pinfile\_encryption is set to True
+
+Step 7: restart harrie5 services
+
+Step 7.1: Enter passphrase using systemd-ask-pass compatible mechanisms
+
+Step 8: forget the pincode, it is now saved in the encrypted pinfile
+
+Step 9: Ensure services are running and complain to Nido if it does not work

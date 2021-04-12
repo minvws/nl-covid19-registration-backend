@@ -1,10 +1,11 @@
 import queue
+import json
 from typing import Union
 import logging
-from app.harrie5.model import ApiJsonPost
+from app.harrie5.models.apijsonpost import ApiJsonPost
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.api import HarrieSession
-
+import requests
 
 class Post(HarrieThread):  # pylint: disable=R0903
     def __init__(self, cls: ApiJsonPost, error_queue: Union[queue.Queue, None], in_queue: queue.Queue, out_queue: Union[queue.Queue, None] = None):
@@ -16,5 +17,24 @@ class Post(HarrieThread):  # pylint: disable=R0903
     
     def process(self, request: ApiJsonPost):
         endpoint = request.post_endpoint.format(request.uuid)
-        self.session.post(endpoint, request.as_json())
+        try:
+            post_return = self.session.post(endpoint, request.as_json())
+        except requests.exceptions.ConnectionError as exception:
+            if hasattr(self.cls, "post_result"):
+                self.cls.post_result = "Failed to connect to harrie-4"
+            raise exception
+        except requests.exceptions.HTTPError as exception:
+            if hasattr(self.cls, "post_result"):
+                self.cls.post_result = "Failed to submit data {}".format(exception.response.status_code)
+            raise exception
+        except requests.exceptions.RequestException as exception:
+            if hasattr(self.cls, "post_result"):
+                self.cls.post_result = "Unknown error while sending data to harrie-4"
+            raise exception
+
+        if hasattr(post_return, "decode"):
+            post_return = json.loads(post_return.decode("utf-8"))
+
+        if hasattr(self.cls, "post_result"):
+            self.cls.post_result = post_return
         logging.debug("Posted %s#%s to endpoint %s", request.__class__.__name__, request.uuid, endpoint)

@@ -4,7 +4,7 @@ import queue
 from typing import Union
 import psycopg2
 
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import DBThread
 from app.harrie5.config import config
 

@@ -9,7 +9,7 @@ from pprint import pprint
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
 from app.harrie5.modules.enrich import Enrich
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 
 
 def run(cls, mymessage, myconfig, fields=None):

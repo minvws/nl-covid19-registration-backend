@@ -1,7 +1,10 @@
 import queue
 from app.harrie5.config import config
-from app.harrie5.model import ApiJsonGet, ApiJsonPost, DatabaseRow
 from app.harrie5.utils import jsonexport
+from .apijsonget import ApiJsonGet
+from .apijsonpost import ApiJsonPost
+from .databaserow import DatabaseRow
+
 
 class RegistrantRequest(ApiJsonGet, ApiJsonPost):
     # Common

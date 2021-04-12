@@ -4,7 +4,7 @@ import logging
 import json
 import sys
 from datetime import datetime
-from app.harrie5.model import Model
+from app.harrie5.models.model import Model
 from app.harrie5.modules.thread import DBThread
 from app.harrie5.config import config
 

@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
 
 from app.harrie5.config import config
-from app.harrie5.model import Vaccination
+from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.modules.get import Get
 from app.harrie5.utils.api import HarrieSession
 

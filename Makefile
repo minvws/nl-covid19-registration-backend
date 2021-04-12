@@ -39,7 +39,7 @@ utests: venv
 # Run integration tests.
 itests: venv
 	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env;pytest --cov=app --no-cov-on-fail tests/itests
+	@. .venv/bin/activate; . .env; pytest --cov=app --no-cov-on-fail tests/itests
 
 mock-services: 
 	./make-mock-services.sh
@@ -69,29 +69,29 @@ check: venv requirements-dev ## Check for source issues
 	# Perhaps they can be found in typeshed. Errors suppressed are the following
 	# Skipping analyzing '...': found module but no type hints or library stubs
 	# todo: Enabling this in a next update, together with the required bugfixes that it has discovered
-	# @. .venv/bin/activate; . .env; python3 -m mypy --ignore-missing-imports -p app
+	# @. .venv/bin/activate; python3 -m mypy --ignore-missing-imports -p app
 
 	# The single double quote is explained in https://black.readthedocs.io/en/stable/the_black_code_style.html
 	# We're allowing single quotes out of habit.
-	@. .venv/bin/activate; . .env; python3 -m black --skip-string-normalization --check --line-length=120 ${pysrcdirs}
+	@. .venv/bin/activate; python3 -m black --skip-string-normalization --check --line-length=120 ${pysrcdirs}
 
 
 fix: venv requirements-dev ## Automatically fix style issues
     # The single double quote is explained in https://black.readthedocs.io/en/stable/the_black_code_style.html
 	# We're allowing single quotes out of habit.
-	@. .venv/bin/activate; . .env; python3 -m black --skip-string-normalization --line-length=120 ${pysrcdirs}
+	@. .venv/bin/activate; python3 -m black --skip-string-normalization --line-length=120 ${pysrcdirs}
 
 	# autoflake removes unused imports and unused variables from Python code. It makes use of pyflakes to do this.
-	@. .venv/bin/activate; . .env; python3 -m autoflake -ri --remove-all-unused-imports ${pysrcdirs}
+	@. .venv/bin/activate; python3 -m autoflake -ri --remove-all-unused-imports ${pysrcdirs}
 	${MAKE} check
 
 audit: venv requirements-dev ## Run security audit
     # Performs security audits, todo: should be performed in github actions as well, any should break the build.
-	@. .venv/bin/activate; . .env; python3 -m bandit --configfile bandit.yaml -r ${pysrcdirs}
+	@. .venv/bin/activate; python3 -m bandit --configfile bandit.yaml -r ${pysrcdirs}
 
 lint: venv requirements-dev
     # Do basic linting
-	@. .venv/bin/activate; . .env; pylint app tools tests
+	@. .venv/bin/activate; pylint app tools tests
 
 run: venv
     # Replaces run.sh.

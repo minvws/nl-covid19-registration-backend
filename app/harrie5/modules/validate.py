@@ -1,7 +1,7 @@
 import queue
 from typing import Union
 import logging
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.plugins import Plugins
 from app.harrie5.utils.magic import get_values

@@ -5,7 +5,7 @@ import argparse
 import csv
 import io
 from datetime import datetime, timedelta, date
-from subprocess import PIPE, Popen
+from subprocess import PIPE, Popen  # nosec: import-subprocess
 import re
 import logging
 import inspect
@@ -16,7 +16,6 @@ import nacl.secret
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
-import app.harrie5.modules  #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 from app.harrie5.services.hsm import RetrieveHSMKey
@@ -47,18 +46,18 @@ class Postcode2Service:
                 row = dict(zip(self.table_columns, row_data))
                 location = row[self.table_columns[0]]
                 postcode = row[self.table_columns[1]]
-                if not location in self.locations:
+                if location not in self.locations:
                     self.locations[location] = []
                 self.locations[location].append(postcode)
 
     @classmethod
     def sql(cls):
-        return "SELECT %s FROM public.locations;" % ", ".join(cls.table_columns)
+        return "SELECT %s FROM public.locations;" % ", ".join(cls.table_columns)  # nosec: hardcoded_sql_expressions
 
     def location_to_postcode2(self, location: str) -> str:
         if location in self.locations:
             postcodes = self.locations[location]
-            return postcodes[0] if len(postcodes) == 1 else postcodes[random.randint(0,len(postcodes) - 1)]
+            return postcodes[0] if len(postcodes) == 1 else postcodes[random.randint(0, len(postcodes) - 1)]  # nosec: random
         raise Exception("unknown location " + location)
 
 
@@ -85,7 +84,7 @@ class ChargeNumberService:
 
     @classmethod
     def sql(cls):
-        return "SELECT %s FROM public.vaccine_batches;" % ", ".join(cls.table_columns)
+        return "SELECT %s FROM public.vaccine_batches;" % ", ".join(cls.table_columns)  # nosec: hardcoded_sql_expressions
 
     def to_valid_lot_number(self, lot_number: str) -> str:
         if not lot_number:
@@ -144,17 +143,15 @@ class ExportRow:
 
     @classmethod
     def sql(cls, dpv210):
-        return """
-        SELECT {}
-        FROM vaccinations v
-        WHERE type_of_identification = '{}'
-        AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)
-        AND validated = TRUE;
-        """.format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn")
+        return (" SELECT {}"  # nosec: hardcoded_sql_expressions
+                " FROM vaccinations v"
+                " WHERE type_of_identification = '{}'"
+                " AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
+                " AND validated = TRUE;".format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn"))
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
                  mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
-                 mypostcode2_service: Postcode2Service, row_data, first_ever): # pylint: disable=redefined-outer-name
+                 mypostcode2_service: Postcode2Service, row_data, first_ever):
         self._bsn_service = mybsn_service
         self._charge_number_service = mycharge_number_service
         self._postcode2_service = mypostcode2_service
@@ -255,23 +252,24 @@ class ExportRow:
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
-        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date" # pylint: disable=C0301:
+        assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date"  # pylint: disable=line-too-long  # noqa: disable=E501  #nosec: assert_used
 
     def _validate_after_first_ever(self):
-        assert self.first_ever <= self._get_jab_date(), "Vaccination done before first ever"
+        assert self.first_ever <= self._get_jab_date(), "Vaccination done before first ever"  # nosec: assert_used
 
     def _validate_before_tomorrow(self):
-        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), "Vaccination date after tomorrow" # pylint: disable=C0301:
+        assert self._get_jab_date() < (datetime.now() + timedelta(days=1)).date(), "Vaccination date after tomorrow"  # pylint: disable=line-too-long  # noqa: disable=E501  # nosec: assert_used
 
     def _validate_vaccination_date_after_lot_entry(self):
         lot_number = self._get_batchnummer()
-        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery" # pylint: disable=C0301:
+        assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery"  # pylint: disable=line-too-long  # noqa: disable=E501  # nosec: assert_used
 
     # Validation disabled because Annejan:
     #    "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
-    #def _validate_vaccination_date_before_lot_expiration(self):
+    # def _validate_vaccination_date_before_lot_expiration(self):
     #    lot_number = self._get_batchnummer()
-    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number), "Vaccination date after lot expiration" # pylint: disable=line-too-long
+    #    assert self._get_jab_date() <= self._charge_number_service.get_expiration_date(lot_number), \
+    #        "Vaccination date after lot expiration" # pylint: disable=line-too-long
 
     def _validate_vaccination_date_equal_to_encrypted_vaccination_date(self):
         first = self._get_first_vaccination()
@@ -286,9 +284,10 @@ class ExportRow:
         else:
             raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
 
+
 class Exporter:
     def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
-                 first_ever, mybsn_service: BSNOpvragenService, # pylint: disable=redefined-outer-name
+                 first_ever, mybsn_service: BSNOpvragenService,
                  mycharge_number_service: ChargeNumberService,
                  mypostcode2_service: Postcode2Service):
         self.keyid = mykeyid
@@ -377,7 +376,7 @@ def encrypt(unencrypted_data, certificate):
     return encrypted_data
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(prog='Create CSV export')
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
@@ -388,7 +387,7 @@ if __name__ == '__main__':
     parser.add_argument('-i', '--initiator', help='Initiator of the export action', default='not specified', type=str)
     parser.add_argument('-r', '--recipient', help='Recipient of the exported data', default='not specified', type=str)
     parser.add_argument('-o', '--output',
-                        help='File to which the exported data should be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])',  # pylint: disable=line-too-long
+                        help='File to which the exported data will be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])',
                         default=None, type=str, required=False)
     parser.add_argument('-n', '--dpv210', help='Export DPV210 (anonymous data)', action='store_true')
     args = parser.parse_args()
@@ -407,24 +406,17 @@ if __name__ == '__main__':
         sys.exit(1)
 
     # Load keys
-    keyid, key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
+    keyid, key = RetrieveHSMKey().rawkey_from_file(value='encrypt_key_file')
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
-    # fmt: off
-    # Connect to the database
     conn = psycopg2.connect(**{
         k: v
         for k, v
         in config['database'].items()
         if k not in config.defaults()
     })
-    # fmt: on
 
-    bsn_service = BSNOpvragenService()
-    charge_number_service = ChargeNumberService(conn)
-    postcode2_service = Postcode2Service(conn)
-
-    exporter = Exporter(keyid, box, conn, first_ever, bsn_service, charge_number_service, postcode2_service)
+    exporter = Exporter(keyid, box, conn, first_ever, BSNOpvragenService(), ChargeNumberService(conn), Postcode2Service(conn))
     exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
     data, ids = exporter.export(exported_at, args.dpv210)
 
@@ -432,10 +424,10 @@ if __name__ == '__main__':
         data = encrypt(data, encryption_cert)  # pylint: disable=invalid-name
 
     if args.dpv210:
-        default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"), # pylint: disable=invalid-name
+        default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"),  # pylint: disable=invalid-name
                                                       ".smime" if encryption_cert else "")
     else:
-        default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"), # pylint: disable=invalid-name
+        default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"),  # pylint: disable=invalid-name
                                                         ".smime" if encryption_cert else "")
 
     output_filename = args.output if args.output else default_filename
@@ -447,3 +439,7 @@ if __name__ == '__main__':
         exporter.mark(ids, exported_at, args.initiator, args.recipient)
 
     print(output_filename)
+
+
+if __name__ == '__main__':
+    main()

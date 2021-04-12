@@ -2198,3 +2198,38 @@ Alter TABLE vaccinations alter column gender set default 'O';
 -- Waarom : Default bij gender kleine letter o
 
 Alter TABLE vaccinations alter column gender set default 'o';
+
+-- Wie: Yvo von Berg / Keiko Issue #25
+-- Waarom: Account jobs om zeiko admins te beheren
+-- Datum : 30-03-2021
+
+CREATE TYPE public.type_job_type AS ENUM (
+    'create',
+    'update',
+    'activate',
+    'deactivate',
+    'reset_credentials',
+    'clean_initial_credentials'
+);
+
+ALTER TYPE public.type_of_ident OWNER TO backend_dba;
+
+
+CREATE TABLE public.account_jobs (
+        id uuid NOT NULL DEFAULT public.uuid_generate_v4(),
+        user_id int8 NULL,
+        external_id int8 NULL,
+        fields_data json NOT NULL,
+        user_table varchar(20) NOT NULL,
+    response_data json NOT NULL,
+    job_type  type_job_type,
+    failed bool NOT NULL DEFAULT false,
+        resolved_at timestamp(0) NULL,
+        created_at timestamp(0) NULL,
+        updated_at timestamp(0) NULL
+);
+
+ALTER TABLE public.account_jobs OWNER TO backend_dba;
+
+GRANT ALL ON TABLE public.account_jobs TO zeiko;
+GRANT ALL ON TABLE public.account_jobs TO keiko_2;

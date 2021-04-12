@@ -4,7 +4,8 @@ import time
 import logging
 import sys
 from requests import HTTPError
-from app.harrie5.model import Message, ApiJsonGet
+from app.harrie5.models.message import Message
+from app.harrie5.models.apijsonget import ApiJsonGet
 from app.harrie5.modules.thread import HarrieThread, SleeperThread
 from app.harrie5.utils.api import HarrieSession
 

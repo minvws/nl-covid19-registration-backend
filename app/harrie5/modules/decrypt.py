@@ -6,7 +6,7 @@ import nacl.secret
 import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.services.hsm import RetrieveHSMKey
 
@@ -19,7 +19,7 @@ class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too
         super().__init__(in_queue, out_queue)
         self.error_queue = error_queue
         # Get encryption key
-        self.keyid, self.key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
+        self.keyid, self.key = RetrieveHSMKey().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         # Static hash key for more entropy
         self.hashkey = cls.config['static_hash_key'].encode()

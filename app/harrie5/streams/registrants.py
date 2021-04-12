@@ -7,7 +7,7 @@ from app.harrie5.modules.get import SimpleGet
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter
 from app.harrie5.modules.post import Post
 from app.harrie5.modules.state import SetDone, SetFailed
-from app.harrie5.model_registrants import RegistrantRequest
+from app.harrie5.models.registrantrequest import RegistrantRequest
 
 def start(_stream_args: list = None):
     queue_limit = int(config['main']['queuelimit'])

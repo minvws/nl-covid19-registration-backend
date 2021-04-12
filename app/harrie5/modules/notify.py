@@ -3,7 +3,7 @@ from typing import List
 import logging
 import queue
 import json
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.api import HarrieSession
 

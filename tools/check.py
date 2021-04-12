@@ -14,7 +14,7 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
-from app.harrie5.services.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.services.hsm import RetrieveHSMKey
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"

@@ -1,7 +1,7 @@
 from typing import Union
 import queue
 import logging
-from app.harrie5.model import Model
+from app.harrie5.models.model import Model
 from app.harrie5.modules.thread import DBThread
 
 class CheckPermission(DBThread):

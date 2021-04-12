@@ -6,7 +6,7 @@ import app.harrie5.modules  # pylint: disable=unused-import # noqa: F401 Need to
 from app.harrie5.config import config
 
 class Postcode2Service:
-    table_columns = ["location", "pc2"]
+    table_columns = ["location", "postal_code_digits"]
 
     def __init__(self):
         # fmt: off

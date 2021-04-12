@@ -1,12 +1,79 @@
-import logging
-from app.harrie5.modules.administrators import AdminRegistration
+import queue
+from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
+from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
+from app.harrie5.modules.dbreader import DatabaseReader
+from app.harrie5.modules.post import Post
+from app.harrie5.modules.error import ErrorHandler
+from app.harrie5.models.updateadminjob import UpdateAdminJob
+from app.harrie5.models.createadminjob import CreateAdminJob
+from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
 
 
 def start(_stream_args: list = None):
-    threads = [AdminRegistration()]
+    queue_limit = int(config['main']['queuelimit'])
 
-    threads = {t.name: (t, (None,None)) for t in threads}  # pylint: disable=no-member
+    # All jobs with errors
+    error_queue = queue.Queue()
+
+    # All create admin jobs
+    create_admin_jobs = queue.Queue()
+
+    # All account jobs that contain information from the frontend (harrie-4)
+    frontend_processed_jobs = queue.Queue(queue_limit)
+
+    # All 'create' account jobs that have been resolved
+    create_finalized_jobs = queue.Queue(queue_limit)
+
+    # create_update_id_jobs
+    create_update_id_jobs = queue.Queue(queue_limit)
+
+    # All 'clean initial credentials jobs'
+    clean_initial_credentials_jobs = queue.Queue()
+
+    # All 'clean initial credentials' jobs that have been resolved
+    clean_finalized_jobs = queue.Queue(queue_limit)
+
+    # All 'update details' jobs
+    update_admin_jobs = queue.Queue()
+
+    # All 'update details' jobs that have been resolved
+    update_finalized_jobs = queue.Queue(queue_limit)
+
+    threads = [
+        # Create administrator path
+        # Get 'create' account jobs
+        DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs),
+        # Create admins in harrie-4
+        Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs),
+        # Create zeiko administrators
+        DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs),
+        # Update user_ids on the jobs, so that keiko can find them
+        DatabaseWriter   (CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs),
+        # Resolve 'create' jobs
+        DatabaseUpdateWriter   (CreateAdminJob, error_queue, create_finalized_jobs),
+
+        # Clean credentials path
+        # Get 'clean credentials' account jobs
+        DatabaseReader   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs),
+        # Execute clean credentials jobs
+        DatabaseWriter   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs),
+        # Resolve 'clean' jobs
+        DatabaseUpdateWriter   (CleanInitialCredentialsJob, error_queue, clean_finalized_jobs),
+
+        # Update administrator path
+        # Get 'update details' account jobs
+        DatabaseReader   (UpdateAdminJob, error_queue, update_admin_jobs),
+        # Execute update details jobs
+        DatabaseWriter   (UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs),
+        # Resolve 'update details' jobs
+        DatabaseUpdateWriter   (UpdateAdminJob, error_queue, update_finalized_jobs),
+
+        # Mark jobs as failed
+        ErrorHandler         (error_queue)
+    ]
+
+    threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
     stream = Stream(threads)
     stream.run()
     return stream

@@ -1,7 +1,7 @@
 import queue
 from typing import Union
 import logging
-from app.harrie5.model import Model
+from app.harrie5.models.model import Model
 from app.harrie5.modules.thread import HarrieThread
 
 class Debug(HarrieThread):

@@ -12,7 +12,7 @@ import logging
 import requests
 from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
 
-from app.harrie5.model import Vaccination
+from app.harrie5.models.vaccination import Vaccination
 
 from app.harrie5.config import config
 

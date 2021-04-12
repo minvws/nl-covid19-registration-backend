@@ -63,7 +63,7 @@ jobs:
           sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
       - name: Create softhsm
         run: |
-          sh ./github_create_softhsm.sh
+          sh tools/github_create_softhsm.sh
       - name: Fill Jinja2 config
         run: |
           echo '{
@@ -92,7 +92,7 @@ jobs:
                         },
                         "hsm": {
                             "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
-                            "slot_label": "token",
+                            "slot_label": "utimacoemulator",
                             "pin_file": "certs/hsm.pin"
                         },
                         "yubi": {

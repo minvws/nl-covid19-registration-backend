@@ -7,7 +7,7 @@ import asn1crypto.cms
 import asn1crypto.pem
 import pkcs11
 from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 

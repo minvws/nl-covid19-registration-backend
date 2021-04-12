@@ -8,18 +8,17 @@ import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
-from app.harrie5.model import Message
+from app.harrie5.models.message import Message
 from app.harrie5.services.hsm import RetrieveHSMKey
 
 from .thread import HarrieThread
-
 
 
 class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue, out_queue)
         # Get encryption key
-        self.keyid, self.key = RetrieveHSMKey.get_instance().retrieve_rawkey(filename='encrypt_key_file')
+        self.keyid, self.key = RetrieveHSMKey().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)
         # Static hash key for more entropy
         self.hashkey = cls.config['static_hash_key'].encode()
@@ -53,19 +52,17 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
         if message.type_of_identification == 'bsn':
             return self._get_bsn_payload(message)
 
-        elif message.type_of_identification == 'no-opt-in' or message.type_of_identification == 'bescas':
+        if message.type_of_identification == 'no-opt-in' or message.type_of_identification == 'bescas':
             payload = self._get_bsn_payload(message)
             # If we are working with some form of anonymity we do not want the digest to be blocking.
             # We guarantee the uniqueness of bescas and no-opt-in:
             payload['uuid'] = getattr(message, 'external_id')
             return payload
 
-        elif message.type_of_identification == 'sedula':
+        if message.type_of_identification == 'sedula':
             return self._get_sedula_payload(message)
 
-        else:
-            raise ValueError('Type of identification: {} is unknown. Please provide a valid type.')
-
+        raise ValueError('Type of identification: {} is unknown. Please provide a valid type.')
 
     def process(self, message: Message):
         logging.debug('msg#%s Encrypt privacy fields', message.uuid)

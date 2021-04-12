@@ -8,12 +8,13 @@ from app.harrie5.modules.post import Post
 from app.harrie5.modules.decrypt import Decrypt
 from app.harrie5.modules.enrich import Enrich
 from app.harrie5.modules.filter import Filter
-from app.harrie5.modules.dbreader import DatabaseReader
+from app.harrie5.modules.dbreader import DatabaseReaderInput
 from app.harrie5.modules.dbwriter import DatabaseWriter
 from app.harrie5.modules.collector import Collector
 from app.harrie5.modules.state import SetDone, SetFailed
 from app.harrie5.modules.permissions import CheckPermission
-from app.harrie5.model_inspections import InspectionRequest, InspectionRow
+from app.harrie5.models.inspectionrequest import InspectionRequest
+from app.harrie5.models.inspectionrow import InspectionRow
 
 def start(_stream_args: list = None):
     queue_limit = int(config['main']['queuelimit'])
@@ -38,7 +39,7 @@ def start(_stream_args: list = None):
         # Request path
         SimpleGet       (InspectionRequest, error_queue, received_queue), # Collect requests from harrie 4
         CheckPermission (InspectionRequest, error_queue, received_queue, checked_queue), # Check permissions
-        DatabaseReader  (InspectionRequest, error_queue, checked_queue, row_input_queue, response_queue, row_error_queue), # read vaccination records from the database
+        DatabaseReaderInput  (InspectionRequest, error_queue, checked_queue, row_input_queue, response_queue, row_error_queue), # read vaccination records from the database
         Collector       (InspectionRequest, error_queue, response_queue, result_queue), # Collect all rows resulting from a request (this waits for the processing of all individual rows to complete)
         DatabaseWriter  (InspectionRequest, error_queue, result_queue, written_queue),
         Post            (InspectionRequest, error_queue, written_queue), # Post the result back to harrie 4

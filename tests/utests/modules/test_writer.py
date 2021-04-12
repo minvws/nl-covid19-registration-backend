@@ -6,7 +6,7 @@ import psycopg2  #pylint: disable=unused-import #noqa: F401
 
 import pytest
 
-from app.harrie5.model import Vaccination
+from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.modules.write import WriteVaccinations
 from app.harrie5.modules.error import ErrorHandler
 

@@ -25,15 +25,19 @@
     },
     "hsm": {
       "pkcs_module": "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
-      "slot_label": "token",
-      "pin_file": "certs/hsm.pin"
+      "slot_label": "utimacoemulator",
+      "pin_file": "certs/hsm.pin",
+      "disabled": "False"
     },
     "yubi": {
       "pkcs_module": "/usr/lib/x86_64-linux-gnu/pkcs11/opensc-pkcs11.so",
-      "slot_label": "KEY MAN key",
+      "slot_label": "yubiemulator",
       "pin_file": "secrets/yubikey.pin",
+      "disabled": "False",
       "serial": "3FD23265AEA217DCDAD445F94EECA2E9BAC2C3DB"
     },
+    "pinfile_encryption": "False",
+    "saltfile": "secrets/salt",
     "bsn": {
       "server_cert_file": "resources/cert/bsn-server-test-crt.key",
       "wsdl_env": "dev"

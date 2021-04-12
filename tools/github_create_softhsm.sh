@@ -1,3 +1,4 @@
+#!/bin/bash -e
 PIN=0000
 if [ ! -e certs ];
 then
@@ -16,7 +17,7 @@ export GNUTLS_SO_PIN=$PIN
 PWD=$(pwd)
 export SOFTHSM2_CONF=$PWD/softhsm2.conf
 
-rm -r tokens
+test -d tokens && rm -r tokens
 mkdir tokens
 
 {
@@ -26,19 +27,21 @@ mkdir tokens
         echo "slots.removable = false"
 } > softhsm2.conf
 echo $SOFTHSM2_CONF
-softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
 
-TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
+softhsm2-util --init-token --free --label utimacoemulator --so-pin $PIN --pin $PIN
+TOKEN=$(p11tool --list-token-urls | grep "token=utimacoemulator"| head -n 1)
+
 p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --login
 openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > ontvanger.pem
 LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
 p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
-p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
+p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=private"
 
 echo "Utimaco label: $LABEL"
 
 softhsm2-util --init-token --free --label yubiemulator --so-pin $PIN --pin $PIN
 TOKEN=$(p11tool --list-token-urls | grep yubiemulator | head -n 1)
+
 p11tool --generate-rsa --bits 2048 --label "KEY MAN key" "$TOKEN" --login
 openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > yubi.pem
 LABEL=$(openssl x509 -noout -serial -in yubi.pem | cut -d '=' -f2)
