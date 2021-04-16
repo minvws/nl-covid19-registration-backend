@@ -1,4 +1,5 @@
-import threading, logging
+import threading
+import logging
 
 class Worklist:
     def __init__(self):
@@ -16,6 +17,7 @@ class Worklist:
                 if self.items[uuid] == thread_name:
                     self.items[uuid] = None
                 else:
+                    # pylint: disable=line-too-long
                     self.logging.error("item %s not owned by %s but by %s, can not set finished", uuid, thread_name, self.items[uuid])
             else:
                 self.logging.error("item %s not in worklist, can not set finished", uuid)
@@ -28,7 +30,7 @@ class Worklist:
                 del self.failed_items[uuid]
             else:
                 self.logging.error("item %s not in worklist, can not set done", uuid)
-    
+
     def set_failed(self, uuid):
         with threading.Lock():
             if uuid in self.items:

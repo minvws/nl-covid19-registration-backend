@@ -1,5 +1,4 @@
 import queue
-import time
 
 from app.harrie5.config import config
 

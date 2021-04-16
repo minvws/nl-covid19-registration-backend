@@ -1,5 +1,6 @@
 #!/bin/env python3
 
+import base64
 import copy
 import json
 import argparse
@@ -14,7 +15,6 @@ from nacl.encoding import Base64Encoder
 import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
-from app.harrie5.services.hsm import RetrieveHSMKey
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -85,7 +85,8 @@ class Row:
     def _decrypt(self, mykeyid, mybox) -> dict:
         payload = self.row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
-        if payload['keyid'] != mykeyid:
+        myhexkeyid = "".join(format(x, '02x') for x in base64.b64decode(mykeyid))
+        if payload['keyid'] != mykeyid and payload['keyid'] != myhexkeyid:
             raise ValueError('cannot decrypt; mismatching keyid')
         decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
@@ -392,7 +393,7 @@ if __name__ == '__main__':
     print()
 
     for index, record in enumerate(data):
-        print("---- [ Result #{:<8} {}] ".format(index, "-" * 52))
+        print("---- [ Result #{:<8} ] {}".format(index, "-" * 52))
         for field in fields:
             value = record.get_field(field)
             print("{:<40} | {}".format(field, value if value else "NULL"))

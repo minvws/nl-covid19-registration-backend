@@ -1,8 +1,5 @@
-from unittest import TestCase
-
 from dataclasses import dataclass, asdict
 from app.harrie5.utils.postcode2 import Postcode2Service
-from app.harrie5.config import config
 
 _service = Postcode2Service()
 

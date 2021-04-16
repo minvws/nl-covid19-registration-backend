@@ -2,8 +2,9 @@ import logging
 from logging.handlers import SysLogHandler  # noqa: F401
 import os
 
-from app.harrie5.__main__ import configure_application, available_streams, start_stream
 import pytest
+
+from app.harrie5.__main__ import configure_application, available_streams, start_stream
 
 DEFINED_STREAMS = ["account_requests", "administrators", "dummy", "inspections", "redo", "registrants", "vaccinations"]
 
@@ -22,19 +23,20 @@ def test_service_logging(mocker):
     found = False
     for handler in logger.handlers:
         if isinstance(handler, logging.StreamHandler):
-            if hasattr(handler.stream, "name"):
-                assert not 'stderr' in handler.stream.name
+            if hasattr(handler.stream, "name"): # pylint: disable=no-member
+                assert not 'stderr' in handler.stream.name  # pylint: disable=no-member
         if isinstance(handler, SysLogHandler):
             found = True
     assert found
 
-"""
-We can't easily test the default logger, because pytest already defines some loghandlers.
-If we remove these, pytest starts outputting stuff we do not want, if we do not remove these,
-then the stdout loghandler is never added.
-
-This will probably require some sort of mock logger
-"""
+####
+# TODO:
+# We can't easily test the default logger, because pytest already defines some loghandlers.
+# If we remove these, pytest starts outputting stuff we do not want, if we do not remove these,
+# then the stdout loghandler is never added.
+#
+# This will probably require some sort of mock logger
+###
 
 # def test_default_logging(mocker):
 #     set_stream_arg(mocker, "vaccinations")
@@ -45,7 +47,7 @@ This will probably require some sort of mock logger
 #     assert len(logger.handlers) > 0
 #     found = False
 #     for handler in logger.handlers:
-#         if isinstance(handler, logging.StreamHandler): # using type here on purpose so we ignore _FileHandler which gets added by pytest
+#         if isinstance(handler, logging.StreamHandler): # using type here on purpose so we ignore _FileHandler which gets added by pytest # pylint: disable=line-too-long
 #             if hasattr(handler.stream, "name") and 'stderr' in handler.stream.name:
 #                 found = True
 #     assert found
@@ -68,8 +70,8 @@ def test_invalid_stream(mocker):
 def test_valid_streams(mocker, capsys):
     for stream in DEFINED_STREAMS:
         set_stream_arg(mocker, stream)
-        st, my_args = configure_application()
-        assert st == stream
+        actual_stream, my_args = configure_application()
+        assert actual_stream == stream
         assert my_args == []
     set_stream_arg(mocker, "dummy")
     stream, my_args = configure_application()

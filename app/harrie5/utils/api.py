@@ -1,5 +1,5 @@
 import re
-from requests import Session, HTTPError
+from requests import Session
 import urllib3
 from app.harrie5.config import config
 
@@ -23,7 +23,7 @@ class HarrieSession(Session):
         if reply.status_code == 200:
             if reply.headers.get('content-type') == "application/json":
                 return reply.json()
-            else:
-                return reply.content
-        else:
-            return None # Status codes in 2xx range that are not 200 will return nothing
+
+            return reply.content
+
+        return None # Status codes in 2xx range that are not 200 will return nothing

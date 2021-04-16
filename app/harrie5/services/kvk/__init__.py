@@ -12,9 +12,6 @@ class KvKOphalenInschrijvingService:
     Chamber of Commerce service to retrieve registration data.
     """
 
-    def __init__(self):
-        super().__init__()
-
     @lru_cache(maxsize=7)
     def retrieve(self, kvk: str) -> Union[Dict[str, Any], None]:
         """
@@ -28,8 +25,8 @@ class KvKOphalenInschrijvingService:
 
         try:
             out = self.do_request(kvk)
-        except Exception:
-            raise ValueError('KvK service returned an error')
+        except Exception as exception:
+            raise ValueError('KvK service returned an error') from exception
 
         return out
 

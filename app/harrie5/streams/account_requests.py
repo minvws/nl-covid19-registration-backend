@@ -1,5 +1,4 @@
 import queue
-import time
 
 from app.harrie5.modules.get import Get
 from app.harrie5.modules.error import ErrorHandler

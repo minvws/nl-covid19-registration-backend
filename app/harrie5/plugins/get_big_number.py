@@ -54,7 +54,7 @@ def load_all():
             for row in get_cursor.fetchall():
                 bsn, big = row
                 MEMORYTABLE[decrypt(decbox, bsn)] = decrypt(decbox, big)
-        _conn.commit()        
+        _conn.commit()
     except Exception as error:
         _conn.rollback()
         raise Exception('ERROR: Failed to load big numbers') from error

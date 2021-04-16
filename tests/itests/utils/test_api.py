@@ -35,22 +35,27 @@ def test_invalid_request_wrong_host():
     with pytest.raises(HTTPError):
         sess.request("GET", "inspection_request")
 
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_invalid_endpoint(composer, harrie4_session):
     with pytest.raises(HTTPError):
         make_get(harrie4_session, "silly_endpoint_name")
 
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_non_200_response(composer, harrie4_session):
     assert make_get(harrie4_session, "response_code/201") is None
 
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_bad_response(composer, harrie4_session):
     with pytest.raises(HTTPError) as ex:
         make_get(harrie4_session, "response_code/403")
         assert "403" in ex.message
 
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_valid_endpoint_no_json(composer, harrie4_session):
     resp = make_get(harrie4_session, "response_code/200")
     assert resp == b"200"
 
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_valid_endpoint_json(composer, harrie4_session):
     resp = make_get(harrie4_session, "inspection_request")
     json_string = resp.decode('utf8')

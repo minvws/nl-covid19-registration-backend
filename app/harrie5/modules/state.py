@@ -9,7 +9,7 @@ class SetDone(HarrieThread):
         super().__init__(in_queue=in_queue, out_queue=out_queue, set_finished=False)
         self.cls = cls
         self.start()
-    
+
     def process(self, message):
         message.set_done()
         logging.debug('Set state to done for %s#%s', message.__class__.__name__, message.uuid)
@@ -19,7 +19,7 @@ class SetFailed(HarrieThread):
         super().__init__(in_queue=in_queue, out_queue=out_queue, set_finished=False)
         self.cls = cls
         self.start()
-    
+
     def process(self, message):
         message.set_failed()
         logging.debug('Set state to failed for %s#%s', message.__class__.__name__, message.uuid)

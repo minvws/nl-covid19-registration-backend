@@ -1,6 +1,9 @@
+from unittest import skipIf
 from datetime import datetime
 from threading import Thread
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from os.path import isfile
+
 import os
 import json
 import time
@@ -10,7 +13,6 @@ import base64
 import random
 import requests
 import pytest
-from os.path import isfile
 
 from app.harrie5.modules.post import Post
 from app.harrie5.modules.error import ErrorHandler
@@ -21,7 +23,6 @@ from app.harrie5.models.createadminjob import CreateAdminJob
 from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
 from app.harrie5.config import config
 from ...utils.regexmatcher import RegexMatcher
-from unittest import skipIf
 
 config.read('harrie5.conf')
 

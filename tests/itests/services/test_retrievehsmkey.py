@@ -1,17 +1,19 @@
 import unittest
 
+from codecs import encode
+from os import urandom
+from subprocess import call  # nosec: import-subprocess
 from pkcs11.exceptions import NoSuchToken
 
-from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey, get_key_id_from_private_key
 from app.harrie5.services.hsm.hardware_security_module import CannotDecryptException
-from tools.create_hsm_key import create_hsm_dbkey
-from tools.delete_hsm_key import delete_hsm_dbkey
 
 
 class TestRetrievekey(unittest.TestCase):
 
     def setUp(self):
-        create_hsm_dbkey('key1', debug=False)
+        self.randkey = encode(urandom(32), 'base64').strip().decode('ASCII')
+        call(["python", "-m", "tools.create_hsm_key", self.randkey])  # nosec: subprocess_without_shell_equals_true
         self.rhk = RetrieveHSMKey()
 
     def test_rawkey_from_nonexist_file(self):
@@ -35,11 +37,13 @@ class TestRetrievekey(unittest.TestCase):
                 raise Exception("This error was raised for the wrong reason") from error
 
     def test_retrieve_key(self):
-        expected_key = 'key1'
-        keyid = self.rhk._compute_key_id(expected_key)  # pylint:disable=protected-access
+        expected_key = self.randkey
+        keyid = get_key_id_from_private_key(expected_key)
+
         kid, key = self.rhk.retrieve_rawkey(key_id=keyid)
+
         self.assertEqual(kid, keyid)
         self.assertEqual(key, expected_key)
 
     def tearDown(self):
-        delete_hsm_dbkey('key1', debug=False)
+        call(["python", "-m", "tools.delete_hsm_key", self.randkey])  # nosec: subprocess_without_shell_equals_true

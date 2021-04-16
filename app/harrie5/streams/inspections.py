@@ -1,5 +1,5 @@
 import queue
-import time
+
 from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
 from app.harrie5.modules.error import ErrorHandler
@@ -39,8 +39,8 @@ def start(_stream_args: list = None):
         # Request path
         SimpleGet       (InspectionRequest, error_queue, received_queue), # Collect requests from harrie 4
         CheckPermission (InspectionRequest, error_queue, received_queue, checked_queue), # Check permissions
-        DatabaseReaderInput  (InspectionRequest, error_queue, checked_queue, row_input_queue, response_queue, row_error_queue), # read vaccination records from the database
-        Collector       (InspectionRequest, error_queue, response_queue, result_queue), # Collect all rows resulting from a request (this waits for the processing of all individual rows to complete)
+        DatabaseReaderInput  (InspectionRequest, error_queue, checked_queue, row_input_queue, response_queue, row_error_queue), # read vaccination records from the database. pylint: disable=line-too-long
+        Collector       (InspectionRequest, error_queue, response_queue, result_queue), # Collect all rows resulting from a request (this waits for the processing of all individual rows to complete). pylint: disable=line-too-long
         DatabaseWriter  (InspectionRequest, error_queue, result_queue, written_queue),
         Post            (InspectionRequest, error_queue, written_queue), # Post the result back to harrie 4
         ErrorHandler    (error_queue, notify_error_queue),

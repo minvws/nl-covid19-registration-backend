@@ -1,5 +1,4 @@
 from unittest import TestCase
-import pytest
 
 from app.harrie5.plugins.year_of_birth import transform
 

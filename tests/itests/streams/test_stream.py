@@ -16,6 +16,7 @@ def reset_signal_handlers():
     signal(SIGHUP, SIG_DFL)
     signal(SIGTERM, SIG_DFL)
 
+# pylint: disable=redefined-outer-name
 def signal_test(signal):
     pid = os.getpid()
 

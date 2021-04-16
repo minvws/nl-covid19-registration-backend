@@ -17,13 +17,14 @@ class Stream:
             self.signals = [signal.SIGABRT, signal.SIGHUP, signal.SIGINT, signal.SIGTERM]
 
     def __del__(self):
-        if not self.final_stop.is_set():
+        if not self.stop_event.is_set():
             logging.debug("Stream object got deconstructed! Resetting signal handling")
             try:
                 self.reset_signal_handling()
             except (ValueError, TypeError):
                 logging.debug("Could not reset signal handling, probably not running in main thread")
 
+    # using signal function signature - pylint: disable=unused-argument
     def handle_stop_signal(self, signalnum, frame):
         signalname = signal.Signals(signalnum).name #pylint: disable=E1101
         if not self.stop_event.is_set():
@@ -42,9 +43,7 @@ class Stream:
             while thread.is_alive():
                 if isinstance(thread, SleeperThread): # SleeperThreads are threads which may be sleeping for a long time
                     if thread.sleep_cond:
-                        thread.sleep_cond.acquire()
-                        thread.sleep_cond.notify_all() # We wake them up so they can properly close down
-                        thread.sleep_cond.release()
+                        thread.wake() # We wake them up so they can properly close down
                     else:
                         logging.warning("Was unable to wake up sleeper thread %s", name)
                 thread.join(1.0)

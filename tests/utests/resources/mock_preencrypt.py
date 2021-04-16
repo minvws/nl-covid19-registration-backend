@@ -146,9 +146,9 @@ nooptin_encrypt_entry_json = {
     }
 }
 
-sedula_uuid = str(uuid.uuid4())
+SEDULA_UUID = str(uuid.uuid4())
 sedula_encrypt_entry_json = {
-    'uuid': sedula_uuid,
+    'uuid': SEDULA_UUID,
     'error_queue': queue.Queue(QUEUE_LIMIT),
     'exception': None,
     'stage': 'Encrypt',
@@ -162,7 +162,7 @@ sedula_encrypt_entry_json = {
         'keyid_client': '8f0cf28562ab090619529a66ac5ec4b79d757c13f3e67fe8a53792882b67a118',
         'registration': '-----BEGIN CMS-----\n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\n-----END CMS-----\n', # pylint: disable=line-too-long
         'synchronised_at': None,
-        'id': sedula_uuid,
+        'id': SEDULA_UUID,
         'synchronised': False
     },
     'rsa_decrypted': {

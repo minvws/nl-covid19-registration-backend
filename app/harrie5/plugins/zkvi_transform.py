@@ -1,0 +1,66 @@
+from dataclasses import dataclass, asdict
+from typing import Union
+
+from app.harrie5.models.vaccination import Vaccination
+
+from app.harrie5.services.zkvi import RetrieveMedicalDossier
+
+_SERVICE = RetrieveMedicalDossier()
+
+def transformargs():
+    """Returns a list of arguments that must be passed to transform.
+    Using this construction ensures a transformation function only receives
+    the data it must transform and nothing else.
+    """
+    return ['type', 'dossier_id']
+
+# pylint: disable=too-many-instance-attributes
+@dataclass(frozen=True)
+class ReturnRecord:
+    bsn: str
+    surname: str
+    date_of_birth: int
+    date_of_vaccination: int
+    lot_number: str
+    location: str
+    note: Union[str, None]
+    vaccine_name: Union[str, None]
+    vaccination_number: Union[int, None]
+    agb_code: str
+    health_declaration: bool
+    applicator_function: str
+    selection_criterion: str
+    rivm_opt_in: bool
+
+ZKVI_ENDPOINT = Vaccination.config['api_zkvi'] # pylint: disable=unsubscriptable-object
+
+# pylint: disable=redefined-builtin
+def transform(type: str, dossier_id: str):
+    if type != "dossier_vaccination":
+        return {}
+
+    if not ZKVI_ENDPOINT:
+        # pylint: disable=line-too-long
+        raise ValueError("Endpoint has not been defined in config. Please set: 'zkvi_endpoint' in the DEFAULT section.")
+
+    dossier_endpoint = ZKVI_ENDPOINT.format(id=dossier_id)
+    resp = _SERVICE.retrieve(dossier_endpoint, dossier_id)
+
+    return asdict(
+        ReturnRecord(
+            resp['bsn'],
+            resp['surname'],
+            resp['date_of_birth'],
+            resp['date_of_vaccination'],
+            resp['lot_number'],
+            resp['location'],
+            resp['note'],
+            resp['vaccine_name'],
+            resp['vaccination_number'],
+            resp['agb_code'],
+            resp['health_declaration'],
+            resp['applicator_function'],
+            resp['selection_criterion'],
+            resp['rivm_opt_in']
+        )
+    )

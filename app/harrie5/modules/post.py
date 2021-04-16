@@ -2,19 +2,25 @@ import queue
 import json
 from typing import Union
 import logging
+import requests
+
 from app.harrie5.models.apijsonpost import ApiJsonPost
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.api import HarrieSession
-import requests
 
 class Post(HarrieThread):  # pylint: disable=R0903
-    def __init__(self, cls: ApiJsonPost, error_queue: Union[queue.Queue, None], in_queue: queue.Queue, out_queue: Union[queue.Queue, None] = None):
+    def __init__(self,
+                 cls: ApiJsonPost,
+                 error_queue: Union[queue.Queue, None],
+                 in_queue: queue.Queue,
+                 out_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue=in_queue, out_queue=out_queue)
         self.error_queue = error_queue
         self.session = HarrieSession()
         self.cls = cls
         self.start()
-    
+
+    # We specified a more concrete name - pylint: disable=arguments-differ
     def process(self, request: ApiJsonPost):
         endpoint = request.post_endpoint.format(request.uuid)
         try:

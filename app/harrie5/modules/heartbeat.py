@@ -1,6 +1,6 @@
 import logging
 import time
-import threading
+
 from app.harrie5.modules.thread import DBThread, SleeperThread
 
 from app.harrie5.config import config

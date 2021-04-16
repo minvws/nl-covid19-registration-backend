@@ -40,6 +40,7 @@ class DatabaseReader(DBThread, SleeperThread):
             self.sleep(60)
 
 class DatabaseReaderInput(DBThread):
+    # pylint: disable=too-many-arguments
     def __init__(self,
                  cls: Union[DatabaseRow, DatabaseCollection],
                  error_queue: Union[queue.Queue, None],
@@ -66,6 +67,7 @@ class DatabaseReaderInput(DBThread):
 
         self.start()
 
+    # We specified a more concrete name - pylint: disable=arguments-differ
     def process(self, request: DatabaseQuery):
         try:
             with self.connection.cursor() as cursor:

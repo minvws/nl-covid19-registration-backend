@@ -2,15 +2,15 @@ import json
 from datetime import date, datetime
 
 def _handle(data):
-    if type(data) == dict:
+    if isinstance(data, dict):
         for key in data:
             data[key] = _handle(data[key]) # Recursive...
-    elif type(data) == list:
-        for index in range(len(data)):
+    elif isinstance(data, list):
+        for index, _ in enumerate(data):
             data[index] = _handle(data[index]) # Recursive...
-    elif type(data) == date:
+    elif isinstance(data, date):
         data = data.strftime("%Y-%m-%d")
-    elif type(data) == datetime:
+    elif isinstance(data, datetime):
         data = data.isoformat(timespec='seconds')
     return data
 

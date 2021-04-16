@@ -69,7 +69,7 @@ class DatabaseUpdateWriter(DBThread):
                     raise Exception("Select query returned multiple records")
                 if len(row_data) == 1:
                     record_id = row_data[0][self.select_field_number]
-                
+
                 # If the record does not exist insert it, if the record exists then update it
                 if not record_id:
                     (query, values) = message.insert_sql()

@@ -12,7 +12,7 @@ from subprocess import run, PIPE  # nosec: ja we weten dat run heel eng is
 
 from multiprocessing import Process, Queue, Lock
 from queue import Empty
-from codecs import decode
+from codecs import encode, decode
 
 from pkcs11 import Object as pkcs11_object, PinIncorrect
 from pkcs11 import lib as pkcs11lib
@@ -233,12 +233,14 @@ class HardwareSecurityModule:
             self.close_session()
 
     def get_key_ids(self):
-        keys = self.open_aes_key_session(ObjectClass.SECRET_KEY)
-        key_ids = []
-        for key in keys:
-            key_ids.append(key.label)
-        self.close_session()
-        return key_ids
+        try:
+            keys = self.open_aes_key_session(ObjectClass.SECRET_KEY)
+            key_ids = []
+            for key in keys:
+                key_ids.append(key.label)
+            return key_ids
+        finally:
+            self.close_session()
 
     def get_decrypted_object(self, key_serial: str):
         """
@@ -408,8 +410,12 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
             key_ids = self._utimaco_out_queue.get()
 
         keys = {}
+
         for key_id in key_ids:
-            keys[key_id] = self.get_aes_key(key_id)
+            key = self.get_aes_key(key_id)
+            if len(key) > 63:  # This key is in hex; convert to base64
+                key = encode(decode(key, hex), 'base64').strip()
+            keys[key_id] = key
         return keys
 
     def get_aes_key(self, key_serial: str):

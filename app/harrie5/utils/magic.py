@@ -70,13 +70,13 @@ def rewrite_key(key: str, data: Iterable, callback: Callable, *callback_extra_ar
                 my_slice = match['dict_key']
             if my_slice is not None:
                 for found in data[first_part][my_slice]:
-                    rewrite_key(rest, found, callback)
+                    rewrite_key(rest, found, callback, *callback_extra_args)
                 return
         else:
             raise KeyError('could not parse key {}'.format(key))
     else:
         if any(v in rest for v in '.['):
-            rewrite_key(rest, data[first_part], callback)
+            rewrite_key(rest, data[first_part], callback, *callback_extra_args)
             return
         if rest == '':
             if isinstance(data, list):
@@ -101,10 +101,8 @@ def rewrite_key(key: str, data: Iterable, callback: Callable, *callback_extra_ar
             if rest not in data[first_part]:
                 # key not in dict
                 return
-        if callback_extra_args is None:
-            data[first_part][rest] = callback(data[first_part][rest])
-        else:
-            data[first_part][rest] = callback(data[first_part][rest], *callback_extra_args)
+
+        data[first_part][rest] = callback(data[first_part][rest], *callback_extra_args)
         return
 
 

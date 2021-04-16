@@ -1,8 +1,13 @@
 from time import sleep
 
-from app.harrie5.modules.heartbeat import HeartBeat
 import pytest
-import psycopg2
+from app.harrie5.modules.heartbeat import HeartBeat
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_heartbeat_no_connection(fake_backend_db):
+    thread = HeartBeat()
+    sleep(0.01)
+    assert not thread.is_alive()
 
 def test_heartbeat(backend_db):
     thread = HeartBeat()
@@ -19,4 +24,8 @@ def test_heartbeat(backend_db):
         count2 = cursor.fetchone()[0]
     backend_db.commit()
     assert count1 < count2
+    assert thread.is_alive()
     thread.stop()
+    thread.wake()
+    sleep(0.01)
+    assert not thread.is_alive()

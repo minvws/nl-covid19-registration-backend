@@ -63,42 +63,44 @@ def decrypt(box, ctext, nonce) -> str:
     enc_data = box.decrypt(ctext, nonce, encoder=Base64Encoder)
     return enc_data.decode()
 
+# pylint: disable=redefined-outer-name
 def test_vaccination_payload_conditions(encrypt_module, vaccinations_messages):
-    enc_data_location = Vaccination.config['enc_blob_name']
-    orig_msg_location = Vaccination.config['enc_original_payload']
+    enc_data_location = Vaccination.config['enc_blob_name'] # pylint: disable=unsubscriptable-object
+    orig_msg_location = Vaccination.config['enc_original_payload'] # pylint: disable=unsubscriptable-object
 
     # Preconditions
-    assert 'keyid_server' in getattr(vaccinations_messages, enc_data_location) 
-    assert 'keyid_client' in getattr(vaccinations_messages, enc_data_location) 
+    assert 'keyid_server' in getattr(vaccinations_messages, enc_data_location)
+    assert 'keyid_client' in getattr(vaccinations_messages, enc_data_location)
     assert 'registration' in getattr(vaccinations_messages, enc_data_location)
     orig_payload = getattr(vaccinations_messages, enc_data_location)
 
     # Process
     encrypt_module.process(vaccinations_messages)
-    
+
     # Post conditions
     assert json.dumps(orig_payload) == getattr(vaccinations_messages, orig_msg_location)
 
-    assert 'keyid_server' not in getattr(vaccinations_messages, enc_data_location) 
-    assert 'keyid_client' not in getattr(vaccinations_messages, enc_data_location) 
-    assert 'registration' not in getattr(vaccinations_messages, enc_data_location) 
-    
-    assert 'ctext' in getattr(vaccinations_messages, enc_data_location) 
-    assert 'nonce' in getattr(vaccinations_messages, enc_data_location) 
+    assert 'keyid_server' not in getattr(vaccinations_messages, enc_data_location)
+    assert 'keyid_client' not in getattr(vaccinations_messages, enc_data_location)
+    assert 'registration' not in getattr(vaccinations_messages, enc_data_location)
+
+    assert 'ctext' in getattr(vaccinations_messages, enc_data_location)
+    assert 'nonce' in getattr(vaccinations_messages, enc_data_location)
     assert 'keyid' in getattr(vaccinations_messages, enc_data_location)
 
+# pylint: disable=redefined-outer-name
 def test_vaccination_payload_encrypted(encrypt_module, vaccinations_messages, monkeypatch):
-    enc_data_location = Vaccination.config['enc_blob_name']
-    
+    enc_data_location = Vaccination.config['enc_blob_name'] # pylint: disable=unsubscriptable-object
+
     mock_encrypted_fields = ['test_field_1', 'test_field_2']
     mock_plaintext_values = ['value1', 'value2']
 
-    field_to_path = 'encrypted_fields' if not vaccinations_messages.type_of_identification == 'sedula' else 'encrypted_sedula_fields'
+    field_to_path = 'encrypted_fields' if not vaccinations_messages.type_of_identification == 'sedula' else 'encrypted_sedula_fields' # pylint: disable=line-too-long
     monkeypatch.setattr(encrypt_module, field_to_path, mock_encrypted_fields)
     for mock_field, mock_value in zip(mock_encrypted_fields, mock_plaintext_values):
         setattr(vaccinations_messages, mock_field, mock_value)
         encrypt_module.process(vaccinations_messages)
-    
+
     enc_payload = json.loads(getattr(vaccinations_messages, enc_data_location))
     decrypted = decrypt(encrypt_module.box, enc_payload['ctext'], enc_payload['nonce'])
     decrypted = json.loads(decrypted)

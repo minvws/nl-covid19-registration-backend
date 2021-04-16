@@ -1,6 +1,4 @@
 #!/bin/env python3
-from app.harrie5.services.retrievehsmkey import rawkey_from_file
-
 import argparse
 import configparser
 import psycopg2
@@ -10,6 +8,7 @@ import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 
 def encrypt(mybox, item):
     if isinstance(item, str):
@@ -27,8 +26,8 @@ if __name__ == '__main__':
     config.read_file(args.config)
 
     # Support old style config
-    config_section = 'DecryptEC' if 'DecryptEC' in config else 'DEFAULT'
-    keyid, rawkey = rawkey_from_file('ec_priv_key_file', section=config_section)
+    config_section = 'DecryptEC' if 'DecryptEC' in config else 'DEFAULT' # pylint: disable=invalid-name
+    keyid, rawkey = RetrieveHSMKey().rawkey_from_file('ec_priv_key_file', section=config_section)
     private = nacl.public.PrivateKey(rawkey, encoder=Base64Encoder)
     key = private.public_key
     del private

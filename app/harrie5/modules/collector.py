@@ -18,6 +18,7 @@ class Collector(HarrieThread):
         self.collections = []
         self.start()
 
+    # We specified a more concrete name - pylint: disable=arguments-differ
     def process(self, collection: DatabaseCollection):
         if not collection in self.collections:
             self.collections.append(collection)
@@ -44,6 +45,7 @@ class Collector(HarrieThread):
                     if not collection.notification:
                         collection.notification = notifications
                     logging.debug('Collection failed %s#%s', collection.__class__.__name__, collection.uuid)
+                    # pylint: disable=line-too-long
                     self.error_queue.put(collection) # This explicitly doesn't use collection.error("reason") because that would cause the post not to contain any data
                 else:
                     logging.debug('Collection completed %s#%s', collection.__class__.__name__, collection.uuid)

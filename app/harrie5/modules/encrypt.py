@@ -49,7 +49,7 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
 
     def get_payload(self, message):
 
-        if message.type_of_identification == 'bsn':
+        if message.type_of_identification == 'bsn' or message.type_of_identification == 'dossier_vaccination':
             return self._get_bsn_payload(message)
 
         if message.type_of_identification == 'no-opt-in' or message.type_of_identification == 'bescas':

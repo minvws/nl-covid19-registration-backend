@@ -2,31 +2,47 @@ from logging import warning
 from typing import List, Tuple
 
 from functools import lru_cache
+from codecs import decode, encode
+from base64 import b64encode
 
-import nacl.hash
+from nacl.hash import generichash
 from nacl.encoding import HexEncoder
+from nacl.public import PrivateKey
 
 from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 from app.harrie5.config import config
+
+
+def get_key_id_from_private_key(privkey):
+    if isinstance(privkey, str):
+        privkey = privkey.encode('ASCII')
+
+    if len(privkey) < 50:
+        privkey = encode(decode(privkey, 'base64'), 'hex').decode('ASCII')
+    pubkey = encode(PrivateKey(privkey, encoder=HexEncoder).public_key._public_key,  # pylint: disable=protected-access
+                    'base64').decode('ASCII')
+    return get_key_id_from_public_key(pubkey).strip()
+
+
+def get_key_id_from_public_key(pubkey):
+    if isinstance(pubkey, str):
+        pubkey = pubkey.encode('ASCII')
+    if len(pubkey) < 50:
+        pubkey = encode(decode(pubkey, 'base64'), 'hex')
+    return generichash(decode(pubkey, 'hex')).decode('ASCII').strip()
 
 
 class RetrieveHSMKey():
     def __init__(self):
         self.harriecrypto = HarrieCrypto()
 
-    @staticmethod
-    def _compute_key_id(key: str) -> str:
-        """
-        Compute the key_id using the provided key.
-        returns a hash sum
-        """
-        return nacl.hash.blake2b(key.encode(), encoder=HexEncoder).decode()
-
     def get_all_keys(self):
         keylist = self._get_stored_keys_from_hsm()
         try:
-            file_key = self.rawkey_from_file()
-            keylist[file_key[0]] = file_key[1]
+            key_id, key_str = self.rawkey_from_file()
+            if len(key_str) > 63:  # This key is in hex; convert to base64
+                key_str = b64encode(decode(key_str, hex))
+            keylist[key_id] = key_str
         except IOError:
             warning("Cannot open keyfile %s")
         except KeyError:
@@ -47,7 +63,7 @@ class RetrieveHSMKey():
         Obtains an EC key from the HSM based on the aes_key_id given
         """
         dbkey = self.harriecrypto.get_aes_key(aes_key_id)
-        kid = self._compute_key_id(dbkey)
+        kid = get_key_id_from_private_key(dbkey)
 
         if not kid == aes_key_id:
             raise KeyError("computed key id and label de not match for label: "
@@ -69,7 +85,7 @@ class RetrieveHSMKey():
             raise IOError('Fatal: {} file could not be read. '
                           'Aborting.'.format(keyfile), error) from error
 
-        return self._compute_key_id(rawkey), rawkey
+        return get_key_id_from_private_key(rawkey), rawkey
 
     def retrieve_rawkey(self, key_id: str = None,
                         filename: str = None) -> Tuple[str, str]:

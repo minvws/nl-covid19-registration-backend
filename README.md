@@ -100,3 +100,35 @@ Step 7.1: Enter passphrase using systemd-ask-pass compatible mechanisms
 Step 8: forget the pincode, it is now saved in the encrypted pinfile
 
 Step 9: Ensure services are running and complain to Nido if it does not work
+
+## Adding an AES encrypted EC key to the HSM
+
+Step 1: Determine if you want - A: a totally new key or - B: A predefined key
+
+Step 1-A: run `python -m tools.create\_hsm\_key
+
+```
+brba@harrie5$ python3 -m tools.create_hsm_key
+no key provided, generating my own key
+corrresponding (base64) public key: cd+JuFF7qjeEzlLRVlSrli/O+DdQFKrPCE3dAp7Ke0w=
+
+Save this key in harrie3's ec.pub file
+Starting the creation of token for provided dbkey
+New HSM AES key is generated and saved under label: c031b82d80d30ec1a8441536ee31bc6f927a5c14a856cb6c5726080409728333
+Saving data object
+```
+
+Step 1-B: run `python -m tools.create\_hsm\_key key\_in\_base64
+
+example:
+```
+brba@harrie5$ python -m tools.create_hsm_key UEgdKH1f15AaxzZMbDYe5OVMaERqmFLCpV8pe4ZRNVk=
+corrresponding (base64) public key: tBF1G92QmoNJt5CVpEyNZoTcy8/4TmUns3Xo3Etpcyo=
+Save this key in harrie3's ec.pub file
+Starting the creation of token for provided dbkey
+New HSM AES key is generated and saved under label: afc4afea4b917d64515459e45b6649e7f7c69c776d8e2a1c89aea726e0ff9126
+Saving data object
+```
+
+Step 2: Copy said public key to harrie3
+

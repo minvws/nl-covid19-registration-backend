@@ -7,6 +7,7 @@ import psycopg2
 
 from app.harrie5.config import config
 
+# pylint: disable=bad-option-value, too-many-instance-attributes
 class HarrieThread(threading.Thread):
     """Extends threading,Thread to do some general setup that most modules(threads) in Harrie5 use."""
     def __new__(cls, *args, **kwargs):
@@ -17,6 +18,7 @@ class HarrieThread(threading.Thread):
         new_thread.__dict__['__initargs__'] = (args, kwargs)
         return new_thread
 
+    # pylint: disable=too-many-arguments
     def __init__(self, in_queue=None, out_queue=None, loop_function=None, loop_timeout=None, set_finished=True):
         super().__init__(daemon=True)
         self._constructarrgs = [in_queue, out_queue]
@@ -57,6 +59,8 @@ class HarrieThread(threading.Thread):
                     # This catches almost any thread, when we're debugging, print the stacktrace
                     if config['main']['loglevel'].upper() == 'DEBUG':
                         traceback.print_exc(file=sys.stderr)
+
+                    # pylint: disable=line-too-long
                     self.logging.error("An exception occured while processing %s#%s': %s", message.__class__.__name__, message.uuid, str(exception))
                     message.error = str(exception)
                     message.notification = str(exception)
@@ -79,9 +83,9 @@ class HarrieThread(threading.Thread):
 
     def stop(self):
         logging.debug('Stopping thread %s cleanly', self.name)
+        self.stop_event.set()
         if self.in_queue:
             self.in_queue.put("stop")
-        self.stop_event.set()
 
 
 class DBThread(HarrieThread):
@@ -106,4 +110,9 @@ class SleeperThread(threading.Thread):
     def sleep(self, timeout):
         self.sleep_cond.acquire()
         self.sleep_cond.wait(timeout)
+        self.sleep_cond.release()
+
+    def wake(self):
+        self.sleep_cond.acquire()
+        self.sleep_cond.notify_all()
         self.sleep_cond.release()

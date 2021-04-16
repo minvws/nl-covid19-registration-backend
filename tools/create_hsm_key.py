@@ -2,18 +2,17 @@
 import sys
 import json
 import codecs
-from os import urandom
-from base64 import b64encode
+from codecs import encode
 
-import nacl.hash
-from nacl.encoding import HexEncoder
-
+from nacl.encoding import Base64Encoder
+from nacl.public import PrivateKey
 import pkcs11
 
 from app.harrie5.config import config
+from app.harrie5.services.hsm.retrievehsmkey import get_key_id_from_public_key
 
 
-def create_hsm_dbkey(dbkey, debug=True):
+def create_hsm_dbkey(dbkey, debug=True):  # pylint: disable=too-many-locals
     if debug:
         print("Starting the creation of token for provided dbkey")
 
@@ -27,8 +26,9 @@ def create_hsm_dbkey(dbkey, debug=True):
     token = lib.get_token(token_label=hsm_slot_label)
     session = token.open(rw=True, user_pin=pin)
 
-    data_label = nacl.hash.blake2b(dbkey.encode(), encoder=HexEncoder).decode()
-
+    naclkey = PrivateKey(dbkey, encoder=Base64Encoder)
+    pubkey = encode(naclkey.public_key._public_key, 'hex').decode('ASCII')  # pylint: disable=protected-access
+    data_label = get_key_id_from_public_key(pubkey)
     key = session.generate_key(pkcs11.KeyType.AES, 256, label=data_label, store=True)
     initialization_vector = session.generate_random(128)
 
@@ -37,7 +37,7 @@ def create_hsm_dbkey(dbkey, debug=True):
         print("Saving data object")
 
     data = {
-        'encrypted_key': codecs.encode(key.encrypt(dbkey, mechanism_param=initialization_vector), 'hex').decode(),
+        'encrypted_key': encode(key.encrypt(dbkey, mechanism_param=initialization_vector), 'hex').decode(),
         'iv': codecs.encode(initialization_vector, 'hex').decode()
     }
 
@@ -47,22 +47,38 @@ def create_hsm_dbkey(dbkey, debug=True):
         pkcs11.Attribute.LABEL: data_label,
         pkcs11.Attribute.VALUE: json.dumps(data).encode()
     }
-
     session.create_object(objct)
-
     session.close()
 
 
-def main():
-    with open('harrie5.conf', 'r') as file:
-        config.read_file(file)
-    try:
-        dbkey = sys.argv[1]
-    except IndexError:
-        print('no key provided, generating my own key')
-        dbkey = b64encode(urandom(32)).decode('utf-8')
+def create_keypair():
+    nacl_keys = PrivateKey.generate()
+    public_key = codecs.encode(nacl_keys.public_key._public_key, 'base64').decode('utf-8')  # pylint: disable=protected-access
+    private_key = codecs.encode(nacl_keys._private_key, 'base64').decode('utf-8')   # pylint: disable=protected-access
+    return private_key, public_key
 
-    create_hsm_dbkey(dbkey)
+
+def main():
+    if len(sys.argv) > 1 and (sys.argv[1] in ["-h", '--help']):
+        print("Usage: %s [base64key]" % sys.argv[0])
+        print("base64key is a 32 byte aes key. If not provided a new key will be created manually and printed")
+
+    with open('harrie5.conf', 'r') as conffile:
+        config.read_file(conffile)
+    do_debug = True
+    if sys.argv[-1] == '--quiet':
+        do_debug = False
+        sys.argv = sys.argv[:-1]
+
+    if len(sys.argv) > 1:
+        dbkey = sys.argv[1]
+    else:
+        print('no key provided, generating my own key')
+        dbkey, pubkey = create_keypair()
+        print('Newly created (base64) public key: %s' % pubkey)
+        print("Save this key in harrie3's ec.pub file")
+
+    create_hsm_dbkey(dbkey, debug=do_debug)
 
 
 if __name__ == "__main__":

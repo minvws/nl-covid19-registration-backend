@@ -406,7 +406,7 @@ def main():
         sys.exit(1)
 
     # Load keys
-    keyid, key = RetrieveHSMKey().rawkey_from_file(value='encrypt_key_file')
+    keyid, key = RetrieveHSMKey().rawkey_from_file(filename_ini_value='encrypt_key_file')
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
     conn = psycopg2.connect(**{

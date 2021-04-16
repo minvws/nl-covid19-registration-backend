@@ -1,5 +1,4 @@
 import queue
-import time
 import logging
 from typing import Union
 from app.harrie5.models.message import Message
@@ -33,4 +32,3 @@ class DBGet(DBThread, SleeperThread):
                 self.connection.rollback()
                 raise Exception('ERROR: Failed to select rows from the vaccinations table') from error
             self.sleep(600)
-

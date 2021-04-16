@@ -2,6 +2,8 @@ from typing import Union
 from copy import deepcopy
 import queue
 import logging
+from base64 import b64decode
+from codecs import encode
 import nacl
 import nacl.public
 from nacl.exceptions import CryptoError
@@ -30,7 +32,8 @@ class DecryptEC(HarrieThread):
         self.encrypted_fields = cls.get_fields('decrypt_fields')
         self.start()
 
-    def decrypt(self, value, key_id=None):
+    @classmethod
+    def decrypt(cls, value, boxes, key_id=None):
         if len(value) < 16:
             # Size of encrypted value can never be shorter
             # than HMAC. This field is unencrypted.
@@ -38,20 +41,27 @@ class DecryptEC(HarrieThread):
             logging.warning('Field unencrypted')
             return value
         if key_id is not None:
+            if len(key_id) < 50:  # KeyID length implies this is base64, change to hex
+                key_id = encode(b64decode(key_id))
+            if not isinstance(key_id, str):
+                key_id = key_id.decode('ASCII')
             try:
-                value_decrypted = self.boxes[key_id].decrypt(value, encoder=Base64Encoder)
+                value_decrypted = boxes[key_id].decrypt(value, encoder=Base64Encoder)
                 return value_decrypted.decode() \
                     if isinstance(value_decrypted, bytes) \
                     else value_decrypted
-            except CryptoError:
+            except (CryptoError, KeyError):
                 logging.warning("Tried to decrypt a message using the wrong key_id. "
-                        "This means somewhere it has been encrypted using a "
-                        "different key_id as defined in the Message")
+                                "This means somewhere it has been encrypted using a "
+                                "different key_id as defined in the Message, "
+                                "decrypting will be attempted with all available keys")
+                logging.debug("key_id: %s", key_id)
+                logging.debug("available keys: %s", boxes.keys())
         else:
-            logging.warning("Message did not come with a key_id attached so we have "
-                    "no recourse but to brute force the message")
-            
-        for key_id, box in self.boxes.items():
+            logging.warning("Message did not come with a key_id attached, "
+                            "decrypting will be attempted with all available keys")
+
+        for _, box in boxes.items():
             try:
                 value_decrypted = box.decrypt(value, encoder=Base64Encoder)
                 return value_decrypted.decode() \
@@ -75,10 +85,10 @@ class DecryptEC(HarrieThread):
                                   if rewrite else "", field, message.uuid)
                     try:
                         rewrite_key(field, getattr(message, self.decrypted_blob),
-                                    self.decrypt, [message.keyid_client])
+                                    self.decrypt, self.boxes, message.keyid_client)
                     except AttributeError:
                         rewrite_key(field, getattr(message, self.decrypted_blob),
-                                    self.decrypt, None)
+                                    self.decrypt, self.boxes, None)
 
                 except CryptoError as error:
                     raise RuntimeError("Error decrypting {field}: {str(ex)}") \

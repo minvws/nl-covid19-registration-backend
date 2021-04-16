@@ -20,7 +20,7 @@ class MyMockException(Exception):
 def report_and_error(reason):
     raise MyMockException(reason)
 
-
+@skipIf(not isfile('ontvanger.pem'), "ontvanger.pem not found, cannot run test.")
 class HardwareSecurityModuleTester(TestCase):
     def setUp(self):
         with open('harrie5.conf', 'r') as open_file:
@@ -67,7 +67,6 @@ class HardwareSecurityModuleTester(TestCase):
         # should be superfluous, but better to fix the config then to keep it wrong
         config.set('DEFAULT', 'yubi_pin_file', oldconfig)
 
-    @skipIf(not isfile('ontvanger.pem'), "ontvanger.pem not found, cannot run test.")
     def test_decrypt(self):
         """tests if decryption can be done at all with both the utimaco and backup yubikey"""
         plaintext = b"test string"
@@ -82,7 +81,6 @@ class HardwareSecurityModuleTester(TestCase):
         decrypted = self.harriecrypto.decrypt({self.yubiserial: encrypted_data})
         self.assertTrue(plaintext == decrypted)
 
-    @skipIf(not isfile('ontvanger.pem'), "ontvanger.pem not found, cannot run test.")
     def test_decrypt_threads(self):
         threads = []
         for threadno in 1, 2, 3, 4, 5:
@@ -100,7 +98,6 @@ class HardwareSecurityModuleTester(TestCase):
         for proc in procs:
             proc.join()
 
-    @skipIf(not isfile('ontvanger.pem'), "ontvanger.pem not found, cannot run test.")
     def test_decrypt_keeps_working(self):
         """Tests if the decryption engine is still running after it has been sent a broken request"""
         self.test_decrypt()

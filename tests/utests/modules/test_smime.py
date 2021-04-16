@@ -43,7 +43,7 @@ class TestSMIME(unittest.TestCase):
         with open('test.msg', 'r') as infile:
             ciphertext = json.load(infile)
         # Create encrypted message
-        message = Message(ciphertext['id'], self.errorQueue, ciphertext)
+        message = Message(ciphertext['id'], self.error_queue, ciphertext)
         # put encrypted message on the queue
         self.test_queue.put(message)
         # Create the RSA decryptor

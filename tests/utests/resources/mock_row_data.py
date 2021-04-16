@@ -1,3 +1,4 @@
+# pylint: skip-file
 import datetime
 
 mock_vaccinebatches_row_data = [
