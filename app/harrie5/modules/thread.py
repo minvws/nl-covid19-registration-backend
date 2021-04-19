@@ -1,4 +1,3 @@
-import sys
 import threading
 import queue
 import logging
@@ -57,9 +56,7 @@ class HarrieThread(threading.Thread):
                     self.out_queue.put(message)
                 except Exception as exception: #pylint: disable=broad-except
                     # This catches almost any thread, when we're debugging, print the stacktrace
-                    if config['main']['loglevel'].upper() == 'DEBUG':
-                        traceback.print_exc(file=sys.stderr)
-
+                    logging.debug(traceback.format_exc())
                     # pylint: disable=line-too-long
                     self.logging.error("An exception occured while processing %s#%s': %s", message.__class__.__name__, message.uuid, str(exception))
                     message.error = str(exception)

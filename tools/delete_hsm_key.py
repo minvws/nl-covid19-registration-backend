@@ -6,7 +6,7 @@ from app.harrie5.services.hsm.retrievehsmkey import get_key_id_from_private_key
 from app.harrie5.config import config
 
 
-def delete_hsm_dbkey(dbkey, debug=True):
+def delete_hsm_dbkey(dbkey, debug=False):
     if debug:
         print("Deleting object and keys for the provided dbkey")
 
@@ -56,12 +56,13 @@ def delete_hsm_dbkey(dbkey, debug=True):
 
 
 def main():
+    do_debug = False
+
     with open('harrie5.conf', 'r') as file:
         config.read_file(file)
 
-    if sys.argv[-1] == '--quiet':
-
-        do_debug = False
+    if sys.argv[-1] == '--verbose':
+        do_debug = True
         sys.argv = sys.argv[:-1]
     if len(sys.argv) == 1:
         print('need at least one argument dbkey (next to optional argument --quiet)')

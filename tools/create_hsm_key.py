@@ -12,7 +12,7 @@ from app.harrie5.config import config
 from app.harrie5.services.hsm.retrievehsmkey import get_key_id_from_public_key
 
 
-def create_hsm_dbkey(dbkey, debug=True):  # pylint: disable=too-many-locals
+def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
     if debug:
         print("Starting the creation of token for provided dbkey")
 
@@ -29,6 +29,8 @@ def create_hsm_dbkey(dbkey, debug=True):  # pylint: disable=too-many-locals
     naclkey = PrivateKey(dbkey, encoder=Base64Encoder)
     pubkey = encode(naclkey.public_key._public_key, 'hex').decode('ASCII')  # pylint: disable=protected-access
     data_label = get_key_id_from_public_key(pubkey)
+
+
     key = session.generate_key(pkcs11.KeyType.AES, 256, label=data_label, store=True)
     initialization_vector = session.generate_random(128)
 
@@ -43,11 +45,26 @@ def create_hsm_dbkey(dbkey, debug=True):  # pylint: disable=too-many-locals
 
     objct = {
         pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA,
-        pkcs11.Attribute.TOKEN: True,
         pkcs11.Attribute.LABEL: data_label,
-        pkcs11.Attribute.VALUE: json.dumps(data).encode()
     }
+    objects = session.get_objects(objct)
+    # Since objects is a SearchIter, you cannot determine if it has contents
+    # unless you go through it.
+    key_exists = False
+    for key in objects:
+        key_exists = True
+        break
+    if key_exists:
+        print("Key already exists in the HSM. Creation of said key in HSM cancelled.")
+        sys.exit(1)
+    else:
+        objct[pkcs11.Attribute.TOKEN] = True
+        objct[pkcs11.Attribute.VALUE] = json.dumps(data).encode()
+        objct[pkcs11.Attribute.APPLICATION] = 'harrie5'
+
+
     session.create_object(objct)
+    print("saving key successful")
     session.close()
 
 
@@ -61,13 +78,14 @@ def create_keypair():
 def main():
     if len(sys.argv) > 1 and (sys.argv[1] in ["-h", '--help']):
         print("Usage: %s [base64key]" % sys.argv[0])
-        print("base64key is a 32 byte aes key. If not provided a new key will be created manually and printed")
+        print("base64key is a 32 byte ec key. If not provided a new key will be created manually and printed")
 
     with open('harrie5.conf', 'r') as conffile:
         config.read_file(conffile)
-    do_debug = True
-    if sys.argv[-1] == '--quiet':
-        do_debug = False
+
+    do_debug = False
+    if sys.argv[-1] == '--verbose':
+        do_debug = True
         sys.argv = sys.argv[:-1]
 
     if len(sys.argv) > 1:

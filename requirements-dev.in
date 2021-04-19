@@ -1,11 +1,11 @@
-# pip install -r requirements.dev.txt
+-c requirements.txt
+
 black
 pylint
 bandit
 mypy
 autoflake
 coverage
-Jinja2
 coverage-badge
 sqlalchemy
 pytest
@@ -13,3 +13,8 @@ pytest-cov
 pytest-mock
 testcontainers
 tblib
+pytz
+mccabe
+flake8
+pyflakes
+rope

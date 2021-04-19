@@ -33,7 +33,7 @@ logging.getLogger("requests").setLevel(logging.CRITICAL)
 
 
 class Postcode2Service:
-    table_columns = ["location", "pc2"]
+    table_columns = ["location", "postal_code_digits"]
 
     def __init__(self, myconn):
         self.conn = myconn
@@ -196,7 +196,7 @@ class ExportRow:
         if 'date_of_birth_bsn' in self._decrypted:
             bdate = self._decrypted['date_of_birth_bsn']
         else:
-            bsn = self._bsn_service.request(self._decrypted['bsn'])
+            bsn = self._bsn_service.request(self._decrypted['bsn'].zfill(9))
             if bsn['Geboortedatum'] is None:
                 raise ValueError('BSN response does not contain date of birth')
             bdate = bsn['Geboortedatum'].Werkelijk

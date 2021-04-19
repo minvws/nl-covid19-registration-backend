@@ -5,7 +5,7 @@ from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
 
 from app.harrie5.modules.error import ErrorHandler
-from app.harrie5.modules.dbget import DBGet
+from app.harrie5.modules.dbget import DBGet, DBGetConfig
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
 from app.harrie5.modules.enrich import Enrich
@@ -13,10 +13,15 @@ from app.harrie5.modules.validate import Validate
 from app.harrie5.modules.encrypt import Encrypt
 from app.harrie5.modules.write import WriteUpdateVaccinations
 
+from app.harrie5.modules.debug import Debug
+
 from app.harrie5.models.vaccinationredo import VaccinationRedo
 
 
-def start(_stream_args: list = None):
+def start(_stream_args: list = None, dbconfig=None):
+    if not dbconfig:
+        dbconfig = DBGetConfig()
+
     # First setup the needed queues
     queue_limit = int(config['main']['queuelimit'])
     error_queue = queue.Queue()  # Fill my memory please
@@ -27,12 +32,13 @@ def start(_stream_args: list = None):
     validated_queue = queue.Queue(queue_limit)
     encrypted_queue = queue.Queue(queue_limit)
     notifyerror_queue = queue.Queue(queue_limit)
-
+    debug_queue = queue.Queue(queue_limit)
     # Now setup threads
     threads = [
         ErrorHandler(error_queue, notifyerror_queue),
-        DBGet(VaccinationRedo, error_queue, received_queue),
-        DecryptSMIME(received_queue, smimedecrypted_queue),
+        DBGet(VaccinationRedo, error_queue, received_queue, config=dbconfig),
+        Debug(VaccinationRedo, received_queue, debug_queue),
+        DecryptSMIME(debug_queue, smimedecrypted_queue),
         DecryptEC(VaccinationRedo, smimedecrypted_queue, ecdecrypted_queue),
         Validate(VaccinationRedo, ecdecrypted_queue, validated_queue),
         Enrich(VaccinationRedo, validated_queue, enriched_queue),

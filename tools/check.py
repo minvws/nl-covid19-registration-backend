@@ -13,8 +13,10 @@ import nacl.hash
 from nacl.encoding import Base64Encoder
 
 import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
+
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -87,6 +89,7 @@ class Row:
         nonce = Base64Encoder.decode(payload['nonce'])
         myhexkeyid = "".join(format(x, '02x') for x in base64.b64decode(mykeyid))
         if payload['keyid'] != mykeyid and payload['keyid'] != myhexkeyid:
+            print('payload keyid: {}'.format(payload['keyid']))
             raise ValueError('cannot decrypt; mismatching keyid')
         decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
@@ -269,14 +272,9 @@ if __name__ == '__main__':
         logging.warning("Tools/check showing private data.")
 
     # Load keys
-    keyfile = config['DEFAULT']['encrypt_key_file']
-    try:
-        with open(keyfile, 'r') as infile:
-            key = infile.read().strip()
-    except IOError as error:
-        raise Exception('Fatal: encrypt_key file could not be read. Aborting.', error) from error
-    keyid = nacl.hash.blake2b(key.encode(), encoder=Base64Encoder).decode()
-    box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
+    retrieve_hsm = RetrieveHSMKey()
+    keyid, rawkey = retrieve_hsm.rawkey_from_file('encrypt_key_file')
+    box = nacl.secret.SecretBox(rawkey.encode(), encoder=Base64Encoder)
 
     # fmt: off
     # Connect to the database
@@ -318,7 +316,12 @@ if __name__ == '__main__':
     if updatevalided or showprivate:
         for index, value in enumerate(data):
             try:
-                bsn = bsn_service.request(data[index].decrypted['bsn'])
+                before_fill_bsn = data[index].decrypted['bsn']
+                after_fill = data[index].decrypted['bsn'].zfill(9)
+                if before_fill_bsn != after_fill:
+                    logging.warning('Found case with leading zero issues. Please report: %s', data[index].get_field('external_id')) # pylint: disable=line-too-long
+
+                bsn = bsn_service.request(after_fill)
                 if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
                     data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
                     data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk

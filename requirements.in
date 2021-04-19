@@ -1,0 +1,28 @@
+# Dependency management
+pip-tools
+
+# Database access
+psycopg2-binary
+
+# Communication with services
+zeep==4.0.0
+unidecode==1.1.2
+requests==2.25.1
+requests-file==1.5.1
+
+# Configuration support
+Jinja2~=2.11.2
+
+# HSM Support
+tblib==1.7.0
+
+# Crypto support
+PyNaCl==1.4.0
+python-pkcs11==0.7.0
+pycryptodome==3.9.9
+asn1crypto==1.4.0
+
+
+# Text matching, normalization
+textdistance==4.2.0
+Unidecode==1.1.2

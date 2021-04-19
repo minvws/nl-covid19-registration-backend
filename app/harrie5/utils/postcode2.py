@@ -31,9 +31,12 @@ class Postcode2Service:
                         self.locations[location] = []
                     self.locations[location].append(postcode)
             self.conn.commit()
+        except psycopg2.Error as error:
+            self.conn.rollback()
+            raise RuntimeError("ERROR: Failed to query postcode2 locations: {}".format(error.diag.message_primary)) from error
         except Exception as error:
             self.conn.rollback()
-            raise Exception('ERROR: Failed to query postcode 2 locations') from error
+            raise Exception('ERROR: Failed to query postcode 2 locations: {}'.format(error)) from error
 
     @classmethod
     def sql(cls):

@@ -2,3 +2,5 @@
 # they use `assert`, leading to B101 false positives.
 exclude_dirs:
     - 'tests/'
+    - './.venv/**'
+    - './.pytest_cache/**'

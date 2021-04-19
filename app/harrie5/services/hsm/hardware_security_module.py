@@ -441,5 +441,6 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
             # Exceptions are returned though the queue the same way as
             # return values. Raising this value puts it back to following
             # regular python paradigms
-            raise CannotDecryptException from plaintext
+            raise CannotDecryptException(plaintext.__repr__()) from plaintext
+
         return plaintext

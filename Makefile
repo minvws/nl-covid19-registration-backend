@@ -2,6 +2,8 @@ SHELL = bash
 .ONESHELL:
 
 pysrcdirs = app/ tests/
+bin = .venv/bin
+env = env PATH=${bin}:$$PATH
 
 help: ## Show this help.
 	@# Create a simple helptext for make targets.
@@ -12,94 +14,76 @@ help: ## Show this help.
 	sed -e 's/\(^.*:\).[^#]*/\1/' -e 's/\#\#//' | \
 	awk -F: '{printf "%- 20s%s\n", $$1":", $$2}'
 
-venv: .venv/touchfile ## Create virtual environment
-
-.venv/touchfile: requirements.txt
-	test -d .venv || python3 -m venv .venv
-	. .venv/bin/activate; pip install -U pip
-	. .venv/bin/activate; pip install -Ur requirements.txt
-	touch .venv/touchfile
-
-clean_venv:
-	@echo "Cleaning venv"
-	@rm -rf .venv
-
-local_install: venv
-	@. .venv/bin/activate; pip install -e .
+venv: .venv/make_venv_complete ## Create virtual environment
+.venv/make_venv_complete:
+	${MAKE} clean
+	python3 -m venv .venv
+	. .venv/bin/activate && ${env} pip install -U pip
+	. .venv/bin/activate && ${env} pip install -Ur requirements.txt
+	. .venv/bin/activate && ${env} pip install -Ur requirements-dev.txt
+	touch .venv/make_venv_complete
 
 # Run unit tests and integration tests.
 test: venv
-	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env; pytest --cov=app --no-cov-on-fail tests/
+	@. .venv/bin/activate && ${env} sh -i tests/itests/create-docker-compose.sh
+	# todo: make sure the required environment vars and files are present.
+	# @. .venv/bin/activate && ${env} sh -i tools/github_create_softhsm.sh
+	# @. .venv/bin/activate && ${env} sh source tests/env.test
+	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/
 	
 # Run unit tests, do not update docker compose.
 utests: venv
-	@. .venv/bin/activate; . .env; pytest --cov=app --no-cov-on-fail tests/utests
+	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/utests
 
 # Run integration tests.
 itests: venv
-	@. .venv/bin/activate; env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate; . .env; pytest --cov=app --no-cov-on-fail tests/itests
+	@. .venv/bin/activate && ${env} sh i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/itests
 
-mock-services: 
-	./make-mock-services.sh
+test-report: venv
+	@. .venv/bin/activate && ${env} coverage report
 
-badges:
-	# run after qa tools are done. Most useful in the build process.
-	. .venv/bin/activate; coverage-badge -o zeiko_code_coverage.svg
+testcase: venv  ## Perform a single testcase, for example make testcase case=my_test
+	# Perform a single testcase, for example:
+	# make testcase case=my_test
+	# add -s to pytest to see live debugging output, add  --full-trace  for full tracing of errors.
+	@. .venv/bin/activate && ${env} sh -i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate && ${env} python -m pytest -s -vvv -k ${case}
 
-requirements: ## Create a new requirements file, use with care!	
-requirements: .venv/bin/activate
-	@cp requirements.txt requirements.old
-	@. .venv/bin/activate && pip freeze > requirements.txt
 
-requirements-dev: ## Install requirements for development
-	@. .venv/bin/activate; pip install -Ur requirements.dev.txt
-	# Prevent this being made over and over again:
-	@touch $@
-
-db: ## Create temporary database in container
-	# Note: this works on Fedora with podman, probably needs some more generic fix
-	@podman run --rm --name harriedb -d -e POSTGRES_PASSWORD=geheimpje -p 5432:5432 -v $(PWD)/db_data/:/docker-entrypoint-initdb.d/:Z postgres
-
-check: venv requirements-dev ## Check for source issues
+check: venv ## Check for source issues
 	# verify that all pedantic source issues are resolved. todo: build should break if things are wrong here
-
-	# We're ignoring types from psycopg2, textdistance, nacl.*, pkcs11 and some others
-	# Perhaps they can be found in typeshed. Errors suppressed are the following
-	# Skipping analyzing '...': found module but no type hints or library stubs
-	# todo: Enabling this in a next update, together with the required bugfixes that it has discovered
-	# @. .venv/bin/activate; python3 -m mypy --ignore-missing-imports -p app
 
 	# The single double quote is explained in https://black.readthedocs.io/en/stable/the_black_code_style.html
 	# We're allowing single quotes out of habit.
-	@. .venv/bin/activate; python3 -m black --skip-string-normalization --check --line-length=120 ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python3 -m black --check ${pysrcdirs}
 
 
-fix: venv requirements-dev ## Automatically fix style issues
+fix: venv ## Automatically fix style issues
     # The single double quote is explained in https://black.readthedocs.io/en/stable/the_black_code_style.html
 	# We're allowing single quotes out of habit.
-	@. .venv/bin/activate; python3 -m black --skip-string-normalization --line-length=120 ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python3 -m black ${pysrcdirs}
 
 	# autoflake removes unused imports and unused variables from Python code. It makes use of pyflakes to do this.
-	@. .venv/bin/activate; python3 -m autoflake -ri --remove-all-unused-imports ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python3 -m autoflake -ri --remove-all-unused-imports ${pysrcdirs}
 	${MAKE} check
 
-audit: venv requirements-dev ## Run security audit
+audit: venv ## Run security audit
     # Performs security audits, todo: should be performed in github actions as well, any should break the build.
-	@. .venv/bin/activate; python3 -m bandit --configfile bandit.yaml -r ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python3 -m bandit --configfile bandit.yaml -r ${pysrcdirs}
 
-lint: venv requirements-dev
-    # Do basic linting
-	@. .venv/bin/activate; pylint app tools tests
+lint: venv  ## Do basic linting
+	@. .venv/bin/activate && ${env} pylint app tools tests
 
-run: venv
-    # Replaces run.sh.
-	@. .venv/bin/activate; . .env; python3 -m app.harrie5
+pip-compile: ## synchronizes the .venv with the state of requirements.txt
+	. .venv/bin/activate && ${env} python3 -m piptools compile requirements.in
+	. .venv/bin/activate && ${env} python3 -m piptools compile requirements-dev.in
 
-run-vaccinations: venv
-    # Replaces run.sh.
-	@. .venv/bin/activate; . .env; python3 -m app.harrie5 --stream=vaccinations
+pip-sync: ## synchronizes the .venv with the state of requirements.txt
+	. .venv/bin/activate && ${env} python3 -m piptools sync requirements.txt
+
+pip-sync-dev: ## synchronizes the .venv with the state of requirements.txt
+	. .venv/bin/activate && ${env} python3 -m piptools sync requirements.txt requirements-dev.txt
 
 config: ## Create a development config file
 config: harrie5.conf
@@ -113,4 +97,22 @@ harrie5.conf.j2 dev.conf.json:
 
 clean: ## Cleanup
 clean: clean_venv
-	@find -iname "*.pyc" -delete
+
+clean_venv:  # Remove venv
+	@echo "Cleaning venv"
+	@rm -rf .venv
+
+badges:
+	# run after qa tools are done. Most useful in the build process.
+	. .venv/bin/activate; coverage-badge -o zeiko_code_coverage.svg
+
+# Finer grained development tools:
+pip:  venv ## Run pip. Eg. make pip command="install django"
+	. .venv/bin/activate && ${env} pip ${command}
+
+# Applications:
+run: venv config
+	@. .venv/bin/activate && ${env} python3 -m app.harrie5
+
+run-vaccinations: venv
+	@. .venv/bin/activate; . .env; python3 -m app.harrie5 vaccinations

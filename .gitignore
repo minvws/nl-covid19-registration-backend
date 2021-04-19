@@ -16,7 +16,7 @@ db_data
 resources/cert
 requirements.old
 requirements-dev
-.coverage
+.coverage*
 htmlcov
 harrie5.conf
 secrets

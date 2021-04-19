@@ -15,6 +15,12 @@ POSTGRES_USER = os.environ.get("TEST_POSTGRES_USER", "test")
 POSTGRES_PASSWORD = os.environ.get("TEST_POSTGRES_PASSWORD", "test")
 POSTGRES_DB = os.environ.get("TEST_POSTGRES_DB", "backend_db")
 
+PRINT_MSG = False
+
+def debug(msg, show: bool):
+    if show:
+        print(msg)
+
 def backend_db_config(psql):
     """Overwrites the database config to work with the test container"""
     config['database'] = {
@@ -25,18 +31,26 @@ def backend_db_config(psql):
         'database': POSTGRES_DB
     }
 
-
 # pylint: disable=redefined-outer-name
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='session', autouse=True)
 def backend_db_container():
-    print("\n Creating Postgresql Test database...")
+    debug("\n Creating Postgresql Test database...", PRINT_MSG)
     psql = PostgresContainer('postgres:11.3-alpine', user=POSTGRES_USER, password=POSTGRES_PASSWORD, dbname=POSTGRES_DB)
-    print("\nStarting Postgresql Test database...")
+    debug("\nStarting Postgresql Test database...", PRINT_MSG)
     psql.start()
+    debug(" Running postgresql service on {}".format(psql.get_connection_url()), PRINT_MSG)
+    config['database'] = {
+        'host': psql.get_container_host_ip(),
+        'port': psql.get_exposed_port(psql.port_to_expose),
+        'user': POSTGRES_USER,
+        'password': POSTGRES_PASSWORD,
+        'database': POSTGRES_DB
+    }
+
     print(" Running postgresql service on {}".format(psql.get_connection_url()))
     backend_db_config(psql)
     yield psql
-    print("\nStopping Postgresql Test database...")
+    debug("\nStopping Postgresql Test database...", PRINT_MSG)
     psql.stop()
 
 # pylint: disable=redefined-outer-name
@@ -91,33 +105,34 @@ def fake_backend_db(backend_db_container):
     yield
     backend_db_config(backend_db_container)
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='session', autouse=True)
 def composer():
     """Create harrie4 docker container running a small testing application"""
     print("\n Creating all composer services...")
     compose = DockerCompose(HARRIE4_COMPOSE_PATH)
-    print("\n Starting all composer services...")
+    debug("\n Starting all composer services...", PRINT_MSG)
     compose.start()
 
     host = compose.get_service_host("mock-harrie4", 8000)
     port = compose.get_service_port("mock-harrie4", 8000)
-    print(" Running harrie4 service on {}:{}".format(host, port))
+    debug(" Running harrie4 service on {}:{}".format(host, port), PRINT_MSG)
+
 
     stdout, stderr = compose.get_logs()
-    print("\n Printing compose log: ")
-    print(stdout.decode())
+    debug("\n Printing compose log: ", PRINT_MSG)
+    debug(stdout.decode(), PRINT_MSG)
 
     yield compose
 
     stdout, stderr = compose.get_logs()
-    print("\n Printing compose log: ")
-    print(stderr.decode())
-    print("\n Stopping all composer services...")
+    debug("\n Printing compose log: ", PRINT_MSG)
+    debug(stderr.decode(), PRINT_MSG)
+    debug("\n Stopping all composer services...", PRINT_MSG)
 
     compose.stop()
 
 
-@pytest.fixture(scope='session', autouse=True)
+@pytest.fixture(scope='session')
 def harrie4_session():
     session = HarrieSession()
     session.verify = False
