@@ -186,7 +186,9 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
                                      mock_bsn, mock_charge, mock_postcode)
 
     def test_export(self):
-        (data, ids) = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False)
+        exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False)
+        data, ids, total_rows = exported_res['data'], exported_res['ids'], exported_res['total_rows']
+
         expected_data = (
             "Header;CIMS-1.0;B0001;197001010000;2\n"
             "123456789;;01-01-1970;;;de Vries;;;;01-02-2021;2924528;mockLotNumber#1;123456789;1\n"
@@ -194,9 +196,12 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         )
         self.assertEqual(data, expected_data)
         self.assertEqual(ids, [123,456])
+        self.assertEqual(total_rows, 2)
 
     def test_export210(self):
-        (data, ids) = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True)
+        exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True)
+        data, ids, total_rows = exported_res['data'], exported_res['ids'], exported_res['total_rows']
+
         expected_data = (
             "Header;CIMS210-1.0;B0001;197001010000;2\n"
             ";2021;de Vries;;01-02-2021;2924528;mockLotNumber#1;1;1\n"
@@ -204,6 +209,7 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         )
         self.assertEqual(data, expected_data)
         self.assertEqual(ids, [123,456])
+        self.assertEqual(total_rows, 2)
 
     def test_mark(self):
         self.mock_conn.history = []

@@ -298,6 +298,7 @@ class Exporter:
         self.charge_number_service = mycharge_number_service
         self.postcode2_service = mypostcode2_service
 
+    # pylint: disable=too-many-locals
     def export(self, myexported_at, dpv210):
         """
         Export all vaccinations that have not yet been exported
@@ -333,7 +334,11 @@ class Exporter:
         for line in csvfile:
             output += line.strip() + "\n"
 
-        return output, exported_ids
+        return {
+            "data": output,
+            "ids": exported_ids,
+            "total_rows": len(rows)
+        }
 
     def mark(self, markids, markexported_at, recipient, initiator):
         """
@@ -376,6 +381,7 @@ def encrypt(unencrypted_data, certificate):
     return encrypted_data
 
 
+# pylint: disable=too-many-locals
 def main():
     parser = argparse.ArgumentParser(prog='Create CSV export')
     parser.add_argument(
@@ -392,6 +398,9 @@ def main():
     parser.add_argument('-n', '--dpv210', help='Export DPV210 (anonymous data)', action='store_true')
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
+
+    logger = logging.getLogger()
+    logger.setLevel(logging.DEBUG)
 
     first_ever = datetime.strptime(config['main']['first_vaccination_date'], "%Y-%m-%d").date()
 
@@ -418,7 +427,8 @@ def main():
 
     exporter = Exporter(keyid, box, conn, first_ever, BSNOpvragenService(), ChargeNumberService(conn), Postcode2Service(conn))
     exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
-    data, ids = exporter.export(exported_at, args.dpv210)
+    exported_res = exporter.export(exported_at, args.dpv210)
+    data, ids, total_vaccinations = exported_res['data'], exported_res['ids'], exported_res['total_rows']
 
     if encryption_cert:
         data = encrypt(data, encryption_cert)  # pylint: disable=invalid-name
@@ -439,6 +449,12 @@ def main():
         exporter.mark(ids, exported_at, args.initiator, args.recipient)
 
     print(output_filename)
+
+    exported_count = len(ids)
+    missed_vaccinations_export = total_vaccinations - exported_count
+    logger.info('Exported %s records.', exported_count)
+    if missed_vaccinations_export > 0:
+        logging.warning('Could not export all vaccinations, missed rows: %s', missed_vaccinations_export)
 
 
 if __name__ == '__main__':

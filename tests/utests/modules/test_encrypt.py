@@ -12,7 +12,7 @@ from app.harrie5.modules.encrypt import Encrypt
 
 from app.harrie5.config import config
 
-from ..resources.mock_preencrypt import sedula_encrypt_entry_json, bsn_encrypt_entry_json, nooptin_encrypt_entry_json
+from ...resources.mock_preencrypt_vaccinations import sedula_encrypt_entry_json, bsn_encrypt_entry_json, nooptin_encrypt_entry_json # pylint: disable=line-too-long
 
 QUEUE_LIMIT = config['DEFAULT']['queuelimit']
 

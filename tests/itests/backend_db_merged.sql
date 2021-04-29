@@ -22,7 +22,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner:
 --
 
 COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UUIDs)';
@@ -34,7 +34,8 @@ CREATE TYPE public.type_of_ident AS ENUM (
     'bsn',
     'zorgnummer',
     'no-opt-in',
-    'bescas'
+    'bescas',
+    'dossier_vaccination'
 );
 
 
@@ -2005,7 +2006,7 @@ alter materialized view vw_vaccinations_pre_today owner to backend_dba;
 
 grant select on vw_vaccinations_info to keiko_2;
 
-update vaccinations 
+update vaccinations
    set vaccine_name = 'COVID-19 VACCIN PFIZER INJVLST 0,3ML'
  where vaccine_name = '�COVID-19 VACCIN PFIZER INJVLST 0,3ML�';-- Datum : 2021-02-07
 -- Wie : Renze
@@ -2180,7 +2181,7 @@ ALTER TABLE public.registrants OWNER to backend_dba;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.registrants TO zeiko;
 GRANT ALL ON SEQUENCE public.registrants_id_seq to zeiko;
- 
+
 GRANT SELECT, UPDATE ON TABLE public.registrants TO keiko_2;
 GRANT ALL ON SEQUENCE public.registrants_id_seq to keiko_2;
 -- Datum : 2021-03-14
@@ -2233,3 +2234,12 @@ ALTER TABLE public.account_jobs OWNER TO backend_dba;
 
 GRANT ALL ON TABLE public.account_jobs TO zeiko;
 GRANT ALL ON TABLE public.account_jobs TO keiko_2;
+
+CREATE TABLE public.dossiers (
+  note text NULL,
+  second_vaccination date NULL,
+  first_vaccination date NULL,
+  vaccine_name character varying(255) NULL,
+  lot_number character varying(255) NULL,
+  bsn_external character varying(255) NOT NULL
+);

@@ -32,7 +32,15 @@ class ReturnRecord:
     selection_criterion: str
     rivm_opt_in: bool
 
-ZKVI_ENDPOINT = Vaccination.config['api_zkvi'] # pylint: disable=unsubscriptable-object
+ENDPOINT_INI_VALUE = 'api_zkvi'
+ENDPOINT_MARK_INI_VALUE = 'api_zkvi_mark'
+try:
+    ZKVI_ENDPOINT = Vaccination.config[ENDPOINT_INI_VALUE] # pylint: disable=unsubscriptable-object
+    ZKVI_ENDPOINT_MARK = Vaccination.config[ENDPOINT_MARK_INI_VALUE] # pylint: disable=unsubscriptable-object
+except:
+    ZKVI_ENDPOINT = None
+    ZKVI_ENDPOINT_MARK = None
+
 
 # pylint: disable=redefined-builtin
 def transform(type: str, dossier_id: str):
@@ -44,7 +52,7 @@ def transform(type: str, dossier_id: str):
         raise ValueError("Endpoint has not been defined in config. Please set: 'zkvi_endpoint' in the DEFAULT section.")
 
     dossier_endpoint = ZKVI_ENDPOINT.format(id=dossier_id)
-    resp = _SERVICE.retrieve(dossier_endpoint, dossier_id)
+    resp = _SERVICE.retrieve(dossier_endpoint, ZKVI_ENDPOINT_MARK, dossier_id)
 
     return asdict(
         ReturnRecord(

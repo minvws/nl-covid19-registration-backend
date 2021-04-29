@@ -5,7 +5,6 @@ from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
 from app.harrie5.modules.enrich import Enrich
-from app.harrie5.modules.encrypt import Encrypt
 from app.harrie5.modules.validate import Validate
 from app.harrie5.modules.write import WriteAccountRequests
 from app.harrie5.modules.notify import Notify
@@ -43,7 +42,6 @@ def start(_stream_args: list = None):
     ecdecrypted_queue = queue.Queue(queue_limit)
     enriched_queue = queue.Queue(queue_limit)
     validated_queue = queue.Queue(queue_limit)
-    encrypted_queue = queue.Queue(queue_limit)
     written_queue = queue.Queue(queue_limit)
     notify_error_queue = queue.Queue(queue_limit)
 
@@ -55,8 +53,7 @@ def start(_stream_args: list = None):
         DecryptEC(AccountRequest, smime_decrypted_queue, ecdecrypted_queue),
         Validate(AccountRequest, ecdecrypted_queue, validated_queue),
         Enrich(AccountRequest, validated_queue, enriched_queue),
-        Encrypt(AccountRequest, enriched_queue, encrypted_queue),
-        WriteAccountRequests(AccountRequest, encrypted_queue, written_queue),
+        WriteAccountRequests(AccountRequest, enriched_queue, written_queue),
         Notify(AccountRequest, in_queues=[written_queue, notify_error_queue]),
     ]
 

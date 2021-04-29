@@ -1,7 +1,8 @@
-from threading import Event
+from threading import Event, Lock
 import time
 import logging
 import signal
+import sys
 
 from app.harrie5.modules.thread import SleeperThread
 
@@ -10,6 +11,7 @@ class Stream:
     def __init__(self, threads: list=None, signals: list=None):
         self.stop_event = Event()
         self.final_stop = Event()
+        self.lock = Lock()
         self.threads = threads
         if signals is not None:
             self.signals = signals
@@ -27,13 +29,26 @@ class Stream:
     # using signal function signature - pylint: disable=unused-argument
     def handle_stop_signal(self, signalnum, frame):
         signalname = signal.Signals(signalnum).name #pylint: disable=E1101
-        if not self.stop_event.is_set():
+        acquired = self.lock.acquire(timeout=1)
+        if not acquired:
+            if signalnum == signal.SIGINT:
+                logging.warning("Could not acquire lock but got possible second SIGINT, force-quitting")
+                sys.exit()
+            else:
+                logging.debug("Failed to acquire lock for kill signal %s, ignoring", signalname)
+        elif not self.stop_event.is_set():
             logging.warning("Kill signal %s received, shutting down all threads", signalname)
             self.stop_event.set()
+            self.lock.release()
             self.stop_all_threads()
             self.final_stop.set()
             logging.info("All threads stopped, shutting down")
+        elif signalnum == signal.SIGINT:
+            self.lock.release()
+            logging.warning("Got a SIGINT while shutting down, force-quitting using sys.exit")
+            sys.exit()
         else:
+            self.lock.release()
             logging.debug("Received another kill signal %s, ignoring", signalname)
 
     def stop_all_threads(self):
@@ -46,6 +61,8 @@ class Stream:
                         thread.wake() # We wake them up so they can properly close down
                     else:
                         logging.warning("Was unable to wake up sleeper thread %s", name)
+                        break
+                logging.debug("Waiting for thread %s to die", name)
                 thread.join(1.0)
 
     def setup_signal_handling(self):

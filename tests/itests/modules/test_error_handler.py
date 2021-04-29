@@ -1,53 +1,56 @@
 import queue
-import time
 import uuid
-import concurrent.futures
+
+import pytest
 
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.models.message import Message
-import pytest
 
+# pylint: disable=too-few-public-methods
 class TestErrorMessage():
 
     query = "INSERT INTO test_data (data) VALUES (%s);"
-    uuid = uuid.uuid4()
+    uuid = str(uuid.uuid4())
     error = "test"
 
-    def query_log_error(self): 
+    def query_log_error(self):
         return self.query, ["error handler test"]
 
-def test_no_query(backend_db):
+@pytest.mark.usefixtures('backend_db')
+def test_no_query(caplog, wait):
     error_queue = queue.Queue()
     in_queue = queue.Queue()
-    mess = Message(uuid.uuid4(), error_queue, "error")
+    mess = Message(str(uuid.uuid4()), error_queue, "error")
     thread = ErrorHandler(in_queue)
     in_queue.put(mess)
+    wait()
+    assert str(mess.uuid) in caplog.text
+    assert thread.is_alive()
     thread.stop()
 
-'''
-It is impossible for pytest to assert on exceptions raised by threads
-The only way to do this would be to create a new type of thread
-which can store raised exceptions in a variable.
-This would require a mass refactor, should probably discuss
+###
+# It is impossible for pytest to assert on exceptions raised by threads
+# The only way to do this would be to create a new type of thread
+# which can store raised exceptions in a variable.
+# This would require a mass refactor, should probably discuss
 
-What we can do however, is cause the exception and check whether the thread has died.
-While we can not test for any specific exception, we can be sure an exception occured
+# What we can do however, is cause the exception and check whether the thread has died.
+# While we can not test for any specific exception, we can be sure an exception occured
 
-TODO: assert for exceptions
-'''
+# TODO: assert for exceptions
+###
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
-def test_invalid_query(backend_db):
-    error_queue = queue.Queue()
+@pytest.mark.usefixtures('backend_db')
+def test_invalid_query(wait):
     in_queue = queue.Queue()
     mess = TestErrorMessage()
     mess.query = "INSERT INTO chuggachugga VALUES (choochoo)"
     thread = ErrorHandler(in_queue)
     in_queue.put(mess)
-    time.sleep(1)
+    wait()
     assert not thread.is_alive()
 
 def test_vaccination(backend_db):
-    error_queue = queue.Queue()
     out_queue = queue.Queue()
     in_queue = queue.Queue()
     mess = TestErrorMessage()
@@ -65,4 +68,13 @@ def test_vaccination(backend_db):
         cursor.execute(sql)
         post = cursor.fetchone()[0]
     assert post > pre
+    thread.stop()
+
+@pytest.mark.usefixtures('backend_db')
+def test_no_out_queue(wait):
+    in_queue = queue.Queue()
+    thread = ErrorHandler(in_queue, queue.Queue())
+    in_queue.put(Message(str(uuid.uuid4()), queue.Queue(), "error"))
+    wait()
+    assert thread.is_alive()
     thread.stop()

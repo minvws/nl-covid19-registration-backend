@@ -1,5 +1,4 @@
 import os
-import time
 import threading
 from signal import SIGINT, SIGABRT, SIGHUP, SIGTERM, signal, SIG_DFL
 
@@ -17,11 +16,11 @@ def reset_signal_handlers():
     signal(SIGTERM, SIG_DFL)
 
 # pylint: disable=redefined-outer-name
-def signal_test(signal):
+def signal_test(signal, wait):
     pid = os.getpid()
 
     def send_kill():
-        time.sleep(1)
+        wait()
         os.kill(pid, signal)
 
     thread = threading.Thread(target=send_kill)
@@ -35,14 +34,14 @@ def signal_test(signal):
     assert stream.stop_event.is_set()
     assert stream.final_stop.is_set()
 
-def test_signal_int():
-    signal_test(SIGINT)
+def test_signal_int(wait):
+    signal_test(SIGINT, wait)
 
-def test_signal_abrt():
-    signal_test(SIGABRT)
+def test_signal_abrt(wait):
+    signal_test(SIGABRT, wait)
 
-def test_signal_hup():
-    signal_test(SIGHUP)
+def test_signal_hup(wait):
+    signal_test(SIGHUP, wait)
 
-def test_signal_term():
-    signal_test(SIGTERM)
+def test_signal_term(wait):
+    signal_test(SIGTERM, wait)

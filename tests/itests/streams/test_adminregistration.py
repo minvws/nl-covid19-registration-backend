@@ -6,7 +6,6 @@ from os.path import isfile
 
 import os
 import json
-import time
 import queue
 import socket
 import base64
@@ -167,8 +166,10 @@ def create_administrators(backend_db, admins):
 # pylint: disable=unused-argument
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-statements
+# pylint: disable=too-many-arguments
+# pylint: disable=line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4):
+def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4, wait):
     account_jobs = [
         [
             None,
@@ -226,33 +227,33 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
     # Create administrator path
     # Get 'create' account jobs
     DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
-    time.sleep(1)
+    wait(1)
     assert not create_admin_jobs.empty()
     assert error_queue.empty()
     create_admin_jobs.put("stop")
 
     # Create admins in harrie-4
     Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     # Create zeiko administrators
     frontend_processed_jobs.put("stop")
     DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     create_update_id_jobs.put("stop")
     # Update user_ids on the jobs, so that keiko can find them
     DatabaseWriter   (CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     create_finalized_jobs.put("stop")
     DatabaseUpdateWriter   (CreateAdminJob, error_queue, create_finalized_jobs, queue.Queue()).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
-    time.sleep(2)
+    wait(2)
 
     # Checking updated account jobs
     with backend_db.cursor() as cursor:
@@ -300,7 +301,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-statements
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entries, set_database_config):
+def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, wait):
     account_jobs = [
         [
             2,
@@ -359,19 +360,19 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
     # Get 'clean credentials' account jobs
     clean_initial_credentials_jobs.put("stop")
     DatabaseReader   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs)
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     # Execute clean credentials jobs
     clean_initial_credentials_jobs.put("stop")
     DatabaseWriter   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     # Resolve 'clean' jobs
     clean_finalized_jobs.put("stop")
     DatabaseUpdateWriter   (CleanInitialCredentialsJob, error_queue, clean_finalized_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     table_columns = [
@@ -432,7 +433,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
 # pylint: disable=redefined-outer-name
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_config):
+def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, wait):
     account_jobs = [
         [
             3,
@@ -492,22 +493,22 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_
      # Get 'update details' account jobs
     update_admin_jobs.put("stop")
     DatabaseReader   (UpdateAdminJob, error_queue, update_admin_jobs)
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     # Execute update details jobs
     update_admin_jobs.put("stop")
     DatabaseWriter   (UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     # Resolve 'update details' jobs
     update_finalized_jobs.put("stop")
     DatabaseUpdateWriter   (UpdateAdminJob, error_queue, update_finalized_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
-    time.sleep(2)
+    wait(2)
 
     table_columns = [
         "id",
@@ -570,7 +571,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_
 
 # pylint: disable=redefined-outer-name
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config):
+def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config, wait):
     config['DEFAULT']['harrie4_host'] = "https://localhost/this-should-fail-harrie-4"
     account_jobs = [
         [
@@ -625,18 +626,18 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config
     # Create administrator path
     # Get 'create' account jobs
     DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
-    time.sleep(1)
+    wait(1)
     assert not create_admin_jobs.empty()
     assert error_queue.empty()
     create_admin_jobs.put("stop")
 
     # Create admins in harrie-4
     Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert not error_queue.empty()
 
     ErrorHandler    (error_queue)
-    time.sleep(2)
+    wait(2)
 
     assert error_queue.empty()
 
@@ -661,9 +662,10 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config
         # Checking if the job is marked as resolved
         assert first_job.get("resolved_at") is not None
 
-# pylint: disable=redefined-outer-name
+# pylint: disable=redefined-outer-name too-many-arguments line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4):
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4, wait):
     account_jobs = [
         [
             None,
@@ -742,24 +744,24 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
     # Create administrator path
     # Get 'create' account jobs
     DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
-    time.sleep(1)
+    wait(1)
     assert not create_admin_jobs.empty()
     assert error_queue.empty()
     create_admin_jobs.put("stop")
 
     # Create admins in harrie-4
     Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert error_queue.empty()
 
     # Create zeiko administrators
     frontend_processed_jobs.put("stop")
     DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
-    time.sleep(1)
+    wait(1)
     assert not error_queue.empty()
 
     ErrorHandler    (error_queue)
-    time.sleep(2)
+    wait(2)
 
     # Checking updated account jobs
     with backend_db.cursor() as cursor:

@@ -5,17 +5,27 @@ import pytest
 
 from app.harrie5.config import config
 from app.harrie5.models.vaccination import Vaccination
+from app.harrie5.models.accountrequest import AccountRequest
 from app.harrie5.modules.enrich import Enrich
 
-from ..resources.mock_preenrich import sedula_enrich_entry_json, bsn_enrich_entry_json, nooptin_enrich_entry_json
+from ...resources.mock_preenrich_vaccinations import sedula_enrich_entry_json, bsn_enrich_entry_json, nooptin_enrich_entry_json
+from ...resources.mock_preenrich_account_requests import account_request_json_phyisician
 
-QUEUE_LIMIT = config['DEFAULT']['queuelimit']
+QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
 
 @pytest.fixture
 def vaccination_enrich_module():
     in_queue = queue.Queue(QUEUE_LIMIT)
     enr_mod = Enrich(Vaccination, in_queue)
-    return enr_mod
+    yield enr_mod
+    enr_mod.stop()
+
+@pytest.fixture
+def account_request_enrich_module():
+    in_queue = queue.Queue(QUEUE_LIMIT)
+    enr_mod = Enrich(AccountRequest, in_queue)
+    yield enr_mod
+    enr_mod.stop()
 
 def vaccination_message(enc_json):
     pre_enrich_msg = Vaccination(
@@ -29,6 +39,16 @@ def vaccination_message(enc_json):
     )
     return pre_enrich_msg
 
+def account_request_message(enc_json):
+    return AccountRequest(
+        uuid=enc_json['uuid'],
+        error_queue=queue.Queue(QUEUE_LIMIT),
+        payload= enc_json['payload'],
+        rsa_decrypted=enc_json['rsa_decrypted'],
+        ec_decrypted=enc_json['ec_decrypted'],
+        validations=enc_json['validations'],
+        stage=enc_json['stage']
+    )
 
 @pytest.fixture
 def bsn_vaccination_msg():
@@ -45,6 +65,10 @@ def sedula_vaccination_msg():
 @pytest.fixture(scope='function', params=[bsn_enrich_entry_json, nooptin_enrich_entry_json, sedula_enrich_entry_json])
 def vaccination_messages(request):
     return vaccination_message(request.param)
+
+@pytest.fixture
+def account_request_msg():
+    return account_request_message(account_request_json_phyisician)
 
 # pylint: disable=redefined-outer-name
 def test_enrich_plugin_calls(vaccination_enrich_module, vaccination_messages, monkeypatch):
@@ -116,7 +140,14 @@ def test_vacc_non_existent_field_transform(vaccination_enrich_module, vaccinatio
     vaccination_enrich_module.process(vaccination_messages)
     #TODO: Discuss. No error is thrown, is this behavior we want?
 
-@pytest.mark.skip(reason='TODO! Account request flow.')
-def test_acc_request_enrich_special_transargs():
-    mock_plugin = MagicMock()
-    mock_plugin.transformargs.return_value = ['organisations[].kvk_info.kvkNumber']
+def test_acc_request_enrich_special_transargs(account_request_enrich_module, account_request_msg, monkeypatch):
+    mock_plugin_remove_bsn = MagicMock()
+    mock_plugin_remove_bsn.transformargs.return_value = ['bsn']
+    mock_plugin_remove_bsn.transform.return_value = {'bsn': None}
+
+    monkeypatch.setattr(account_request_enrich_module, 'transformers', {
+        'mock': mock_plugin_remove_bsn,
+    })
+
+    account_request_enrich_module.process(account_request_msg)
+    assert account_request_msg.bsn == '987654321'

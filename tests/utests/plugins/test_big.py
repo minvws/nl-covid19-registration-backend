@@ -1,28 +1,36 @@
-from unittest import TestCase
 
-from app.harrie5.plugins.big import validate, transform
+from app.harrie5.plugins.big import validate, transform, _EMPTY_DICT, validateargs, transformargs
 
+def test_validate_too_short():
+    assert validate('123') is False
 
-class BIGTest(TestCase):
-    """Unittests
-    Included in the plugin file to keep plugins compact
-    """
+def test_validate_non_numerics():
+    assert validate('aap') is False
 
-    def test_validate_too_short(self):
-        self.assertFalse(validate('123'))
+def test_validate_non_existing():
+    assert validate('99999999999') is False
 
-    def test_validate_non_numerics(self):
-        self.assertFalse(validate('aap'))
+def test_big_transform():
+    result = transform('89914839301')
+    assert result['ArticleRegistration']['ArticleRegistrationExtApp'][0]['ArticleRegistrationNumber'] == '89914839301'
+    assert result['BirthSurname'] == 'Schenkeveld'
+    assert result['Gender'] == 'V'
 
-    def test_validate_non_existing(self):
-        self.assertFalse(validate('99999999999'))
+def test_args():
+    assert 'big_nummer' in validateargs()
+    assert 'big_nummer' in transformargs()
 
-    def test_big_transform(self):
-        result = transform('89914839301')
-        self.assertEqual('89914839301',
-                         result['ArticleRegistration']['ArticleRegistrationExtApp'][0]['ArticleRegistrationNumber'])
-        self.assertEqual('Schenkeveld', result['BirthSurname'])
-        self.assertEqual('V', result['Gender'])
+def test_big_fails(caplog):
+    num = '123456'
+    res = transform(num)
+    assert res == _EMPTY_DICT
+    assert num in caplog.text
+    assert "failed" in caplog.text
 
-    def runTest(self):  # pylint: disable=invalid-name
-        """Required, makes that every test is run"""
+def test_big_not_exists(mocker, caplog):
+    num = '123456'
+    mocker.patch('app.harrie5.plugins.big._BIG_SERVICE.retrieve', return_value=None)
+    res = transform(num)
+    assert res == _EMPTY_DICT
+    assert num in caplog.text
+    assert "no big registration" in caplog.text

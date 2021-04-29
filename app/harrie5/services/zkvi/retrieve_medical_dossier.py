@@ -56,7 +56,7 @@ class RetrieveMedicalDossier:
 
         return boxes
 
-    def retrieve(self, endpoint, dossier_id):
+    def retrieve(self, endpoint, mark_endpoint, dossier_id):
         resp = self.session.get(endpoint)
 
         payload = resp['registration'].encode()
@@ -76,5 +76,5 @@ class RetrieveMedicalDossier:
                 logging.debug('Failing to decrypt field %s from dossier #%s', field, dossier_id)
 
         #Mark as read
-        self.session.post(endpoint)
+        self.session.post(mark_endpoint)
         return result

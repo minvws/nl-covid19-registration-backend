@@ -2,10 +2,15 @@ import logging
 import json
 import queue
 from typing import Union
+
 import psycopg2
+import nacl.hash
+import nacl.secret
+from nacl.encoding import Base64Encoder
 
 from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import DBThread
+from app.harrie5.services.hsm import RetrieveHSMKey
 from app.harrie5.config import config
 
 
@@ -14,9 +19,37 @@ class WriteVaccinations(DBThread):
         super().__init__(in_queue, out_queue)
         # Get fields that should be stored encrypted
         self.fields = cls.get_fields('write_fields')
+        self.app_name = config['DEFAULT']['app_name']
+        self.keyid, rawkey = RetrieveHSMKey().retrieve_rawkey(filename='ec_priv_key_file')
+        self.key = nacl.public.PrivateKey(rawkey, encoder=Base64Encoder)
+        # Use public key
+        self.box = nacl.public.SealedBox(self.key.public_key)
+
         self.start()
 
-    def process(self, message: Message):
+    def _write_to_db(self, uuid, table_name, value_map):
+        logging.debug('msg#%s Write to DB', uuid)
+        with self.connection.cursor() as cursor:
+            # create a comma seperated list of fieldnames
+            fieldnames = ', '.join(value_map)
+            # create a values placeholder with a bunsh of '%s' strings
+            fieldvalues = ', '.join(['%s'] * len(value_map))
+            # format the SQL statement
+            sql = 'INSERT INTO {} ({}) VALUES ({});'
+            sql = sql.format(table_name, fieldnames, fieldvalues)
+            try:
+                cursor.execute(sql, tuple(value_map.values()))
+            except psycopg2.IntegrityError as error:
+                self.connection.rollback()
+                raise Exception('ERROR: Duplicate digest, already processed') from error
+            except Exception as error:
+                self.connection.rollback()
+                raise Exception('ERROR: While inserting data in backend_db') from error
+            else:
+                # commit the inserts
+                self.connection.commit()
+
+    def _write_vaccinations(self, message: Message):
         values = {
             'version': config['main']['version'],
             'validated': True
@@ -29,26 +62,32 @@ class WriteVaccinations(DBThread):
                 value = value.decode()
             values[field] = value
 
-        logging.debug('msg#%s Write to DB', message.uuid)
-        with self.connection.cursor() as cursor:
-            # create a comma seperated list of fieldnames
-            fieldnames = ', '.join(values)
-            # create a values placeholder with a bunsh of '%s' strings
-            fieldvalues = ', '.join(['%s'] * len(values))
-            # format the SQL statement
-            sql = 'INSERT INTO {} ({}) VALUES ({});'
-            sql = sql.format('vaccinations', fieldnames, fieldvalues)
-            try:
-                cursor.execute(sql, tuple(values.values()))
-            except psycopg2.IntegrityError as error:
-                self.connection.rollback()
-                raise Exception('ERROR: Duplicate digest, already processed') from error
-            except Exception as error:
-                self.connection.rollback()
-                raise Exception('ERROR: While inserting data in backend_db') from error
-            else:
-                # commit the inserts
-                self.connection.commit()
+        self._write_to_db(message.external_id, 'vaccinations', values)
+
+    def _compute_dossier_key(self, bsn, date_of_birth, surname):
+        salt = config['DEFAULT']['dossier_salt'].encode()
+        return nacl.hash.blake2b('{}'.format(bsn + date_of_birth + surname).encode(), encoder=Base64Encoder, salt=salt)
+
+    #TODO: fix seperation of concerns issue in refactored harrie5
+    def _encrypt(self, value: str):
+        return self.box.encrypt(value.encode(), encoder=Base64Encoder)
+
+    def _write_vaccination_dossiers(self, message):
+        key = self._compute_dossier_key(message.bsn, message.date_of_birth, message.surname).decode()
+        values = {
+            'bsn_external': key, # hash of: bsn, year of birth, last name, salt
+            'vaccine_name': message.vaccine_name,
+            'lot_number': message.lot_number,
+            'first_vaccination': message.first_vaccination,
+            'second_vaccination': message.second_vaccination,
+            'note': self._encrypt(message.note),
+        }
+        self._write_to_db(message.external_id, 'dossiers', values)
+
+    def process(self, message: Message):
+        self._write_vaccinations(message)
+        if self.app_name == 'ZKVI' and message.type_of_identification == 'dossier_vaccination':
+            self._write_vaccination_dossiers(message)
 
 class WriteUpdateVaccinations(WriteVaccinations):
     def process(self, message: Message):
@@ -98,6 +137,7 @@ class WriteAccountRequests(DBThread):
         logging.debug('msg#%s Get fields', message.uuid)
 
         # Is this not so nice? please improve. prio = low
+        del message.ec_decrypted['bsn']
         values['request_data'] = json.dumps(message.ec_decrypted)
         values['external_id'] = message.uuid
 

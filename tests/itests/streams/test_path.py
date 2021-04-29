@@ -4,7 +4,6 @@ from unittest.mock import patch, Mock
 import socket
 from threading import Thread
 import queue
-import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from base64 import b64decode
 import logging
@@ -97,7 +96,7 @@ class TestPath(unittest.TestCase):
     @patch('psycopg2.connect')
     @patch('app.harrie5.modules.decryptsmime.HSM')
     @patch('Crypto.Cipher.AES.new')
-    def test_get_message(self, mock_aes, mock_hsm, mock_conn):
+    def test_get_message(self, mock_aes, mock_hsm, mock_conn, wait):
         mock_aes.return_value = AES_VALUE
         mock_hsm().__enter__().priv.decrypt.return_value = ''
         HarrieSession.join = Mock()
@@ -123,7 +122,7 @@ class TestPath(unittest.TestCase):
         Enrich(Vaccination, validated_queue, enriched_queue)
         WriteVaccinations(Vaccination, enriched_queue, written_queue)
         Notify(Vaccination, in_queues=(written_queue,))
-        time.sleep(1)
+        wait()
         # errorQeuue should be empty
         with self.assertRaises(queue.Empty, msg='Error in getter'):
             print(error_queue.get(timeout=0).exception)

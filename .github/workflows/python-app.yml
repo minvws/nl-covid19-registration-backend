@@ -72,7 +72,7 @@ jobs:
                         "h4_url": "https://harrie4.localdev:8444",
                         "h4_cert_file": "certs/harrie4.localdev.crt",
                         "h4_key_file": "certs/harrie4.localdev.key",
-                        "ec_priv_key_file": "certs/ec.priv",
+                        "ec_priv_key_file": "secrets/ec.priv",
                         "db_key_file": "secrets/db.key",
                         "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
                         "log": {

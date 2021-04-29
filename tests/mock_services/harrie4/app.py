@@ -1,7 +1,7 @@
 # pylint: skip-file
 
 import os
-from flask import Flask, json, request, make_response
+from flask import Flask, json, request, make_response, jsonify
 
 fake_request_file = 'resources/inspections/fake_inspection_request.json'
 
@@ -25,7 +25,7 @@ def get_json(filename):
 
 @api.route('/inspection_request', methods=['GET'])
 def get_inspection_requests():
-    return json.dumps(get_json(fake_request_file))
+    return jsonify(get_json(fake_request_file))
 
 
 @api.route('/inspection_request/<uuid>', methods=['POST'])
@@ -35,7 +35,25 @@ def post_inspection(uuid):
 
 @api.route('/response_code/<code>', methods=['GET'])
 def get_response_code(code):
-	return make_response(code, code)
+    return make_response(code, code)
+
+@api.route('/echo', methods=['GET', 'POST'])
+def get_echo():
+    key = request.args.get('key', default='test', type=str)
+    value = request.args.get('value', default='test', type=str)
+    if value.lower() == "false":
+        value = False
+    elif value.lower() == "true":
+        value = True
+    elif value.isnumeric():
+        value = int(value)
+    resp = {
+        key: value
+    }
+    data = request.get_json(force=True, silent=True)
+    if data:
+        resp['data'] = data
+    return jsonify(resp)
 
 if __name__ == '__main__':
     api.run(port=FLASK_PORT, host=FLASK_HOST, ssl_context='adhoc')

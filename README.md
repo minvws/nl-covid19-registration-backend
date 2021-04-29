@@ -75,11 +75,17 @@ salt\_file = required if pinfile\_encryption is True; defines the file that cont
 
 ## Changing from unencrypted to encrypted pinfile
 
-Step 1: have the pin\_code\_ temporarily available somewhere outside the pinfile
+Step 1: have the pin\_code\_ temporarily available somewhere outside the pinfile (currently in vault)
 
-Step 2: stop running harrie5 processes
+Step 2: stop running harrie5 processes ( harrie5-vaccinations, harrie5-administrators, harrie5-account_requests )
 
-Step 3: run 'python -m tools.encrypt\_pincode $pinfile $saltfile'
+Step 3:
+- cd /usr/local/harrie5/current
+- source ./.venv/bin/activate
+- python -m tools.encrypt_pincode ./secrets/yubikey.pin secrets/saltfile
+- <passphrase + pincode yubikey>
+- python -m tools.encrypt_pincode ./secrets/hsm-key-slot1.pin secrets/saltfile
+- <passphrase + pincode hsm>
 
 ensure $pinfile is the pinfile you will use in for a HSM in harrie5 config; $saltfile is the saltfile defined in harrie5 config
 
@@ -89,7 +95,7 @@ Step 3.2: Enter a pincode (this is the pincode related to the HSM related to the
 
 Step 4: repeat Step 3, 3.1, 3.2 for the other HSM. ENSURE YOU USE THE SAME PASSPHRASE!!
 
-Step 5: ensure 'salffile' is defined in the config and is the same you used in step 3 and 4
+Step 5: ensure 'saltfile' is defined in the config and is the same you used in step 3 and 4
 
 Step 6: ensure pinfile\_encryption is set to True
 

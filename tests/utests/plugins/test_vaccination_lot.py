@@ -6,7 +6,7 @@ import pytest
 
 from app.harrie5.utils import vaccinebatches
 
-from ..resources.mock_row_data import mock_vaccinebatches_row_data
+from ...resources.mock_row_data import mock_vaccinebatches_row_data
 
 table_columns = ["id", "hpk_code", "product_name", "lot_number", "entry_date", "expiration_date",
                  "created_at", "updated_at"]

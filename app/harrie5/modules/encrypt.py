@@ -9,6 +9,7 @@ import nacl.hash
 from nacl.encoding import Base64Encoder
 
 from app.harrie5.models.message import Message
+from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.services.hsm import RetrieveHSMKey
 
 from .thread import HarrieThread
@@ -24,7 +25,8 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
         self.hashkey = cls.config['static_hash_key'].encode()
         # Get fields that should be stored encrypted
         self.encrypted_fields = cls.get_fields('encrypt_fields')
-        self.encrypted_sedula_fields = cls.get_fields('enc_sedula_fields')
+        if cls == Vaccination:
+            self.encrypted_sedula_fields = cls.get_fields('enc_sedula_fields')
         self.target_digest = cls.config['enc_digest_name']
         self.target_blob = cls.config['enc_blob_name']
         self.target_orig = cls.config['enc_original_payload']
@@ -62,7 +64,12 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
         if message.type_of_identification == 'sedula':
             return self._get_sedula_payload(message)
 
-        raise ValueError('Type of identification: {} is unknown. Please provide a valid type.')
+        if isinstance(message, Vaccination):
+            # This should not be possible.
+            raise ValueError('Type of identification: {} is unknown. Please provide a valid type.')
+
+        # Default behavior, to make sure all streams work with encrypt_fields config setting.
+        return self._create_payload(message, self.encrypted_fields)
 
     def process(self, message: Message):
         logging.debug('msg#%s Encrypt privacy fields', message.uuid)

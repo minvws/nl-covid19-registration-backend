@@ -1,4 +1,8 @@
 [DEFAULT]
+# App name
+app_name = {{ app.name }}
+dossier_salt = {{ app.dossier_salt }}
+
 # Communication with Harrie4
 # https://github.com/91divoc-ln/harrie-4/blob/main/docs/REQUIREMENTS.md
 harrie4_host = {{ app.h4_url  }}
@@ -45,6 +49,9 @@ polling_interval_max = 128
 # Max size for the internal queues
 queuelimit = 1000
 
+# Default wait time for tests
+test_default_wait = 0.05
+
 
 [main]
 loglevel = {{ app.log.level }}
@@ -66,16 +73,17 @@ api_post_reset_user = user/reset
 
 [Vaccination]
 # API get calls to retrieve data, at random, by id and a count of available data
-api_get_random = random/vaccination
-api_get_id = vaccination/{id}
-api_get_count = vaccinations/count
+api_get_random = vaccinations/random
+api_get_id = vaccinations/entry/{id}
+api_get_count = vaccinations/count/unsynchronised
 
 # API post calls to mark data synced and/or post notifications
-api_post_sync = mark/{id}
-api_post_notification = notification
+api_post_sync = vaccinations/entry/{id}/mark
+api_post_notification = notifications
 
 #ZKVI API get calls
-api_zkvi = zkvi/entry/{id}
+api_zkvi = dossiers/entry/{id}
+api_zkvi_mark = dossiers/entry/{id}/mark
 
 # Fiels that are encrypted in input
 decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
@@ -142,31 +150,19 @@ api_post_notification =
 
 [AccountRequest]
 # API get calls to retrieve data, at random, by id and a count of available data
-api_get_random = random/account_request
-api_get_id = account_request/{id}
-api_get_count = account_requests/count
+api_get_random = account_requests/random
+api_get_id = account_requests/entry/{id}
+api_get_count = account_requests/count/unsynchronised
 
 # API post calls to mark data synced
-api_post_sync = account_request/mark/{id}
+api_post_sync = account_requests/entry/{id}/mark
 
-# Fiels that are encrypted in input
+# Fields that are encrypted in input
 decrypt_fields = bsn, expected_vaccinations, organisations[].expected_vaccinations
 
 # Plugins applicable to this data
-enrich_plugins = get_big_number, big, remove_bsn, kvk
+enrich_plugins = get_big_number, big, kvk
 validate_plugins = {% if env == 'prod' %}bsn_is_not_test{% else %}bsn_is_test{% endif %}
-
-# Fields that must be stored in an encrypted blob
-encrypt_fields = bsn
-
-# field names created for encrypted values
-enc_blob_name = payload
-enc_digest_name = digest
-enc_original_payload = orig_message
-
-# Fields that may be stored in plain text
-write_fields = external_id, digest, payload, orig_message
-
 
 [HeartBeat]
 # Write a heartbeat metric. Interval is the time between heartbeats in seconds
@@ -211,7 +207,7 @@ certificate = {{ app.rivm_export.certificate }}
 
 [Inspections]
 api_inspections = inspection_request
-enrich_plugins = 
+enrich_plugins =
 allow_plain_text = 0
 allow_all_registrants = 0
 

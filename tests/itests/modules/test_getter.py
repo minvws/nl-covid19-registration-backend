@@ -4,17 +4,20 @@ from unittest.mock import Mock
 import os
 import socket
 import queue
+import uuid
+import logging
 
 from threading import Thread
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import requests
+import pytest
 
 from app.harrie5.config import config
 from app.harrie5.models.vaccination import Vaccination
-from app.harrie5.modules.get import Get
+from app.harrie5.models.apijsonget import ApiJsonGet
+from app.harrie5.modules.get import Get, SimpleGet
 from app.harrie5.utils.api import HarrieSession
-
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
 
@@ -87,3 +90,64 @@ class TestGet(unittest.TestCase):
 
     def tearDown(self):
         pass
+
+@pytest.fixture(autouse=True)
+def patch_session(harrie4_session, mocker):
+    mocker.patch('app.harrie5.modules.get.HarrieSession', harrie4_session)
+
+def test_simple_get_404(mocker, wait):
+    mocker.patch.object(ApiJsonGet, 'get_endpoint', '/response_code/404')
+    thread = SimpleGet(ApiJsonGet, queue.Queue(), queue.Queue())
+    thread.wake()
+    wait()
+    assert thread.is_alive()
+    thread.stop()
+    thread.wake()
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_simple_get_exception(mocker, wait):
+    mocker.patch.object(ApiJsonGet, 'get_endpoint', '/response_code/500')
+    thread = SimpleGet(ApiJsonGet, queue.Queue(), queue.Queue())
+    thread.wake()
+    wait()
+    assert not thread.is_alive()
+
+def test_simple_get_data(mocker, wait):
+    uid = str(uuid.uuid4())
+    mocker.patch.object(ApiJsonGet, 'get_endpoint', '/echo?key=id&value=' + uid)
+    error_queue = queue.Queue()
+    out_queue = queue.Queue()
+    thread = SimpleGet(ApiJsonGet, error_queue, out_queue)
+    thread.wake()
+    wait()
+    assert thread.is_alive()
+    msg = out_queue.get(1)
+    assert msg.uuid == uid
+    assert msg.error_queue == error_queue
+    thread.stop()
+    thread.wake()
+
+def test_simple_get_no_data(mocker, caplog, wait):
+    caplog.set_level(logging.DEBUG)
+    mocker.patch('app.harrie5.modules.get.HarrieSession.request', return_value={})
+    thread = SimpleGet(ApiJsonGet, queue.Queue(), queue.Queue())
+    thread.wake()
+    wait()
+    assert thread.is_alive()
+    assert "idle" in caplog.text
+    thread.stop()
+    thread.wake()
+
+def test_simple_get_error_data(mocker, wait):
+    uid = str(uuid.uuid4())
+    mocker.patch.object(ApiJsonGet, 'get_endpoint', '/echo?key=id&value=' + uid)
+    mocker.patch.object(ApiJsonGet, 'error', True)
+    out_queue = queue.Queue()
+    thread = SimpleGet(ApiJsonGet, queue.Queue(), out_queue)
+    thread.wake()
+    wait()
+    assert thread.is_alive()
+    with pytest.raises(queue.Empty):
+        out_queue.get(timeout=0.5)
+    thread.stop()
+    thread.wake()
