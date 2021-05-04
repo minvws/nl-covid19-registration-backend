@@ -23,7 +23,7 @@ class ReturnRecord:
     date_of_vaccination: int
     lot_number: str
     location: str
-    note: Union[str, None]
+    health_declaration_notes: Union[str, None]
     vaccine_name: Union[str, None]
     vaccination_number: Union[int, None]
     agb_code: str
@@ -52,7 +52,8 @@ def transform(type: str, dossier_id: str):
         raise ValueError("Endpoint has not been defined in config. Please set: 'zkvi_endpoint' in the DEFAULT section.")
 
     dossier_endpoint = ZKVI_ENDPOINT.format(id=dossier_id)
-    resp = _SERVICE.retrieve(dossier_endpoint, ZKVI_ENDPOINT_MARK, dossier_id)
+    dossier_mark_endpoint = ZKVI_ENDPOINT_MARK.format(id=dossier_id)
+    resp = _SERVICE.retrieve(dossier_endpoint, dossier_mark_endpoint, dossier_id)
 
     return asdict(
         ReturnRecord(
@@ -62,7 +63,7 @@ def transform(type: str, dossier_id: str):
             resp['date_of_vaccination'],
             resp['lot_number'],
             resp['location'],
-            resp['note'],
+            resp['health_declaration_notes'],
             resp['vaccine_name'],
             resp['vaccination_number'],
             resp['agb_code'],

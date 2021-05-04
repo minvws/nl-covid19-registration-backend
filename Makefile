@@ -7,7 +7,7 @@ env = env PATH=${bin}:$$PATH
 
 help: ## Show this help.
 	@# Create a simple helptext for make targets.
-	@# targets with a comment line starting with two hashes will be printed to stdout, 
+	@# targets with a comment line starting with two hashes will be printed to stdout,
 	@# like so;
 	@# help:		Show this help.
 	@grep "\#\#" $(MAKEFILE_LIST) | sort | \
@@ -25,19 +25,19 @@ venv: .venv/make_venv_complete ## Create virtual environment
 
 # Run unit tests and integration tests.
 test: venv
-	@. .venv/bin/activate && ${env} sh -i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate && ${env} env -i tests/itests/create-docker-compose.sh
 	# todo: make sure the required environment vars and files are present.
 	# @. .venv/bin/activate && ${env} sh -i tools/github_create_softhsm.sh
 	# @. .venv/bin/activate && ${env} sh source tests/env.test
 	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/
-	
+
 # Run unit tests, do not update docker compose.
 utests: venv
 	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/utests
 
 # Run integration tests.
 itests: venv
-	@. .venv/bin/activate && ${env} sh i tests/itests/create-docker-compose.sh
+	@. .venv/bin/activate && ${env} env -i tests/itests/create-docker-compose.sh
 	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/itests
 
 test-report: venv

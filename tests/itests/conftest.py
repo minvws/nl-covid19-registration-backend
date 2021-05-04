@@ -1,4 +1,6 @@
 import os
+import threading
+
 import psycopg2
 
 import pytest
@@ -8,6 +10,7 @@ from testcontainers.postgres import PostgresContainer
 
 from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
+from app.harrie5.services.hsm.hardware_security_module import HarrieCryptoServer
 
 HARRIE4_COMPOSE_PATH = 'tests/itests'
 
@@ -149,3 +152,27 @@ def harrie4_session(harrie4_config): # pylint: disable=unused-argument
 
     session = InsecureSession
     yield session
+
+class CryptoServerRunner(threading.Thread):
+    def __init__(self):
+        self.stdout = None
+        self.stderr = None
+        self.hsm_server = HarrieCryptoServer()
+        threading.Thread.__init__(self, daemon=True)
+
+    def run(self):
+        self.hsm_server.run_server()
+
+    def stop(self):
+        self.hsm_server.stop()
+
+@pytest.fixture(scope='session', autouse=True)
+def hsm_cryptoserver():
+    print('Starting hsm crypto server...')
+    hsm_server = CryptoServerRunner()
+    hsm_server.start()
+    # print('Running hsm crypserver (PID: {})'.format(hsm_server.pid))
+    yield hsm_server.hsm_server
+    print("Stopping hsm crypto server...")
+    hsm_server.stop()
+    hsm_server.join()

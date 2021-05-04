@@ -1,0 +1,17 @@
+[Unit]
+Description=Harriecrypto service
+
+[Service]
+Type=simple
+WorkingDirectory=/usr/local/harrie5/
+SyslogIdentifier=harrie-5-harriecryptoservice
+ExecStart=/usr/local/harrie5//.venv/bin/python /usr/local/harrie5//harriecryptoserver.py
+ExecStartPre=+/usr/bin/setfacl -m u:zeiko:wx /run/systemd/ask-password
+#ExecStartPost=sleep 90 && /usr/bin/setfacl -x u:zeiko /run/systemd/ask-password
+Environment="HARRIE_RUNNER=service"
+Environment="VIRTUAL_ENV=/usr/local/harrie5//.venv"
+Environment="PATH=/usr/local/harrie5//.venv/bin:$PATH"
+Environment=PYTHONUNBUFFERED=true
+
+[Install]
+WantedBy=multi-user.target

@@ -7,8 +7,11 @@ from signal import SIGTERM
 from logging import critical
 from os import getpgid, kill
 from sys import exit as sysexit
-from json import loads
+from threading import Thread
+from socket import socket, AF_INET, SOCK_STREAM, SHUT_RDWR, SOL_SOCKET, SO_REUSEADDR
+from json import loads as json_loads
 from subprocess import run, PIPE  # nosec: ja we weten dat run heel eng is
+from pickle import loads, dumps  # nosec: B301:blacklist
 
 from multiprocessing import Process, Queue, Lock
 from queue import Empty
@@ -45,6 +48,8 @@ class CannotDecryptException(Exception):
         is defined and set to True, this will result in the whole program
         crashing.
         """
+        # super(CannotDecryptException, self).__init__()
+        super().__init__(*args, **kwargs)
         try:
             message = kwargs['message']
         except KeyError:
@@ -54,12 +59,11 @@ class CannotDecryptException(Exception):
                 message = "Undefined Reasons"
 
         try:
-            die_on_crypto_error = config['DEFAULT']['kill_on_crypto_error'] in ['true', 'on', 'yes', '1']
+            die_on_crypto_error = config['DEFAULT']['kill_on_crypto_error'].lower() in ['true', 'on', 'yes', '1']
         except KeyError:
             die_on_crypto_error = False
         if die_on_crypto_error:
             report_and_kill(message)
-        super().__init__(self, message)
 
 
 def report_and_kill(reason):
@@ -71,7 +75,7 @@ def report_and_kill(reason):
 def get_pincode(pinfile):
     global AESLOCK, AESDATA
     try:
-        is_encrypted = config['DEFAULT']['pinfile_encryption'] in ['true', 'on', 'yes', '1']
+        is_encrypted = config['DEFAULT']['pinfile_encryption'].lower() in ['true', 'on', 'yes', '1']
     except KeyError:
         is_encrypted = False
 
@@ -79,8 +83,10 @@ def get_pincode(pinfile):
         salt_file = config['DEFAULT']['salt_file']
         with AESLOCK:
             if AESDATA is None:
+                critical("Please give password using systemd-tty-ask-password-agent")
                 passphrase = run('/usr/bin/systemd-ask-password', check=True,
                                  stdout=PIPE).stdout.strip()  # nosec: Een hardcoded string kan niet untrusted input geven
+                critical("Password received, thank you")
                 AESDATA = derive_key_material(passphrase, salt_file)
         try:
             return read_pinfile(pinfile, AESDATA).decode('UTF-8')
@@ -250,7 +256,7 @@ class HardwareSecurityModule:
             hsm_session = self.open_session(key_serial,
                                             attr_class=ObjectClass.DATA)
             data = hsm_session[Attribute.VALUE]
-            jsondata = loads(data)
+            jsondata = json_loads(data)
 
             initialization_vector = decode(jsondata['iv'], 'hex')
             encrypted_key = decode(jsondata['encrypted_key'], 'hex')
@@ -269,6 +275,38 @@ class HardwareSecurityModule:
 
 
 class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
+    def __init__(self):
+        self.connect_lock = Lock()
+        self.harrie_socket = None
+
+    def handle_connection(self, function_name, data=None):
+        with self.connect_lock:
+            if data is None:
+                packet = function_name
+            else:
+                packet = function_name + data
+            socket_port = int(config['DEFAULT']['harriecrypto_port'])
+            self.harrie_socket = socket(AF_INET, SOCK_STREAM)
+            self.harrie_socket.connect(("127.0.0.1", socket_port))
+            self.harrie_socket.send(packet)
+            receive = self.harrie_socket.recv(4096)
+            result = loads(receive)  # nosec: B301:blacklist
+            self.harrie_socket.close()
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    def decrypt(self, data):
+        return self.handle_connection(b'decrypt', dumps(data))
+
+    def get_aes_key(self, data):
+        return self.handle_connection(b'get_aes_key', dumps(data))
+
+    def get_aes_keys(self):
+        return self.handle_connection(b'get_aes_keys')
+
+
+class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
     """
     Supporting a primary HSM (utimaco) which can contain multiple keys, using
     the key certificate serial as the key slot label. If no such key can be
@@ -276,6 +314,7 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
     used. The secondary HSM is set up to use only the one key in a predefined
     slot
     """
+
     def __init__(self):
         cnf = config['DEFAULT']
         try:
@@ -309,6 +348,71 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
                                                                cnf['yubi_pkcs_module'],
                                                                get_pincode(cnf['yubi_pin_file']),
                                                                cnf['yubi_slot_label'])
+        self.stop_thread = False
+        self.test_pin_else_die()
+
+        self.socket_port = int(config['DEFAULT']['harriecrypto_port'])
+
+        self.harrie_socket = socket(AF_INET, SOCK_STREAM)
+        self.harrie_socket.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
+
+    @staticmethod
+    def shutdown_socket(connection):
+        try:
+            connection.shutdown(SHUT_RDWR)
+        except OSError as error:
+            if error.errno != 107:
+                raise
+        connection.close()
+
+    def run_connection(self, connection):
+        noarg_function_table = {b'get_aes_keys': self.get_aes_keys}
+        arg_function_table = {b'decrypt': self.decrypt,
+                              b'get_aes_key': self.get_aes_key}
+
+        while not self.stop_thread:
+            data = connection.recv(65536)
+            if data == b'':
+                self.shutdown_socket(connection)
+                return
+            # TODO: call functions
+            for name, function in noarg_function_table.items():
+                if data == name:
+                    try:
+                        data_result = function()
+                    except Exception as error:  # pylint:disable=broad-except
+                        data_result = error
+
+                    break
+            else:
+                for name, function in arg_function_table.items():
+                    if data.startswith(name):
+                        argument = data[len(name):]
+                        try:
+                            data_result = function(loads(argument))
+                        except Exception as error:  # pylint: disable=broad-except
+                            data_result = error
+                        break
+                else:
+                    raise RuntimeError(data)
+            data_result = dumps(data_result)
+            connection.send(data_result)
+        self.shutdown_socket(connection)
+
+    def run_server(self):
+        self.harrie_socket.bind(("127.0.0.1", self.socket_port))
+        self.harrie_socket.listen(10)
+        while not self.stop_thread:
+            try:
+                (connection, _) = self.harrie_socket.accept()
+                Thread(target=self.run_connection, args=[connection], daemon=True).start()
+            except OSError as error:
+                if error.errno != 22:
+                    raise
+
+    def stop(self):
+        self.stop_thread = True
+        self.shutdown_socket(self.harrie_socket)
 
     def test_pin_else_die(self):
         """
@@ -408,6 +512,8 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
             self._utimaco_in_queue.put(('get_key_ids',
                                         ))
             key_ids = self._utimaco_out_queue.get()
+
+        key_ids = [x for x in key_ids if x != '']
 
         keys = {}
 

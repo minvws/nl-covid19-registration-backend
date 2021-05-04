@@ -53,6 +53,7 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
     # TODO: all fields need to exist!
     message.ec_decrypted = {
         'note': 'Some text',
+        'health_declaration_notes': 'Some health text',
         'type_of_identification': 'bsn',
         'bsn': '000009933',
     }
@@ -95,7 +96,8 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
         'lot_number': 'EJ6788',
         'first_vaccination': '2021-04-20',
         'second_vaccination': None,
-        'note': 'Some text'
+        'note': 'Some text',
+        'health_declaration_notes': 'Some health text',
     }
 
     write_vaccinations.process(message)

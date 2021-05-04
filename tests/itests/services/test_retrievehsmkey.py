@@ -30,15 +30,13 @@ def test_rawkey_no_params(rhk):
         rhk.retrieve_rawkey()
 
 def test_rawkey_keyid_nonexistent(rhk):
-    with pytest.raises(CannotDecryptException):
-        try:
-            rhk.retrieve_rawkey(key_id='hi')
-        except CannotDecryptException as error:
-            # We want to be sure this exception was caused by NoSuchToken
-            # (it could not find the key with key_id 'hi') rather then some other reason
-            if isinstance(error.__cause__, NoSuchToken):
-                raise
-            raise Exception("This error was raised for the wrong reason") from error
+    with pytest.raises(CannotDecryptException) as error:
+        rhk.retrieve_rawkey(key_id='hi')
+
+    # We want to be sure this exception was caused by NoSuchToken
+    # (it could not find the key with key_id 'hi') rather then some other reason
+    # TODO: We need another way of handling errors originating from the harrycryptoserver
+    assert str(error._excinfo[1]).startswith("NoSuchToken(")
 
 def test_retrieve_key(rhk, randkey):
     expected_key = randkey

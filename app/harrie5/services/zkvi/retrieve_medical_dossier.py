@@ -73,6 +73,7 @@ class RetrieveMedicalDossier:
                 decrypted_value = DecryptEC.decrypt(unpacked[field], decrypt_boxes, keyid_client)
                 result[field] = decrypted_value
             else:
+                result[field] = unpacked[field]
                 logging.debug('Failing to decrypt field %s from dossier #%s', field, dossier_id)
 
         #Mark as read

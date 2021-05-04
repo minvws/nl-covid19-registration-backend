@@ -69,6 +69,10 @@ jobs:
           echo '{
                     "software_run_dir": "",
                     "app": {
+                        "name": "ZKVI",
+                        "salt": "XXXX",
+                        "dossier_db_key": "secrets/dossier_db_key.pub",
+                        "harriecrypto_port": "46845",
                         "h4_url": "https://harrie4.localdev:8444",
                         "h4_cert_file": "certs/harrie4.localdev.crt",
                         "h4_key_file": "certs/harrie4.localdev.key",
@@ -122,6 +126,7 @@ jobs:
         run: |
           mkdir -p secrets
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
       - name: Make Coverage Badge

@@ -5,7 +5,7 @@ from typing import Union
 import asn1crypto
 import asn1crypto.cms
 import asn1crypto.pem
-import pkcs11
+
 from Crypto.Cipher import AES  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
 from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
@@ -35,7 +35,7 @@ class DecryptSMIME(HarrieThread):
                             for rinfo in content['recipient_infos']}
 
         # Get private key using serial
-        aeskey = hsm.decrypt(serials_and_keys, mechanism=pkcs11.Mechanism.RSA_PKCS)
+        aeskey = hsm.decrypt(serials_and_keys)
 
         # Get AES cipher
         enc_content_info = content['encrypted_content_info']

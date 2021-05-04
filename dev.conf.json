@@ -4,6 +4,7 @@
   "app": {
     "name": "ZKVI",
     "salt": "XXXX",
+    "dossier_db_key": "secrets/dossier_db_key.pub",
     "h4_url": "https://harrie4.localdev:8444",
     "h4_cert_file": "certs/harrie4.localdev.crt",
     "h4_key_file": "certs/harrie4.localdev.key",
@@ -40,6 +41,7 @@
     },
     "pinfile_encryption": "False",
     "saltfile": "secrets/salt",
+    "harriecrypto_port": "31337",
     "bsn": {
       "server_cert_file": "resources/cert/bsn-server-test-crt.key",
       "wsdl_env": "dev"

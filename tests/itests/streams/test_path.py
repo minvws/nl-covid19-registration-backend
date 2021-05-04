@@ -62,14 +62,12 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
         """SILENCE!"""
         return
 
-
 def get_free_port():
     sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
     sock.bind(('localhost', 0))
     _, port = sock.getsockname()
     sock.close()
     return port
-
 
 #TODO: rename to VaccinationMessagePath
 #TODO: Use harrie4 mock

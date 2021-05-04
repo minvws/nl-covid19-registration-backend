@@ -64,7 +64,8 @@ def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
 
 
     session.create_object(objct)
-    print("saving key successful")
+    if debug:
+        print("saving key successful")
     session.close()
 
 

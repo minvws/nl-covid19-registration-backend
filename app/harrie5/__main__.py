@@ -8,7 +8,6 @@ import argparse
 import importlib
 from typing import List
 from app.harrie5.config import config
-from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 
 class ColorFormatter(logging.Formatter):
     """Logging Formatter to add colors and count warning / errors"""
@@ -79,7 +78,6 @@ def configure_application():
     #urllib uses warnings instead of the logger sometimes, this should move all warnings to the logger
     logging.captureWarnings(True)
 
-    HarrieCrypto().test_pin_else_die()
     # sanity check requested stream
     streams = available_streams()
 

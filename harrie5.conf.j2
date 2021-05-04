@@ -2,6 +2,7 @@
 # App name
 app_name = {{ app.name }}
 dossier_salt = {{ app.dossier_salt }}
+dossier_db_key = {{ app.dossier_db_key }}
 
 # Communication with Harrie4
 # https://github.com/91divoc-ln/harrie-4/blob/main/docs/REQUIREMENTS.md
@@ -37,6 +38,7 @@ pinfile_encryption = {{app.pinfile_encryption}}
 # Salt is the file containing the salt to use for the key derivation for pinfile encryption
 # required when pinfile_encryption is True, otherwise not necesary
 salt_file = {{ app.saltfile }}
+harriecrypto_port = {{app.harriecrypto_port}}
 
 # Key file used for encrypting private data
 encrypt_key_file = {{ app.db_key_file }}

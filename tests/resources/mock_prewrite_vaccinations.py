@@ -72,6 +72,7 @@ dossier_vaccination_write_entry_json = {
         'registrant': 'test@test.test',
         'datetime': '2021-04-28T12:41:33+01:00',
         'health_declaration': 'on',
+        'health_declaration_notes': 'HEALTHY!',
         'rivm_opt_in': 'on',
         'first_vaccination': '2021-04-28',
         'second_vaccination': None,

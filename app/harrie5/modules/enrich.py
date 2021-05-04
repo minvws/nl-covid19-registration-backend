@@ -40,7 +40,7 @@ class Enrich(HarrieThread):
                     val,
                 )
             for key, value in plug.transform(*args).items():
-                if value is None and key in message.ec_decrypted and message.ec_decrypted[key] != '':
+                if not value and key in message.ec_decrypted and message.ec_decrypted[key] != '':
                     logging.debug('Transformed value is None. We will be using the original value.')
                     continue
 

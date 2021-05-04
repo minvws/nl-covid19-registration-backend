@@ -20,10 +20,9 @@ class WriteVaccinations(DBThread):
         # Get fields that should be stored encrypted
         self.fields = cls.get_fields('write_fields')
         self.app_name = config['DEFAULT']['app_name']
-        self.keyid, rawkey = RetrieveHSMKey().retrieve_rawkey(filename='ec_priv_key_file')
-        self.key = nacl.public.PrivateKey(rawkey, encoder=Base64Encoder)
-        # Use public key
-        self.box = nacl.public.SealedBox(self.key.public_key)
+        self.keyid, rawkey = RetrieveHSMKey().retrieve_rawkey(filename='dossier_db_key')
+        self.key = nacl.public.PublicKey(rawkey, encoder=Base64Encoder)
+        self.box = nacl.public.SealedBox(self.key)
 
         self.start()
 
@@ -66,21 +65,27 @@ class WriteVaccinations(DBThread):
 
     def _compute_dossier_key(self, bsn, date_of_birth, surname):
         salt = config['DEFAULT']['dossier_salt'].encode()
-        return nacl.hash.blake2b('{}'.format(bsn + date_of_birth + surname).encode(), encoder=Base64Encoder, salt=salt)
+        initial_hash = bsn + date_of_birth + surname
+        return nacl.hash.blake2b(
+                                 initial_hash.encode(),
+                                 encoder=Base64Encoder,
+                                 salt=salt
+                                )
 
     #TODO: fix seperation of concerns issue in refactored harrie5
     def _encrypt(self, value: str):
-        return self.box.encrypt(value.encode(), encoder=Base64Encoder)
+        return self.box.encrypt(value.encode(), encoder=Base64Encoder).decode()
 
     def _write_vaccination_dossiers(self, message):
         key = self._compute_dossier_key(message.bsn, message.date_of_birth, message.surname).decode()
+        health_declaration_notes = message.health_declaration_notes if message.health_declaration_notes else ''
         values = {
             'bsn_external': key, # hash of: bsn, year of birth, last name, salt
             'vaccine_name': message.vaccine_name,
             'lot_number': message.lot_number,
             'first_vaccination': message.first_vaccination,
             'second_vaccination': message.second_vaccination,
-            'note': self._encrypt(message.note),
+            'note': self._encrypt(health_declaration_notes),
         }
         self._write_to_db(message.external_id, 'dossiers', values)
 
