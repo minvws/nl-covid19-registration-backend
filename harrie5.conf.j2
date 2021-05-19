@@ -1,8 +1,6 @@
 [DEFAULT]
 # App name
 app_name = {{ app.name }}
-dossier_salt = {{ app.dossier_salt }}
-dossier_db_key = {{ app.dossier_db_key }}
 
 # Communication with Harrie4
 # https://github.com/91divoc-ln/harrie-4/blob/main/docs/REQUIREMENTS.md
@@ -22,11 +20,11 @@ hsm_pkcs_module = {{ app.hsm.pkcs_module }}
 hsm_slot_label = {{ app.hsm.slot_label }}
 hsm_pin_file = {{ app.hsm.pin_file }}
 hsm_disabled = {{ app.hsm.disabled }}
-yubi_pkcs_module = {{app.yubi.pkcs_module}}
-yubi_pin_file = {{app.yubi.pin_file}}
-yubi_slot_label = {{app.yubi.slot_label}}
+yubi_pkcs_module = {{ app.yubi.pkcs_module }}
+yubi_pin_file = {{ app.yubi.pin_file }}
+yubi_slot_label = {{ app.yubi.slot_label }}
 yubi_disabled = {{ app.yubi.disabled }}
-yubi_key_serial = {{app.yubi.serial}}
+yubi_key_serial = {{ app.yubi.serial }}
 
 # Kill the whole program if the HSM has an error
 kill_on_crypto_error = False
@@ -34,11 +32,11 @@ kill_on_crypto_error = False
 # pinfile_encrpytion says whether or not the pinfile is encrypted.
 # In case plaintext pinfiles are used, use the value 'False'
 # In case encrypted pinfiles are used (made with tools.encrypt_pinfile) use the value 'True'
-pinfile_encryption = {{app.pinfile_encryption}}
+pinfile_encryption = {{ app.pinfile_encryption }}
 # Salt is the file containing the salt to use for the key derivation for pinfile encryption
 # required when pinfile_encryption is True, otherwise not necesary
 salt_file = {{ app.saltfile }}
-harriecrypto_port = {{app.harriecrypto_port}}
+harriecrypto_port = {{ app.harriecrypto_port }}
 
 # Key file used for encrypting private data
 encrypt_key_file = {{ app.db_key_file }}
@@ -54,6 +52,10 @@ queuelimit = 1000
 # Default wait time for tests
 test_default_wait = 0.05
 
+# ZKVI only options
+dossier_salt = {{ app.dossier_salt }}
+dossier_db_key = {{ app.dossier_db_key }}
+
 
 [main]
 loglevel = {{ app.log.level }}
@@ -65,6 +67,7 @@ loglocation = {{ app.log.location }}
 
 version = {{ software_version }}
 first_vaccination_date = 2021-01-06
+oid = "[oid]"
 
 [AdminRegistration]
 # path where the administrator features can be reached on the host url
@@ -215,3 +218,6 @@ allow_all_registrants = 0
 
 [Registrants]
 api_registrants = registrants
+
+[Organisations]
+api_post_create_organisation = /organisation

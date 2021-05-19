@@ -1,4 +1,5 @@
 import queue
+from app.harrie5.models.createorganisationjob import CreateOrganisationJob
 from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
@@ -40,6 +41,11 @@ def start(_stream_args: list = None):
     # All 'update details' jobs that have been resolved
     update_finalized_jobs = queue.Queue(queue_limit)
 
+    # Organisations unsynched with harrie-4
+    unsynched_organisation_jobs = queue.Queue()
+
+    frontend_synced_organisation_jobs = queue.Queue(queue_limit)
+
     threads = [
         # Create administrator path
         # Get 'create' account jobs
@@ -68,6 +74,14 @@ def start(_stream_args: list = None):
         DatabaseWriter   (UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs),
         # Resolve 'update details' jobs
         DatabaseUpdateWriter   (UpdateAdminJob, error_queue, update_finalized_jobs),
+
+        # Organisations
+        # Read unsynchronized organisations from database
+        DatabaseReader    (CreateOrganisationJob, error_queue, unsynched_organisation_jobs),
+        # Synchronize organisations with harrie-4 / frontend
+        Post              (CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs),
+        # Set synchronized organisations in database
+        DatabaseUpdateWriter          (CreateOrganisationJob, error_queue, frontend_synced_organisation_jobs),
 
         # Mark jobs as failed
         ErrorHandler         (error_queue)

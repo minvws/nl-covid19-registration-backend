@@ -80,6 +80,7 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
     cursor = mock_conn.cursor().__enter__()
     monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
+    monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
     error_queue = queue.Queue()
     ErrorHandler(error_queue)
@@ -98,6 +99,12 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
         'second_vaccination': None,
         'note': 'Some text',
         'health_declaration_notes': 'Some health text',
+        'registrant': 'test@test.test',
+        'registrant_name': 'test',
+        'user_role': 'admin',
+        'organisation': 'BRBA',
+        'admin_email': 'testadmin@test.test',
+        'admin_name': 'test admin'
     }
 
     write_vaccinations.process(message)
@@ -114,6 +121,9 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
     found_dossiers_insert = cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^INSERT INTO dossiers')
     assert found_dossiers_insert, 'Expected an insert on cursor for dossiers table'
 
+    found_log_insert = cursor.execute.call_args_list[2][0][0] == RegexMatcher(r'^INSERT INTO audit_trails')
+    assert found_log_insert, 'Expected an insert on cursor for audit_trails table'
+
     no_errors = cursor.execute.call_args[0][0] != RegexMatcher(r'^insert into errors ')
     assert no_errors, 'Detected an insert on errors table'
 
@@ -126,6 +136,7 @@ def test_write_message_zkvi_full_data(mock_conn, write_vaccinations, monkeypatch
     cursor = mock_conn.cursor().__enter__()
     monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
+    monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
     write_vaccinations.process(dossier_vaccination)
 
@@ -134,6 +145,9 @@ def test_write_message_zkvi_full_data(mock_conn, write_vaccinations, monkeypatch
 
     found_dossiers_insert = cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^INSERT INTO dossiers')
     assert found_dossiers_insert, 'Expected an insert on cursor for dossiers table'
+
+    found_log_insert = cursor.execute.call_args_list[2][0][0] == RegexMatcher(r'^INSERT INTO audit_trails')
+    assert found_log_insert, 'Expected an insert on cursor for audit_trails table'
 
     no_errors = cursor.execute.call_args[0][0] != RegexMatcher(r'^insert into errors ')
     assert no_errors, 'Detected an insert on errors table'

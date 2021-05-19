@@ -5,6 +5,7 @@ import pytest
 from app.harrie5.config import config
 from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.modules.write import WriteVaccinations
+from app.harrie5.utils.format import compute_identity_hash
 
 from ...resources.mock_prewrite_vaccinations import dossier_vaccination_write_entry_json
 
@@ -38,12 +39,18 @@ def dossier_vaccination():
 def test_write_integration(write_vaccinations, monkeypatch, dossier_vaccination, backend_db):
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
 
+    bsn_external = compute_identity_hash(dossier_vaccination.bsn,
+                                           dossier_vaccination.date_of_birth,
+                                           dossier_vaccination.surname).decode()
+
+    pre = 0
+    log_sql = "SELECT * FROM audit_trails WHERE bsn_external=%s"
+    with backend_db.cursor() as cur:
+        cur.execute(log_sql, [bsn_external])
+        pre = len(cur.fetchall())
+
     write_vaccinations.process(dossier_vaccination)
 
-    # pylint: disable=protected-access
-    bsn_external = write_vaccinations._compute_dossier_key(dossier_vaccination.bsn,
-                                                           dossier_vaccination.date_of_birth,
-                                                           dossier_vaccination.surname).decode()
     sql = """SELECT note, first_vaccination, second_vaccination, vaccine_name, lot_number, bsn_external
              FROM dossiers WHERE bsn_external=%s"""
 
@@ -51,7 +58,7 @@ def test_write_integration(write_vaccinations, monkeypatch, dossier_vaccination,
     with cursor as cur:
         cur.execute(sql, (bsn_external,))
 
-        results = cursor.fetchall()
+        results = cur.fetchall()
         assert len(results) == 1
 
         note, first_vaccination, second_vaccination, vaccine_name, lot_number, bsn_external_res = results[0]
@@ -63,3 +70,6 @@ def test_write_integration(write_vaccinations, monkeypatch, dossier_vaccination,
         assert vaccine_name == dossier_vaccination.vaccine_name
         assert lot_number == dossier_vaccination.lot_number
         assert bsn_external_res == bsn_external
+
+        cur.execute(log_sql, [bsn_external])
+        assert len(cur.fetchall()) > pre

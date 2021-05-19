@@ -110,7 +110,7 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
             except IOError as error:
                 raise Exception('Fatal: encrypt_key file could not be read. Aborting.') from error
         except Exception as error:
-            self.error = str(error)
+            self.error = error
     # Attributes
     def __getattr__(self, name: str) -> object:
         if name == "payload":

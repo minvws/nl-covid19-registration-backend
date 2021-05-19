@@ -14,11 +14,12 @@ import sys
 import psycopg2
 import nacl.secret
 import nacl.hash
-from nacl.encoding import Base64Encoder
+from nacl.encoding import Base64Encoder, HexEncoder
 
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.utils.format import compute_identity_hash
 
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
@@ -157,18 +158,23 @@ class ExportRow:
         self._postcode2_service = mypostcode2_service
 
         self._row = dict(zip(ExportRow.table_columns, row_data))
-        self._decrypted = self._decrypt(mykeyid, mybox)
+        self._box = mybox
+        self._decrypted = self._decrypt(mykeyid)
 
         self.first_ever = first_ever
 
-    def _decrypt(self, mykeyid, mybox) -> dict:
+    def _decrypt(self, mykeyid) -> dict:
         payload = self._row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
         myhexkeyid = "".join(format(x, '02x') for x in base64.b64decode(mykeyid))
         if payload['keyid'] != mykeyid and payload['keyid'] != myhexkeyid:
             raise ValueError('cannot decrypt; mismatching keyid')
-        decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
+        decrypted_json = self._box.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
+
+    def _encrypt(self, payload):
+        payload = json.dumps(payload).encode()
+        return self._box.encrypt(payload, encoder=HexEncoder).decode()
 
     def get_id(self):
         return self._row['id']
@@ -188,6 +194,29 @@ class ExportRow:
         for name, method in inspect.getmembers(self, predicate=inspect.ismethod):
             if name.startswith("_validate_"):
                 method()
+
+    def get_log_values(self, document_version="CIMS-1.0"):
+        oid = config['main']['oid']
+        id_hash = compute_identity_hash(self.get_csv_column("bsn"),
+            self.get_csv_column("geboortedatum"),
+            self.get_csv_column("geslachtsnaam"))
+        request = {
+            "activity_code": "{},harrie-5,050001,'Export RIVM'".format(oid),
+            "relation": "Geen",
+            "user": "Automated Process",
+            "user_role": "07",
+            "source": "prod/harrie-5",
+            "authorization": "Geen",
+            "consent_profile": "Geen bijzonderheden",
+            "access_control": [True, True, True, False],
+            "data": {
+                "id": self.get_id(),
+                "export_system_version": config['main']['version'],
+                "export_document_version": document_version
+            }
+
+        }
+        return "({}, {}, {}, {}, {}, {})".format(id_hash, "automated export", self._encrypt(request), "050001", "READ", True)
 
     def _get_bsn(self):
         return self._decrypted['bsn']
@@ -285,7 +314,7 @@ class ExportRow:
             raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
 
 
-class Exporter:
+class Exporter: # pylint: disable=too-many-instance-attributes
     def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
                  first_ever, mybsn_service: BSNOpvragenService,
                  mycharge_number_service: ChargeNumberService,
@@ -297,6 +326,7 @@ class Exporter:
         self.bsn_service = mybsn_service
         self.charge_number_service = mycharge_number_service
         self.postcode2_service = mypostcode2_service
+        self.log_values = []
 
     # pylint: disable=too-many-locals
     def export(self, myexported_at, dpv210):
@@ -322,6 +352,7 @@ class Exporter:
 
                     csvwriter.writerow(row.get_csv_row(dpv210))
                     exported_ids.append(row.get_id())
+                    self.log_values.append(row.get_log_values())
                     amount += 1
                 except Exception as error:  # pylint: disable=broad-except
                     logging.warning("could not export vaccination with id %s: %s", row_data[0], str(error))
@@ -359,6 +390,14 @@ class Exporter:
         except Exception as error:  # pylint: disable=broad-except
             self.conn.rollback()
             raise Exception("Marking the exported records as exported failed!", error) from error
+
+    def write_log(self):
+        sql = """INSERT INTO audit_trails
+        (bsn_external, user_email, request, event_code, action_code, allowed_admin_view)
+        VALUES {}""".format(", ".join(self.log_values)) + ";"
+        with self.conn.cursor() as curr:
+            curr.execute(sql)
+        self.conn.commit()
 
 
 def encrypt(unencrypted_data, certificate):
@@ -455,6 +494,8 @@ def main():
     logger.info('Exported %s records.', exported_count)
     if missed_vaccinations_export > 0:
         logging.warning('Could not export all vaccinations, missed rows: %s', missed_vaccinations_export)
+    if not args.dpv210:
+        exporter.write_log()
 
 
 if __name__ == '__main__':

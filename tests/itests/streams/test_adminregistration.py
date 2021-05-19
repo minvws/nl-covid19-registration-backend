@@ -1,18 +1,18 @@
-from unittest import skipIf
-from datetime import datetime
-from threading import Thread
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from os.path import isfile
-
+# pylint: disable=too-many-lines
 import os
 import json
 import queue
 import socket
 import base64
 import random
+from unittest import skipIf
+from datetime import datetime
+from threading import Thread
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from os.path import isfile
 import requests
 import pytest
-
+from app.harrie5.models.createorganisationjob import CreateOrganisationJob
 from app.harrie5.modules.post import Post
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.dbreader import DatabaseReader
@@ -162,6 +162,26 @@ def create_administrators(backend_db, admins):
             cursor.execute(sql, admin)
             backend_db.commit()
 
+def create_organisation(backend_db, organisations):
+    write_columns = [
+        "label",
+        "agb_code",
+        "resolved_at"
+    ]
+
+    for organisation in organisations:
+        with backend_db.cursor() as cursor:
+
+            sql = (
+                "INSERT INTO public.organisations " # nosec
+                "({}) VALUES ({}) ".format(
+                ", ".join(write_columns),
+                ', '.join(['%s'] * len(write_columns)))
+            )
+
+            cursor.execute(sql, organisation)
+            backend_db.commit()
+
 # pylint: disable=redefined-outer-name
 # pylint: disable=unused-argument
 # pylint: disable=too-many-locals
@@ -170,6 +190,7 @@ def create_administrators(backend_db, admins):
 # pylint: disable=line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4, wait):
+
     account_jobs = [
         [
             None,
@@ -182,7 +203,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
                 'street_address': "Teststraat 1",
                 'city': "Den Haag",
                 'country': "Nederland",
-                'zipcode': "1111AA",
+                'zipcode': "1111AA"
             }),
             "administrators",
             "{}",
@@ -295,6 +316,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
         # Otp url
         assert first_admin[3] is not None
         assert first_admin[3].get("ctext") is not None
+
 
 # pylint: disable=redefined-outer-name
 # pylint: disable=unused-argument
@@ -633,7 +655,7 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config
 
     # Create admins in harrie-4
     Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
-    wait(1)
+    wait(2)
     assert not error_queue.empty()
 
     ErrorHandler    (error_queue)
@@ -783,3 +805,66 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
 
         # Checking if the job is marked as resolved
         assert first_job.get("resolved_at") is not None
+
+
+# pylint: disable=redefined-outer-name too-many-arguments line-too-long
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_create_organisation(backend_db, set_database_config, mock_harrie_4, wait):
+    # create organisation in backend_db
+    organisations = [
+        [
+            "test locatie",
+            "12345678",
+            None
+        ]
+    ]
+    create_organisation(backend_db, organisations)
+
+    queue_limit = int(config['main']['queuelimit'])
+    error_queue = queue.Queue()
+
+    unsynched_organisation_jobs = queue.Queue()
+    frontend_synced_organisation_jobs = queue.Queue(queue_limit)
+
+    # Organisations
+    # Read unsynchronized organisations from database
+    DatabaseReader    (CreateOrganisationJob, error_queue, unsynched_organisation_jobs)
+    wait(1)
+    assert not unsynched_organisation_jobs.empty()
+    assert error_queue.empty()
+    unsynched_organisation_jobs.put("stop")
+
+    # Synchronize organisations with harrie-4 / frontend
+    Post              (CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs)
+    wait(1)
+    assert not frontend_synced_organisation_jobs.empty()
+    assert error_queue.empty()
+    unsynched_organisation_jobs.put("stop")
+
+    # Set synchronized organisations in database
+    DatabaseUpdateWriter          (CreateOrganisationJob, error_queue, frontend_synced_organisation_jobs)
+    wait(1)
+    assert frontend_synced_organisation_jobs.empty()
+    assert error_queue.empty()
+
+    table_columns = [
+        "id",
+        "label",
+        "agb_code",
+        "resolved_at"
+    ]
+
+    with backend_db.cursor() as cursor:
+        sql = (
+            "SELECT {} FROM public.organisations".format(
+            ", ".join(table_columns)
+        ))
+
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        assert len(results) == 1
+        # Checking if the organisation is marked as resolved
+        resolved_at = results[0][3]
+        assert resolved_at is not None
+        assert isinstance(resolved_at, datetime)

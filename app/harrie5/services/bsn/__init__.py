@@ -7,7 +7,6 @@ from zeep.xsd import ComplexType
 from app.harrie5.services import AbstractSecureSOAPService
 from app.harrie5.services.bsn.models import Persoon, Adres, Resultaat, Melding, validate_bsn
 
-
 _WSDL_DIRECTORY = 'resources/wsdl'
 _OPVRAGENVERIFIEREN_WSDL = 'opvragenverifieren.wsdl'
 _OPVRAGENPERSOONSGEGEVENS_WSDL = 'opvragenpersoonsgegevens.wsdl'
@@ -120,7 +119,6 @@ def _extract_afwijkingen(
 
         # fmt: on
     return result
-
 
 def _check_error_messages(response: ComplexType) -> None:
     if response.Resultaat == 'G':

@@ -32,3 +32,5 @@ yubi.pem
 testdata-*
 softhsm2.conf
 tokens
+harrie-5@.service
+*.pem

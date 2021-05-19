@@ -9,6 +9,7 @@ from datetime import datetime
 from app.harrie5.config import config
 from app.harrie5.modules import worklist
 from app.harrie5.utils import jsonexport
+from app.harrie5.exceptions.nosyncexception import NoSyncException
 from .runtime import Runtime
 from .classproperty import classproperty
 
@@ -31,6 +32,7 @@ class Model:
         self.validations: Dict[str, bool] = kwargs['validations'] if 'validations' in kwargs else {}
         self._error: Union[str, None] = None
         self.worklist = self.get_worklist()
+        self.sync = True
 
     def set_processing(self, thread_name):
         self.worklist.set_processing(self.uuid, thread_name)
@@ -60,12 +62,14 @@ class Model:
         return self._error
 
     @error.setter
-    def error(self, message: str) -> None:
+    def error(self, ex: Exception) -> None:
         """When error is set als retrieve the backtrace and put message in the errorQueue"""
-        self._error = message
+        self._error = str(ex)
         with io.StringIO() as trc:
             traceback.print_exc(file=trc)
-            self.exception = trc.getvalue()
+            self.exception = ex
+        if isinstance(ex, NoSyncException):
+            self.sync = False
         if self.error_queue is not None:
             self.error_queue.put(self)
 

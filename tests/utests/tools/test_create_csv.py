@@ -9,6 +9,7 @@ from tools import create_csv as dut
 from ...mock_classes.database import MockDatabaseConnection
 from ...mock_classes.nacl import MockBox
 from ...mock_classes.plugins import MockPlugins, MockTransformer
+from ...utils.regexmatcher import RegexMatcher
 
 
 def decrypt(data, keyfile):
@@ -197,6 +198,10 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         self.assertEqual(data, expected_data)
         self.assertEqual(ids, [123,456])
         self.assertEqual(total_rows, 2)
+
+        self.exporter.write_log()
+
+        self.assertTrue(self.mock_conn.history[-1][0] == RegexMatcher(r'^INSERT INTO audit_trails'))
 
     def test_export210(self):
         exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True)

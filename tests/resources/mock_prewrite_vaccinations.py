@@ -42,6 +42,11 @@ dossier_vaccination_write_entry_json = {
         'street_name': 'JSy/OTVe26pp2ZPla0zJ22DWGKZ+pdQLCG4moGxptlf+AxUk1namGuhqKWzJqtDz',
         'sedula': 'z6j2F4BzxVpUl5+ol3+bYipXhFQ6R+Tsg5m7zqTp+C2IgI91dM7DC23VLSict6p6',
         'registrant': 'test@test.test',
+        'registrant_name': 'test user',
+        'organisation': 'BRBA',
+        'admin_name': 'admin user',
+        'user_role': 'registrant',
+        'admin_email': 'testadmin@rijksoverheid.nl',
         'datetime': '2021-04-28T12:41:33+01:00'
     },
     'ec_decrypted': {

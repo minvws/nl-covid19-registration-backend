@@ -28,7 +28,6 @@ class DatabaseWriter(DBThread):
                     except psycopg2.ProgrammingError as error:
                         # only do this for queries that return data
                         logging.debug(error)
-
             logging.debug('Wrote %s#%s to the database', self.cls.__name__, message.uuid)
         except Exception as error:
             if hasattr(self.cls, 'write_result'):

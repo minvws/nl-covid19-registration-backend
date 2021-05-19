@@ -3,13 +3,13 @@ from unidecode import unidecode
 from app.harrie5.utils import format as hformat
 
 from app.harrie5.services.bsn import BSNOpvragenService
+from app.harrie5.exceptions.nosyncexception import NoSyncException
 import app.harrie5.utils.fuzzy as fuzzy
 
 regex_digits = re.compile(r'\d+$')
 
 
 _BSN_SERVICE = BSNOpvragenService()
-
 
 def validateargs():
     """Returns a list of arguments that must be passed to validate.
@@ -63,7 +63,7 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
     try:
         bsnresult = _BSN_SERVICE.request(bsn)
     except ValueError as error:
-        raise Exception('BSN: Failed to retrieve persoon data from BSN.') from error
+        raise NoSyncException('BSN: Failed to retrieve persoon data from BSN.') from error
 
     if bsnresult['Geboortedatum'].Werkelijk[:4] != year_of_birth:
         raise Exception('BSN: Failed because year of birth not identical.')

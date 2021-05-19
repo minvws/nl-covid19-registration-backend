@@ -65,3 +65,14 @@ def test_valid_endpoint_no_json(harrie4_session):
 def test_valid_endpoint_json(harrie4_session):
     dic = make_get(harrie4_session, "inspection_request")
     assert dic['id']
+
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
+def test_bad_response_with_body(harrie4_session):
+    body = {
+        "code": 500,
+        "error": "test"
+    }
+    with pytest.raises(HTTPError) as ex:
+        harrie4_session().post("echo?code=500", json.dumps(body))
+        assert json.dumps(body) in str(ex)
+        assert "500" in str(ex)

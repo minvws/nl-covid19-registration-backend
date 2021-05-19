@@ -7,7 +7,6 @@ from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.api import HarrieSession
 
-
 class Notify(HarrieThread):
     def __init__(self, cls: Message, in_queues: List[queue.Queue]):
         """Notify thread does not have/use out_queue, it posts data to
@@ -25,10 +24,11 @@ class Notify(HarrieThread):
         self.start()
 
     def process(self, message: Message):
-        ret_val = self.session.post(self.api_sync.format(id=message.uuid))
-        if not ret_val['success']:
-            msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
-            raise Exception(msg)
+        if message.sync: # Not everything should be synced
+            ret_val = self.session.post(self.api_sync.format(id=message.uuid))
+            if not ret_val['success']:
+                msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
+                raise Exception(msg)
         if message.notification and self.api_notification is not None:
             notification_content = {
                 'message' : message.notification,
@@ -76,7 +76,7 @@ class Notify(HarrieThread):
                                 message.uuid
                             )
                         else:
-                            message.error = str(ex)
+                            message.error = ex
                     finally:
                         message.set_done()
                         currentqueue.task_done()

@@ -326,28 +326,34 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
         except KeyError:
             self.yubikey_disabled = False
 
-        self.yubi_key_serial = cnf['yubi_key_serial']
-        # self.stop_event = Event()
+
         self._utimaco_in_queue = Queue()
         self._yubikey_in_queue = Queue()
+
         self._utimaco_out_queue = Queue()
         self._yubikey_out_queue = Queue()
         # locks to ensure only queuepairs are not used simultaniously
-        self._utimaco_lock = Lock()
-        self._yubikey_lock = Lock()
 
-        with self._utimaco_lock:
-            self.utimacoproc = HardwareSecurityModule.startserver(self._utimaco_in_queue,
-                                                                  self._utimaco_out_queue,
-                                                                  cnf['hsm_pkcs_module'],
-                                                                  get_pincode(cnf['hsm_pin_file']),
-                                                                  cnf['hsm_slot_label'])
-        with self._yubikey_lock:
-            self.yubiproc = HardwareSecurityModule.startserver(self._yubikey_in_queue,
-                                                               self._yubikey_out_queue,
-                                                               cnf['yubi_pkcs_module'],
-                                                               get_pincode(cnf['yubi_pin_file']),
-                                                               cnf['yubi_slot_label'])
+        if not self.utimaco_disabled:
+            self._utimaco_lock = Lock()
+            with self._utimaco_lock:
+                self.utimacoproc = HardwareSecurityModule.startserver(self._utimaco_in_queue,
+                                                                    self._utimaco_out_queue,
+                                                                    cnf['hsm_pkcs_module'],
+                                                                    get_pincode(cnf['hsm_pin_file']),
+                                                                    cnf['hsm_slot_label'])
+        if not self.yubikey_disabled:
+            self.yubi_key_serial = cnf['yubi_key_serial']
+            self._yubikey_lock = Lock()
+            with self._yubikey_lock:
+                self.yubiproc = HardwareSecurityModule.startserver(self._yubikey_in_queue,
+                                                                self._yubikey_out_queue,
+                                                                cnf['yubi_pkcs_module'],
+                                                                get_pincode(cnf['yubi_pin_file']),
+                                                                cnf['yubi_slot_label'])
+        if self.utimaco_disabled and self.yubikey_disabled:
+            report_and_kill("Both HSM devices have been disabled; you cannot decrypt data without them")
+
         self.stop_thread = False
         self.test_pin_else_die()
 

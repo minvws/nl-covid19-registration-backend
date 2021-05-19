@@ -1,5 +1,6 @@
 import re
 from requests import Session
+from requests.exceptions import HTTPError
 import urllib3
 from app.harrie5.config import config
 
@@ -19,11 +20,18 @@ class HarrieSession(Session):
         """Convenience wrapper, fixes url with host part and loads json"""
         headers = {'Content-Type': '{}'.format(content_type)}
         reply = super().request(method=method.upper(), headers=headers, url=self.join(path), **kwargs)
-        reply.raise_for_status()  # Will raise an exception id status != 2xx
-        if reply.status_code == 200:
-            if reply.headers.get('content-type') == "application/json":
-                return reply.json()
-
-            return reply.content
-
-        return None # Status codes in 2xx range that are not 200 will return nothing
+        content = None
+        if reply.headers.get('content-type') == "application/json":
+            content = reply.json()
+        elif reply.content:
+            content = reply.content
+        try:
+            reply.raise_for_status()  # Will raise an exception id status != 2xx
+            if reply.status_code == 200:
+                return content
+            return None
+        except HTTPError as ex:
+            if content:
+                msg = "Got an error response from {}: {}".format(path, content)
+                raise HTTPError(msg, response=ex.response, request=ex.request) from ex
+            raise ex

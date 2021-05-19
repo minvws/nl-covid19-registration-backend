@@ -55,6 +55,7 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         "zipcode": "zipcode",
         "city": "city",
         "country": "country",
+        "organisation": "organisation",
         "updated_at": "updated_at",
         "created_at": "created_at"
     }
@@ -95,11 +96,16 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         return self.get("fields_data").get(key)
 
     def as_json(self, *args):
-        return jsonexport.dumps({
+        data = {
             "name": self.get_field("name"),
             "email": self.get_field("email"),
             "is_admin": self.get("user_table") == "administrators"
-        })
+        }
+        organisation = self.get_field("organisation")
+        if organisation:
+            data["organisation"] = organisation
+
+        return jsonexport.dumps(data)
 
     @classmethod
     def sql(cls, *args):

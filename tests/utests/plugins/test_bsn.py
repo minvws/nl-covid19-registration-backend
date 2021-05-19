@@ -3,6 +3,7 @@ import pytest
 
 from app.harrie5.services.bsn.mock_services import BSNOpvragenMock
 from app.harrie5.plugins.bsn import validate, validateargs
+from app.harrie5.exceptions.nosyncexception import NoSyncException
 
 @pytest.fixture
 def patch_bsn_service(mocker):
@@ -55,3 +56,11 @@ def test_validate_args():
     assert "type" in args
     assert "surname" in args
     assert "date_of_birth" in args
+
+def test_failed_request(mocker):
+    def fun(_):
+        raise ValueError
+    mocker.patch('app.harrie5.plugins.bsn._BSN_SERVICE.request', fun)
+    with pytest.raises(NoSyncException) as ex:
+        validate('123456782', 'Test_Geslachtsnaam', '2000', 'bsn')
+        assert isinstance(ex, NoSyncException)

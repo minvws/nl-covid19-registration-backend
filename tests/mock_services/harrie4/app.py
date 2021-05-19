@@ -41,6 +41,7 @@ def get_response_code(code):
 def get_echo():
     key = request.args.get('key', default='test', type=str)
     value = request.args.get('value', default='test', type=str)
+    code = request.args.get('code', default=200, type=int)
     if value.lower() == "false":
         value = False
     elif value.lower() == "true":
@@ -53,7 +54,7 @@ def get_echo():
     data = request.get_json(force=True, silent=True)
     if data:
         resp['data'] = data
-    return jsonify(resp)
+    return jsonify(resp), code
 
 if __name__ == '__main__':
     api.run(port=FLASK_PORT, host=FLASK_HOST, ssl_context='adhoc')

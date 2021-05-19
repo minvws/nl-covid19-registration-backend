@@ -4,14 +4,16 @@ import queue
 from typing import Union
 
 import psycopg2
+import psycopg2.extras
 import nacl.hash
 import nacl.secret
-from nacl.encoding import Base64Encoder
+from nacl.encoding import Base64Encoder, HexEncoder
 
 from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import DBThread
 from app.harrie5.services.hsm import RetrieveHSMKey
 from app.harrie5.config import config
+from app.harrie5.utils.format import compute_identity_hash
 
 
 class WriteVaccinations(DBThread):
@@ -27,14 +29,14 @@ class WriteVaccinations(DBThread):
         self.start()
 
     def _write_to_db(self, uuid, table_name, value_map):
-        logging.debug('msg#%s Write to DB', uuid)
-        with self.connection.cursor() as cursor:
+        logging.debug('msg#%s Write to DB table %s', uuid, table_name)
+        with self.connection.cursor(cursor_factory = psycopg2.extras.DictCursor) as cursor:
             # create a comma seperated list of fieldnames
             fieldnames = ', '.join(value_map)
             # create a values placeholder with a bunsh of '%s' strings
             fieldvalues = ', '.join(['%s'] * len(value_map))
             # format the SQL statement
-            sql = 'INSERT INTO {} ({}) VALUES ({});'
+            sql = 'INSERT INTO {} ({}) VALUES ({}) RETURNING *;'
             sql = sql.format(table_name, fieldnames, fieldvalues)
             try:
                 cursor.execute(sql, tuple(value_map.values()))
@@ -47,6 +49,7 @@ class WriteVaccinations(DBThread):
             else:
                 # commit the inserts
                 self.connection.commit()
+                return cursor.fetchone()
 
     def _write_vaccinations(self, message: Message):
         values = {
@@ -61,24 +64,23 @@ class WriteVaccinations(DBThread):
                 value = value.decode()
             values[field] = value
 
-        self._write_to_db(message.external_id, 'vaccinations', values)
-
-    def _compute_dossier_key(self, bsn, date_of_birth, surname):
-        salt = config['DEFAULT']['dossier_salt'].encode()
-        initial_hash = bsn + date_of_birth + surname
-        return nacl.hash.blake2b(
-                                 initial_hash.encode(),
-                                 encoder=Base64Encoder,
-                                 salt=salt
-                                )
+        return self._write_to_db(message.external_id, 'vaccinations', values)
 
     #TODO: fix seperation of concerns issue in refactored harrie5
-    def _encrypt(self, value: str):
-        return self.box.encrypt(value.encode(), encoder=Base64Encoder).decode()
+    def _encrypt(self, value: str, encoder=Base64Encoder):
+        return self.box.encrypt(value.encode(), encoder=encoder).decode()
 
-    def _write_vaccination_dossiers(self, message):
-        key = self._compute_dossier_key(message.bsn, message.date_of_birth, message.surname).decode()
+    def _write_vaccination_dossiers(self, message, key):
+        log = {
+            "user_email": message.registrant,
+            "user_name": message.registrant_name,
+            "user_role": message.user_role,
+            "organisation": message.organisation,
+            "admin_email": message.admin_email,
+            "admin_name": message.admin_name,
+        }
         health_declaration_notes = message.health_declaration_notes if message.health_declaration_notes else ''
+        logging.info('Processing dossier: identityhash: %s user info: %s', key, log)
         values = {
             'bsn_external': key, # hash of: bsn, year of birth, last name, salt
             'vaccine_name': message.vaccine_name,
@@ -88,11 +90,67 @@ class WriteVaccinations(DBThread):
             'note': self._encrypt(health_declaration_notes),
         }
         self._write_to_db(message.external_id, 'dossiers', values)
+        data = {
+            "event_code": "010002",
+            "activity": "Aanmaak dossier",
+            "id": None
+        }
+        self._write_log(key, message, data)
+
+    def _write_log(self, id_hash, message, data):
+        event_code = data['event_code']
+        activity = data['activity']
+        obj_id = data['id']
+        def convert(txt): # Sometimes things are bytes and json complains
+            if isinstance(txt, bytes):
+                return str(txt, "utf-8")
+            return txt
+        oid = config['main']['oid']
+        log = {
+            "relation": "dokterassistent",
+            "user": convert(message.registrant),
+            "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code, activity),
+            "user_role": "05",
+            "source": "gebruikersinvoer+prod/harrie-5",
+            "authorization": "uzi-pas/client-cert",
+            "consent_profile": "Geen bijzonderheden",
+            "access_control": "TTTF",
+            "data": {
+                "user_email": convert(message.registrant),
+                "user_role_text": convert(message.user_role),
+                "organisation": convert(message.organisation),
+                "admin_email": convert(message.admin_email),
+                "admin_name": convert(message.admin_name),
+                "user_name": convert(message.registrant_name),
+                "activity": activity,
+            }
+        }
+        if obj_id:
+            log["data"]["id"] = obj_id
+        values = {
+            'bsn_external': id_hash,
+            'user_email': message.registrant,
+            'request': self._encrypt(json.dumps(log), HexEncoder),
+            'event_code': event_code,
+            'action_code': "CREATE",
+            'allowed_admin_view': True
+        }
+        self._write_to_db(message.external_id, 'audit_trails', values)
+
 
     def process(self, message: Message):
-        self._write_vaccinations(message)
-        if self.app_name == 'ZKVI' and message.type_of_identification == 'dossier_vaccination':
-            self._write_vaccination_dossiers(message)
+        res = self._write_vaccinations(message)
+        if self.app_name == 'ZKVI':
+            key = compute_identity_hash(message.bsn, message.date_of_birth,
+                message.surname).decode()
+            if message.type_of_identification == 'dossier_vaccination':
+                self._write_vaccination_dossiers(message, key)
+            data = {
+                "event_code": "010003",
+                "activity": "Registratie vaccinatie",
+                "id": res["id"]
+            }
+            self._write_log(key, message, data)
 
 class WriteUpdateVaccinations(WriteVaccinations):
     def process(self, message: Message):

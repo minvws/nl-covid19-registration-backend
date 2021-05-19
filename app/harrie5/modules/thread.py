@@ -59,7 +59,7 @@ class HarrieThread(threading.Thread):
                     logging.debug(traceback.format_exc())
                     # pylint: disable=line-too-long
                     self.logging.error("An exception occured while processing %s#%s': %s", message.__class__.__name__, message.uuid, str(exception))
-                    message.error = str(exception)
+                    message.error = exception
                     message.notification = str(exception)
                 finally:
                     self.in_queue.task_done()
