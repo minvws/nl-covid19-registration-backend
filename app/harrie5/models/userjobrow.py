@@ -57,7 +57,10 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         "country": "country",
         "organisation": "organisation",
         "updated_at": "updated_at",
-        "created_at": "created_at"
+        "created_at": "created_at",
+        "is_admin": "is_admin",
+        "is_auditor": "is_auditor",
+        "user_function": "user_function",
     }
 
     # finding account jobs
@@ -99,7 +102,8 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         data = {
             "name": self.get_field("name"),
             "email": self.get_field("email"),
-            "is_admin": self.get("user_table") == "administrators"
+            "is_admin": self.get_field("is_admin") or False,
+            "is_auditor": self.get_field("is_auditor") or False,
         }
         organisation = self.get_field("organisation")
         if organisation:

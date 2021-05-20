@@ -7361,3 +7361,22 @@ GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE pub
 
 ALTER TABLE public.administrators ADD organisation uuid;
 ALTER TABLE public.administrators ADD FOREIGN KEY (organisation) REFERENCES public.organisations(id);
+
+
+-- Datum : 20-05-2021
+-- Waarom : Addressgegevens voor administrators zijn optioneel
+-- Wie : Yvo von Berg
+
+ALTER TABLE public.administrators ALTER COLUMN street_address drop not null;
+ALTER TABLE public.administrators ALTER COLUMN zipcode drop not null;
+ALTER TABLE public.administrators ALTER COLUMN city drop not null;
+
+-- Datum : 20-05-2021
+-- Waarom : Audit roles
+-- Wie : Yvo von Berg
+
+ALTER TABLE public.administrators ADD COLUMN is_admin boolean default false;
+ALTER TABLE public.administrators ADD COLUMN is_auditor boolean default false;
+
+-- De functie van een gebruiker
+ALTER TABLE public.administrators ADD COLUMN user_function varchar(255);
