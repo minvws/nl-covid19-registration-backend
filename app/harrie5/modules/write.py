@@ -15,7 +15,7 @@ from app.harrie5.services.hsm import RetrieveHSMKey
 from app.harrie5.config import config
 from app.harrie5.utils.format import compute_identity_hash
 
-
+#pylint: disable=too-many-instance-attributes
 class WriteVaccinations(DBThread):
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         super().__init__(in_queue, out_queue)
@@ -25,6 +25,10 @@ class WriteVaccinations(DBThread):
         self.keyid, rawkey = RetrieveHSMKey().retrieve_rawkey(filename='dossier_db_key')
         self.key = nacl.public.PublicKey(rawkey, encoder=Base64Encoder)
         self.box = nacl.public.SealedBox(self.key)
+
+        self.audit_key_id, audit_rawkey = RetrieveHSMKey().retrieve_rawkey(filename='audit_db_key')
+        self.audit_key = nacl.public.PublicKey(audit_rawkey, encoder=Base64Encoder)
+        self.audit_box = nacl.public.SealedBox(self.audit_key)
 
         self.start()
 
@@ -69,6 +73,9 @@ class WriteVaccinations(DBThread):
     #TODO: fix seperation of concerns issue in refactored harrie5
     def _encrypt(self, value: str, encoder=Base64Encoder):
         return self.box.encrypt(value.encode(), encoder=encoder).decode()
+
+    def _encrypt_audit_db(self, value: str, encoder=Base64Encoder):
+        return self.audit_box.encrypt(value.encode(), encoder=encoder).decode()
 
     def _write_vaccination_dossiers(self, message, key):
         log = {
@@ -130,7 +137,7 @@ class WriteVaccinations(DBThread):
         values = {
             'bsn_external': id_hash,
             'user_email': message.registrant,
-            'request': self._encrypt(json.dumps(log), HexEncoder),
+            'request': self._encrypt_audit_db(json.dumps(log), HexEncoder),
             'event_code': event_code,
             'action_code': "CREATE",
             'allowed_admin_view': True
