@@ -455,6 +455,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
     def decrypt(self, messages, mechanism=Mechanism.RSA_PKCS):
         if not self.utimaco_disabled:
             for key_serial, message in messages.items():
+                key_serial = key_serial.lstrip('0') # De HSM stript deze er ook af
                 try:
                     return self._utimaco_decrypt(message, key_serial, mechanism)
                 except (NoSuchToken, KeyError):

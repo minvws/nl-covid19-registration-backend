@@ -70,6 +70,6 @@ def transform(type: str, dossier_id: str):
             resp['health_declaration'],
             resp['applicator_function'],
             resp['selection_criterion'],
-            resp['rivm_opt_in']
+            resp.get('rivm_opt_in', False) == "on"
         )
     )
