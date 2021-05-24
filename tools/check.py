@@ -382,7 +382,10 @@ if __name__ == '__main__':
             'bsn_date_of_birth',
             'bsn_surname',
             'registrant',
-            'datetime'
+            'datetime',
+            'rivm_opt_in',
+            'doctor_opt_in',
+            'vaccination_complete'
         ]
     else:
         decrypted_fields = [
@@ -390,7 +393,10 @@ if __name__ == '__main__':
             'note',
             'location',
             'registrant',
-            'datetime'
+            'datetime',
+            'rivm_opt_in',
+            'doctor_opt_in',
+            'vaccination_complete'
         ]
 
     print()
