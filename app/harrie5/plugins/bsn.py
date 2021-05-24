@@ -51,7 +51,7 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
       - 'hendricks' ~ 'hendrix' similarity 0.9047619047619048
       - 'hendrix' ~ 'van hendrix' (similarity 0.8311688311688311)
     """
-    if not type == "bsn":
+    if not type in ["bsn", "dossier_vaccination"]:
         return False # Registration type is not BSN, do not validate
 
     if not bsn or not year_of_birth or not surname:

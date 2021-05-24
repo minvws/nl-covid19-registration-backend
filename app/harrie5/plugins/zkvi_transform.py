@@ -31,6 +31,8 @@ class ReturnRecord:
     applicator_function: str
     selection_criterion: str
     rivm_opt_in: bool
+    doctor_opt_in: bool
+    vaccination_complete: bool
 
 ENDPOINT_INI_VALUE = 'api_zkvi'
 ENDPOINT_MARK_INI_VALUE = 'api_zkvi_mark'
@@ -70,6 +72,8 @@ def transform(type: str, dossier_id: str):
             resp['health_declaration'],
             resp['applicator_function'],
             resp['selection_criterion'],
-            resp.get('rivm_opt_in', False) == "on"
+            resp.get('rivm_opt_in', False) == "on",
+            resp.get('doctor_opt_in', False) == "on",
+            resp.get('vaccination_complete', False) == "on"
         )
     )

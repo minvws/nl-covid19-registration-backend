@@ -10,7 +10,7 @@ def validateargs():
 
 
 def validate(bsn, type_of_identification):
-    if type_of_identification == "bsn":
+    if type_of_identification in ["bsn", "dossier_vaccination"]:
         if bsn not in bsn_range:
             raise Exception('This is NOT a test BSN')
     return True

@@ -30,6 +30,8 @@ class RetrieveMedicalDossier:
         'selection_criterion',
         'allow_agb_code',
         'rivm_opt_in',
+        'doctor_opt_in',
+        'vaccination_complete',
         'zorgnummer',
         'surname',
         'applicator',
@@ -69,7 +71,7 @@ class RetrieveMedicalDossier:
 
         result = {}
         for field in self.encrypted_dossier_fields:
-            if field in self.encrypted_dossier_fields and unpacked[field]:
+            if field in unpacked and unpacked[field]:
                 decrypted_value = DecryptEC.decrypt(unpacked[field], decrypt_boxes, keyid_client)
                 result[field] = decrypted_value
             else:
