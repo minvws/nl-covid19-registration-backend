@@ -21,4 +21,4 @@ class DatabaseRowWithEncryptedPayload(DatabaseRow):
         if self.payload is not None:
             if name in self.payload:
                 return self.payload[name]
-        raise AttributeError('Propetry {} not found on {}'.format(name, self.__class__.__name__))
+        raise AttributeError('Property {} not found on {}'.format(name, self.__class__.__name__))

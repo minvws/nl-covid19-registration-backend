@@ -23,7 +23,7 @@ class ReturnRecord:
     date_of_vaccination: int
     lot_number: str
     location: str
-    note: Union[str, None]
+    health_declaration_notes: Union[str, None]
     vaccine_name: Union[str, None]
     vaccination_number: Union[int, None]
     agb_code: str

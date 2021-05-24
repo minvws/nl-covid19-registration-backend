@@ -113,7 +113,7 @@ class Model:
     def __getattr__(self, name: str) -> object:
         if name == "uuid":
             return self.uuid
-        raise AttributeError('Propetry {} not found on {}'.format(name, self.__class__.__name__))
+        raise AttributeError('Property {} not found on {}'.format(name, self.__class__.__name__))
 
     def check_permission(self, connection):
         logging.warning("No permission checking function defined for class {}".format(self.__class__.__name__))
