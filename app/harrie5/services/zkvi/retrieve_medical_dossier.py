@@ -74,9 +74,11 @@ class RetrieveMedicalDossier:
             if field in unpacked and unpacked[field]:
                 decrypted_value = DecryptEC.decrypt(unpacked[field], decrypt_boxes, keyid_client)
                 result[field] = decrypted_value
-            else:
+            elif field in unpacked:
                 result[field] = unpacked[field]
                 logging.debug('Failing to decrypt field %s from dossier #%s', field, dossier_id)
+            else:
+                result[field] = None
 
         #Mark as read
         self.session.post(mark_endpoint)
