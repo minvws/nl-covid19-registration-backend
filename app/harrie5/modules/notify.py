@@ -29,24 +29,24 @@ class Notify(HarrieThread):
             if not ret_val['success']:
                 msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
                 raise Exception(msg)
-        if message.notification and self.api_notification is not None:
-            notification_content = {
-                'message' : message.notification,
-                'year_of_birth' : message.ec_decrypted['date_of_birth'],
-                'surname': message.ec_decrypted['surname'],
-                'note': message.ec_decrypted['note'],
-            }
+            if message.notification and self.api_notification is not None:
+                notification_content = {
+                    'message' : message.notification,
+                    'year_of_birth' : message.ec_decrypted['date_of_birth'],
+                    'surname': message.ec_decrypted['surname'],
+                    'note': message.ec_decrypted['note'],
+                }
 
-            notification = {
-                "registrant": message.registrant,
-                "datetime": message.datetime,
-                "message": json.dumps(notification_content),
-                "source": message.source,
-                "source_row": message.row_number,
-                "source_filename": message.filename,
-                "source_submitted_at": message.datetime
-            }
-            ret_val = self.session.post(self.api_notification, json=notification)
+                notification = {
+                    "registrant": message.registrant,
+                    "datetime": message.datetime,
+                    "message": json.dumps(notification_content),
+                    "source": message.source,
+                    "source_row": message.row_number,
+                    "source_filename": message.filename,
+                    "source_submitted_at": message.datetime
+                }
+                ret_val = self.session.post(self.api_notification, json=notification)
 
     def run(self):
         """Notify uses a different run loop, it can receive work

@@ -29,6 +29,7 @@ from tblib import pickling_support
 from app.harrie5.config import config
 from app.harrie5.plugins.encpin import derive_key_material, read_pinfile
 from app.harrie5.exceptions.nosyncexception import NoSyncException
+from app.harrie5.exceptions.kamikaze_exception import KamikazeException
 
 # We need tblibs pickling support in order to pass tracebacks with the
 # exceptions raised in the hsm Processes. Since this is the only part of
@@ -45,7 +46,7 @@ AESLOCK = Lock()
 UNPAD_RE = re.compile(r'^(0{2}){1,}')
 
 
-class CannotDecryptException(NoSyncException):
+class CannotDecryptException(NoSyncException, KamikazeException):
     def __init__(self, *args, **kwargs):
         """
         If there is a problem within the HSM code, this will eventually emit

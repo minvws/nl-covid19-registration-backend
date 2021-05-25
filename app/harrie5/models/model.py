@@ -3,13 +3,16 @@ import io
 import queue
 import logging
 import json
+import sys
+from signal import SIGTERM
 from typing import Dict, List, Tuple, Union
 from datetime import datetime
+from os import getpgid, kill
 
 from app.harrie5.config import config
 from app.harrie5.modules import worklist
-from app.harrie5.utils import jsonexport
 from app.harrie5.exceptions.nosyncexception import NoSyncException
+from app.harrie5.exceptions.kamikaze_exception import KamikazeException
 from .runtime import Runtime
 from .classproperty import classproperty
 
@@ -72,6 +75,11 @@ class Model:
             self.exception_obj = ex
         if isinstance(ex, NoSyncException):
             self.sync = False
+        if isinstance(ex, KamikazeException):
+            if not hasattr(ex, 'die_on_crypto_error') or ex.die_on_crypto_error:
+                logging.critical("CRITICAL ERROR: %s", str(ex))
+                kill(getpgid(0), SIGTERM)
+                sys.exit(1)
         if self.error_queue is not None:
             self.error_queue.put(self)
 
