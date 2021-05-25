@@ -72,8 +72,9 @@ class Notify(HarrieThread):
                             # This message already was in error. can't put it
                             # back on the error queue. now what?
                             logging.warning(
-                                'While processing failed msg#%s ' 'an exception occurred',
-                                message.uuid
+                                'While processing failed msg#%s ' 'the following exception occured: %s',
+                                message.uuid,
+                                str(ex)
                             )
                         else:
                             message.error = ex

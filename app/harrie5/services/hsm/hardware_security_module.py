@@ -3,6 +3,8 @@ Module for managing HSMs in the HarryCrypto way. Fairly implementation-specific
 Use the HarrieCrypto class and have it delegate functions to the right HSM.
 
 """
+import logging
+import re
 from signal import SIGTERM
 from logging import critical
 from os import getpgid, kill
@@ -26,6 +28,7 @@ from tblib import pickling_support
 
 from app.harrie5.config import config
 from app.harrie5.plugins.encpin import derive_key_material, read_pinfile
+from app.harrie5.exceptions.nosyncexception import NoSyncException
 
 # We need tblibs pickling support in order to pass tracebacks with the
 # exceptions raised in the hsm Processes. Since this is the only part of
@@ -39,8 +42,10 @@ pickling_support.install()
 AESDATA = None
 AESLOCK = Lock()
 
+UNPAD_RE = re.compile(r'^(0{2}){1,}')
 
-class CannotDecryptException(Exception):
+
+class CannotDecryptException(NoSyncException):
     def __init__(self, *args, **kwargs):
         """
         If there is a problem within the HSM code, this will eventually emit
@@ -455,12 +460,14 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
     def decrypt(self, messages, mechanism=Mechanism.RSA_PKCS):
         if not self.utimaco_disabled:
             for key_serial, message in messages.items():
-                key_serial = key_serial.lstrip('00') # HSM Strips 0x00, so we must also do so.
+                key_serial = UNPAD_RE.sub('', key_serial) # HSM Strips 0x00, so we must also do so.
                 try:
+                    logging.info("Sucessfully decrypted")
                     return self._utimaco_decrypt(message, key_serial, mechanism)
                 except (NoSuchToken, KeyError):
                     # In this situation the utimaco just doesn't have the key in
                     # question. This is expected behaviour so we can just continue
+                    logging.debug("Utimaco does not have key: %s", key_serial)
                     continue
                 except PinIncorrect:
                     # When the pincode is incorrect, this will stay incorrect until
