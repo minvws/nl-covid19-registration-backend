@@ -26,6 +26,7 @@ class Model:
         self.uuid = uuid
         self.error_queue = error_queue
         self.exception: Union[str, None] = kwargs['exception'] if 'exception' in kwargs else None
+        self.exception_obj: Union[Exception, None] = kwargs['exception_obj'] if 'exception_obj' in kwargs else None
         self.stage: Union[str, None] = kwargs['stage'] if 'stage' in kwargs else None
         self.notification: Union[str, None] = kwargs['notification'] if 'notification' in kwargs else None
         self.metrics: Dict[str, Runtime] = kwargs['metrics'] if 'metrics' in kwargs else {}
@@ -67,7 +68,8 @@ class Model:
         self._error = str(ex)
         with io.StringIO() as trc:
             traceback.print_exc(file=trc)
-            self.exception = ex
+            self.exception = trc.getvalue()
+            self.exception_obj = ex
         if isinstance(ex, NoSyncException):
             self.sync = False
         if self.error_queue is not None:
