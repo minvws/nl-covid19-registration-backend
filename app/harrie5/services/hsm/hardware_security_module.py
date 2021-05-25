@@ -65,10 +65,10 @@ class CannotDecryptException(NoSyncException, KamikazeException):
                 message = "Undefined Reasons"
 
         try:
-            die_on_crypto_error = config['DEFAULT']['kill_on_crypto_error'].lower() in ['true', 'on', 'yes', '1']
+            self.die_on_crypto_error = config['DEFAULT']['kill_on_crypto_error'].lower() in ['true', 'on', 'yes', '1']
         except KeyError:
-            die_on_crypto_error = False
-        if die_on_crypto_error:
+            self.die_on_crypto_error = False
+        if self.die_on_crypto_error:
             report_and_kill(message)
 
 
