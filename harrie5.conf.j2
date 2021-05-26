@@ -221,3 +221,16 @@ api_registrants = registrants
 
 [Organisations]
 api_post_create_organisation = /organisation
+
+[Redis]
+host = {{ app.redis.host }}
+port = {{ app.redis.port }}
+ssl = {{ app.redis.ssl }}
+
+[scheduler]
+vaccination_export_job = {{ app.scheduler.vaccination_export_job }}
+
+[vaccinations_export]
+pub_key_endpoint = {{ app.vaccinations_export.pub_key_endpoint }}
+provider_identifier = {{ app.vaccinations_export.provider_identifier }}
+is_specimen = {{ app.vaccinations_export.is_specimen }}

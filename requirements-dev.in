@@ -18,3 +18,4 @@ mccabe
 flake8
 pyflakes
 rope
+mock

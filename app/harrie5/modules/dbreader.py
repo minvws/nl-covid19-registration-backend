@@ -2,6 +2,7 @@ from typing import Union
 import os
 import queue
 import logging
+
 from app.harrie5.models.databaserow import DatabaseRow
 from app.harrie5.models.databasequery import DatabaseQuery
 from app.harrie5.models.databasecollection import DatabaseCollection
@@ -87,7 +88,8 @@ class DatabaseReaderInput(DBThread):
                         collection=(request if self.collection_cls else None)
                     )
                     logging.debug('Created %s#%s', self.cls.__name__, uuid)
-                    self.result_queue.put(result)
+                    if self.result_queue:
+                        self.result_queue.put(result)
                     rows.append(result)
                 if self.collection_queue:
                     request.rows += rows

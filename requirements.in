@@ -26,3 +26,6 @@ asn1crypto==1.4.0
 # Text matching, normalization
 textdistance==4.2.0
 Unidecode==1.1.2
+
+# Redis
+redis==3.5.3

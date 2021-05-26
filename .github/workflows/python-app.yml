@@ -117,6 +117,22 @@ jobs:
                         },
                         "rivm_export": {
                             "certificate": "certs/export.pem"
+                        },
+                        "export": {
+                          "certificate": "certs/export.pem"
+                        },
+                        "scheduler": {
+                          "vaccination_export_job": "23:00:00"
+                        },
+                        "vaccinations_export": {
+                          "pub_key_endpoint": "https://staging.braniebananie.nl/v1/pubkey",
+                          "provider_identifier": "XXX",
+                          "is_specimen": true
+                        },
+                        "redis": {
+                          "host":"127.0.0.1",
+                          "port":7000,
+                          "ssl":false
                         }
                     }
                 }' > dev.conf.json

@@ -8,7 +8,6 @@ import app.harrie5.utils.fuzzy as fuzzy
 
 regex_digits = re.compile(r'\d+$')
 
-
 _BSN_SERVICE = BSNOpvragenService()
 
 def validateargs():

@@ -1,6 +1,10 @@
 from datetime import datetime
 import json
+
+import queue
+
 from .message import Message
+from .databaserow import DatabaseRow
 
 
 class Vaccination(Message):
@@ -21,3 +25,47 @@ class Vaccination(Message):
             json.dumps(self.payload),
         ]
         return query, values
+        
+class VaccinationRow(DatabaseRow):
+
+    skip_export = []
+
+    uuid_field = "id"
+
+    table = "vaccinations"
+
+    table_columns = [
+        "id",
+        "external_id",
+        "lot_number",
+        "vaccine_name",
+        "applicator",
+        "agb_code",
+        "selection_criterion",
+        "year_of_birth",
+        "postal_code_digits",
+        "first_vaccination",
+        "second_vaccination",
+        "gender",
+        "vaccination_location_postal_code_digits",
+        "payload",
+        "orig_message",
+        "created_at",
+        "updated_at",
+        "city",
+        "region",
+        "digest",
+        "type_of_identification",
+        "validated",
+        "version" ]
+
+    def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
+        super().__init__(uuid, error_queue, row, **kwargs)
+
+    @classmethod
+    def sql(cls, *args):
+        sql = ("SELECT {} FROM {}".format( # nosec
+            ", ".join(cls.table_columns),
+            cls.table
+        ),[])
+        return sql

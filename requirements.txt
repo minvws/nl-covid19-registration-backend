@@ -52,6 +52,8 @@ python-pkcs11==0.7.0
     # via -r requirements.in
 pytz==2021.1
     # via zeep
+redis==3.5.3
+    # via -r requirements.in
 requests-file==1.5.1
     # via
     #   -r requirements.in
