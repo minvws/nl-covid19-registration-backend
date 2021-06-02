@@ -7,7 +7,6 @@ from app.harrie5.streams.exportvaccinations import create_threads
 
 def test_stream_setup(backend_db, mocker, wait):
     # pylint: disable=unused-argument
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_pubkey', return_value="")
 
     threads = create_threads()
     wait()

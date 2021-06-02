@@ -38,11 +38,3 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
     def encrypt_with_pubkey(self, pubkey, data):
         seal = nacl.public.SealedBox(nacl.public.PublicKey(pubkey, encoder=Base64Encoder))
         return base64.b64encode(seal.encrypt(str(data).encode('ascii'))).decode("ascii")
-
-    # Not the nicest place for a simple get request
-    def get_pubkey(self, uri):
-        print(uri)
-        res = requests.get(uri)
-        if res.status_code != 200:
-            raise Exception("invalid response: " + str(res.status_code))
-        return json.loads(res.content)['data']

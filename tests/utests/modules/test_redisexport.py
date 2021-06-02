@@ -1,11 +1,8 @@
 import queue
-
-from unittest.mock import MagicMock
 import uuid
 
+from unittest.mock import MagicMock
 from app.harrie5.modules.redisexport import RedisExport
-from app.harrie5.services.encryption.encryption_service import EncryptionService
-from app.harrie5.config import config
 
 
 class ExportClass():
@@ -71,7 +68,6 @@ def test_init__get_pub_key_at_initialisation(mocker):
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.redis.Redis.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_pubkey', return_value="pub_key")
 
     RedisExport(
         ExportClass,
@@ -79,14 +75,11 @@ def test_init__get_pub_key_at_initialisation(mocker):
         queue.Queue()
         )
 
-    EncryptionService().get_pubkey.assert_called_with(config['vaccinations_export']['pub_key_endpoint'])
-
 def test_process_entry__when_digest_exists(mocker):
     # pylint: disable=no-member
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.redis.Redis.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_pubkey', return_value="pub_key")
 
     redis_pipeline_mock = MagicMock()
 
@@ -120,7 +113,6 @@ def test_process_entry__when_digest_not_exists(mocker):
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.redis.Redis.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_pubkey', return_value="pub_key")
 
     redis_pipeline_mock = MagicMock()
 
@@ -155,7 +147,6 @@ def test_process__decrypt_message_payload_and_store_encrypted_in_redis(mocker):
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
     mocker.patch('app.harrie5.modules.redisexport.redis.Redis.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_pubkey', return_value="pub_key")
 
     redis_pipeline_mock = MagicMock()
 

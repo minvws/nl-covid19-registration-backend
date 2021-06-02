@@ -83,6 +83,7 @@ jobs:
                         "h4_key_file": "certs/harrie4.localdev.key",
                         "ec_priv_key_file": "secrets/ec.priv",
                         "db_key_file": "secrets/db.key",
+                        "redis_export_public_key": "secrets/redis_export_key.pub",
                         "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
                         "log": {
                             "location": "/dev/log",
@@ -129,7 +130,6 @@ jobs:
                           "disabled": false
                         },
                         "vaccinations_export": {
-                          "pub_key_endpoint": "https://staging.braniebananie.nl/v1/pubkey",
                           "provider_identifier": "XXX",
                           "is_specimen": true
                         },
@@ -154,6 +154,7 @@ jobs:
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_events.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_events.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_export_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_export_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
       - name: Make Coverage Badge

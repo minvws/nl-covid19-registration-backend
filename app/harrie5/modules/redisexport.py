@@ -1,10 +1,10 @@
+import logging
 from typing import Union
 import queue
 import json
-import logging
-
 import redis
 
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.models.databasecollection import DatabaseCollection
 from app.harrie5.models.databaserow import DatabaseRow
 from app.harrie5.modules.thread import DBThread
@@ -25,8 +25,7 @@ class RedisExport(DBThread):
         self.cls = cls
         self.charge_number_service = ChargeNumberService()
         self.encryption_service = EncryptionService()
-        self.pub_key_url = config['vaccinations_export']['pub_key_endpoint']
-        self.pub_key = self.encryption_service.get_pubkey(self.pub_key_url)
+        self.pub_key = RetrieveHSMKey().retrieve_rawkey(filename="redis_export_public_key")
         self.redis_connection = redis.Redis(
             host=config['Redis']['host'],
             port=config['Redis']['port'])
