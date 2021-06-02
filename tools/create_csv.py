@@ -63,7 +63,16 @@ class Postcode2Service:
 
 
 class ChargeNumberService:
-    table_columns = ["hpk_code", "product_name", "lot_number", "entry_date", "expiration_date", "created_at", "updated_at"]
+    table_columns = [
+        "hpk_code",
+        "product_name",
+        "lot_number",
+        "entry_date",
+        "expiration_date",
+        "created_at",
+        "updated_at",
+        "last_vaccination_number"
+    ]
 
     def __init__(self, myconn):
         self.conn = myconn
@@ -132,23 +141,35 @@ class ChargeNumberService:
     def get_hpk_code(self, lot_number: str) -> str:
         return self.by_lot_number[lot_number]['hpk_code']
 
+    def get_last_vaccination_number(self, lot_number: str) -> int:
+        return self.by_lot_number[lot_number]['last_vaccination_number']
+
 
 class ExportRow: #pylint: disable=too-many-instance-attributes
     table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth",
-                     "selection_criterion", "first_vaccination", "second_vaccination"]
+                     "selection_criterion", "first_vaccination", "second_vaccination", "type_of_identification"]
     csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
                        "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
                        "selectie_criterium"]
-    csv_columns_210 = ["external_id", "geboortejaar", "geslachtsnaam", "postcode2", "datum_toediening", "vaccinnaam",
-                       "batchnummer", "selectie_criterium", "vaccination_number"]
+    csv_columns_210 = [
+        "cohort",
+        "herkomst",
+        "datum_toediening",
+        "vaccinnaam",
+        "batchnummer",
+        "vaccination_number",
+        "vaccination_status"
+    ]
 
     @classmethod
     def sql(cls, dpv210):
         return (" SELECT {}"  # nosec: hardcoded_sql_expressions
                 " FROM vaccinations v"
-                " WHERE type_of_identification = '{}'"
-                " AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
-                " AND validated = TRUE;".format(", ".join(cls.table_columns), "no-opt-in" if dpv210 else "bsn"))
+                " WHERE type_of_identification IN ({})"
+                " AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id AND dpv210 = {})"
+                " AND validated = TRUE;".format(", ".join(cls.table_columns),
+                "'no-opt-in','bescas','sedula','bsn','zorgnummer'" if dpv210 else "'bsn'",
+                "true" if dpv210 else "false"))
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
                  mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
@@ -281,6 +302,61 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
             return 2
         raise Exception("Record is both first and second vaccination, database error?!")
 
+    def _get_cohort(self):
+        # Cohort 0: NULL value in geboortejaar
+        # Cohort 1: < 40
+        # Cohort 2: 40 t/m 59
+        # Cohort 3: 60 >
+        year_of_birth = self._row["year_of_birth"]
+        cohort = 0 # Default value for when year of birth is NULL
+        if isinstance(year_of_birth, int):
+            date_of_first_vaccination = self._get_first_vaccination()
+            date_of_second_vaccination = self._get_second_vaccination()
+            date_of_vaccination = date_of_first_vaccination if date_of_first_vaccination else date_of_second_vaccination
+            year_of_vaccination = date_of_vaccination.year
+            age_of_person = year_of_vaccination - year_of_birth
+            if age_of_person < 40:
+                cohort = 1
+            elif age_of_person <= 59:
+                cohort = 2
+            else: # 60+
+                cohort = 3
+        return cohort
+
+    def _get_herkomst(self): # pylint: disable=too-many-return-statements
+        vaccination_type = self._row["type_of_identification"]
+        vaccination_location = self._decrypted["location"]
+        if vaccination_type in ["bsn", "zorgnummer", "no-opt-in"]:
+            return "NL"
+        if vaccination_type in ["bescas", "sedula"]:
+            if vaccination_location == "AR": # Aruba
+                return "AW" # The DPV210 2.2 uses different abbreviations than are used in harrie-3...
+            if vaccination_location == "BO": # Bonaire
+                return "BO"
+            if vaccination_location == "BO": # Bonaire
+                return "BO"
+            if vaccination_location == "CU": # Curacao
+                return "CW"
+            if vaccination_location == "SA": # Saba
+                return "SA"
+            if vaccination_location == "SE": # St. Eustatius
+                return "SE"
+            if vaccination_location == "SM": # St. Maarten
+                return "SX"
+            raise ValueError("Invalid bescas location " + vaccination_location)
+        raise ValueError("Unsupported vaccination type " + vaccination_type)
+
+    def _get_vaccination_status(self):
+        lot_number = self._get_batchnummer()
+        last_vaccination_number = self._charge_number_service.get_last_vaccination_number(lot_number)
+        vaccination_number = self._get_vaccination_number()
+        if vaccination_number < last_vaccination_number:
+            return 0 # Vaccinatieschema niet afgerond
+        if vaccination_number == last_vaccination_number:
+            return 1 # Vaccinatieschema afgerond
+        raise ValueError("Invalid vaccination number (" + str(vaccination_number) + ")," +
+                         "last vaccination for lot is " + str(last_vaccination_number))
+
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
         assert self._charge_number_service.get_first_delivery_date(lot_number) <= self._get_jab_date(), "Vaccination date before first delivery date"  # pylint: disable=line-too-long  # noqa: disable=E501  #nosec: assert_used
@@ -294,6 +370,12 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
     def _validate_vaccination_date_after_lot_entry(self):
         lot_number = self._get_batchnummer()
         assert self._get_jab_date() >= self._charge_number_service.get_entry_date(lot_number), "Vaccination date before lot delivery"  # pylint: disable=line-too-long  # noqa: disable=E501  # nosec: assert_used
+
+    def requires_audit_log(self):
+        vaccination_type = self._row["type_of_identification"]
+        if vaccination_type == "bsn":
+            return True
+        return False
 
     # Validation disabled because Annejan:
     #    "We willen deze check toch liever niet aangezien we het liever gewoon aan RIVM melden."
@@ -351,14 +433,16 @@ class Exporter: # pylint: disable=too-many-instance-attributes
                     row = ExportRow(self.keyid, self.box, self.bsn_service, self.charge_number_service,
                                     self.postcode2_service, row_data, self.first_ever)
                     row.validate()
-
+                    if row.requires_audit_log():
+                        self.log_values.append(row.get_log_values())
                     csvwriter.writerow(row.get_csv_row(dpv210))
                     exported_ids.append(row.get_id())
-                    self.log_values.append(row.get_log_values())
                     amount += 1
                 except Exception as error:  # pylint: disable=broad-except
-                    row.failed = True
-                    logging.warning("could not export vaccination with id %s: %s", row_data[0], str(error))
+                    error_string = str(error)
+                    if len(error_string) > 64:
+                        error_string = error_string[:64] + "..."
+                    logging.warning("could not export vaccination with id %s: %s", row_data[0], error_string)
 
         csvfile.seek(0)
         if dpv210:
@@ -374,7 +458,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
             "total_rows": len(rows)
         }
 
-    def mark(self, markids, markexported_at, recipient, initiator):
+    def mark(self, markids, markexported_at, recipient, initiator, is_dpv_210):  # pylint: disable=too-many-arguments
         """
         Mark records as exported
         """
@@ -382,12 +466,13 @@ class Exporter: # pylint: disable=too-many-instance-attributes
             with self.conn.cursor() as cursor:
                 cursor.execute(
                     "prepare insertexport as "
-                    "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator) "
-                    "VALUES ($1, $2, $3, $4);"
+                    "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator, dpv210) "
+                    "VALUES ($1, $2, $3, $4, $5);"
                 )
                 for markid in markids:
                     cursor.execute(
-                        "execute insertexport (%s, %s, %s, %s);", (markid, markexported_at, recipient, initiator)
+                        "execute insertexport (%s, %s, %s, %s, %s);",
+                        (markid, markexported_at, recipient, initiator, "true" if is_dpv_210 else "false")
                     )
             self.conn.commit()
         except Exception as error:  # pylint: disable=broad-except
@@ -395,6 +480,9 @@ class Exporter: # pylint: disable=too-many-instance-attributes
             raise Exception("Marking the exported records as exported failed!", error) from error
 
     def write_log(self):
+        if len(self.log_values) < 1:
+            print("No logs written: nothing to do")
+            return
         sql = """INSERT INTO audit_trails
         (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
         VALUES {}""".format(", ".join(self.log_values)) + ";"
@@ -423,7 +511,7 @@ def encrypt(unencrypted_data, certificate):
     return encrypted_data
 
 
-# pylint: disable=too-many-locals
+# pylint: disable=too-many-locals, too-many-branches, too-many-statements
 def main():
     parser = argparse.ArgumentParser(prog='Create CSV export')
     parser.add_argument(
@@ -437,7 +525,8 @@ def main():
     parser.add_argument('-o', '--output',
                         help='File to which the exported data will be written (default: BRBA-B0001-YYYYMMDDhhmm.csv[.smime])',
                         default=None, type=str, required=False)
-    parser.add_argument('-n', '--dpv210', help='Export DPV210 (anonymous data)', action='store_true')
+    parser.add_argument('-n', '--dpv210', help='Export DPV210 v2.2 file', action='store_true')
+    parser.add_argument('-V', '--volgnummer', help='Volgnummer voor DPV210 export', default=None, type=str, required=False)
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
@@ -455,6 +544,19 @@ def main():
     elif args.certificate:
         print("Error: encryption certificate provided but encryption disabled, please use -E only in combination with -e")
         sys.exit(1)
+
+    if args.volgnummer:
+        volgnummer = int(args.volgnummer)
+        if volgnummer > 999 or volgnummer < 0:
+            print("Error: volgnummer not in range (000-999)")
+            sys.exit(1)
+        volgnummer = "_{:03d}".format(volgnummer)
+        if not args.dpv210:
+            print("Warning: volgnummer is only available for DPV210 exports")
+        if args.output:
+            print("Warning: custom output filename set, volgnummer ignored")
+    else:
+        volgnummer = ""
 
     # Load keys
     keyid, key = RetrieveHSMKey().rawkey_from_file(filename_ini_value='encrypt_key_file')
@@ -476,7 +578,8 @@ def main():
         data = encrypt(data, encryption_cert)  # pylint: disable=invalid-name
 
     if args.dpv210:
-        default_filename = "AD_B0001_{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"),  # pylint: disable=invalid-name
+        default_filename = "AD_B0001_{}{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"),  # pylint: disable=invalid-name
+                                                        volgnummer,
                                                       ".smime" if encryption_cert else "")
     else:
         default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"),  # pylint: disable=invalid-name
@@ -487,8 +590,7 @@ def main():
     with open(output_filename, "w") as output_file:
         output_file.write(data)
 
-    if not args.dpv210:
-        exporter.mark(ids, exported_at, args.initiator, args.recipient)
+    exporter.mark(ids, exported_at, args.initiator, args.recipient, args.dpv210)
 
     print(output_filename)
 
@@ -497,8 +599,7 @@ def main():
     logger.info('Exported %s records.', exported_count)
     if missed_vaccinations_export > 0:
         logging.warning('Could not export all vaccinations, missed rows: %s', missed_vaccinations_export)
-    if not args.dpv210:
-        exporter.write_log()
+    exporter.write_log()
 
 
 if __name__ == '__main__':

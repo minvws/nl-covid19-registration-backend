@@ -75,7 +75,7 @@ class TestCreateCsv(unittest.TestCase):
         })
         self.mock_conn = MockDatabaseConnection([
             [
-                123,
+                9998,
                 "mockUUID#1",
                 "mockLotNumber#1",
                 "123456789",
@@ -85,7 +85,8 @@ class TestCreateCsv(unittest.TestCase):
                             "date_of_vaccination": "2021-02-01",
                             "bsn": "123456789",
                             "surname": "de Vries",
-                            "date_of_birth": "2021"
+                            "date_of_birth": "2021",
+                            "location": "Duckstad"
                         }
                     ),
                     "nonce": "bW9jawo=",
@@ -94,10 +95,11 @@ class TestCreateCsv(unittest.TestCase):
                 2021,
                 1,
                 datetime.strptime("2021-02-01", "%Y-%m-%d").date(),
-                None
+                None,
+                "bsn"
             ],
             [
-                456,
+                9999,
                 "mockUUID#2",
                 "mockLotNumber#2",
                 "987654321",
@@ -106,8 +108,9 @@ class TestCreateCsv(unittest.TestCase):
                         {
                             "date_of_vaccination": "2021-01-02",
                             "bsn": "111111111",
-                            "surname": "de Boer",
-                            "date_of_birth": "2021"
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael"
                         }
                     ),
                     "nonce": "bW9jawo=",
@@ -116,7 +119,8 @@ class TestCreateCsv(unittest.TestCase):
                 2021,
                 2,
                 datetime.strptime("2021-01-02", "%Y-%m-%d").date(),
-                None
+                None,
+                "bsn"
             ]
         ])
         mock_box = MockBox()
@@ -193,10 +197,10 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         expected_data = (
             "Header;CIMS-1.0;B0001;197001010000;2\n"
             "123456789;;01-01-1970;;;de Vries;;;;01-02-2021;2924528;mockLotNumber#1;123456789;1\n"
-            "111111111;;01-01-1970;;;de Boer;;;;02-01-2021;2924528;mockLotNumber#2;987654321;2\n"
+            "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#2;987654321;2\n"
         )
         self.assertEqual(data, expected_data)
-        self.assertEqual(ids, [123,456])
+        self.assertEqual(ids, [9998,9999])
         self.assertEqual(total_rows, 2)
 
         self.exporter.write_log()
@@ -209,21 +213,21 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
 
         expected_data = (
             "Header;CIMS210-1.0;B0001;197001010000;2\n"
-            ";2021;de Vries;;01-02-2021;2924528;mockLotNumber#1;1;1\n"
-            ";2021;de Boer;;02-01-2021;2924528;mockLotNumber#2;2;1\n"
+            "1;NL;01-02-2021;2924528;mockLotNumber#1;1;\n"
+            "1;NL;02-01-2021;2924528;mockLotNumber#2;1;\n"
         )
         self.assertEqual(data, expected_data)
-        self.assertEqual(ids, [123,456])
+        self.assertEqual(ids, [9998,9999])
         self.assertEqual(total_rows, 2)
 
     def test_mark(self):
         self.mock_conn.history = []
-        self.exporter.mark([1,2,3], datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), "testRecipient", "testInitiator")  # pylint: disable=line-too-long
+        self.exporter.mark([1,2,3], datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), "testRecipient", "testInitiator", False)  # pylint: disable=line-too-long
         _ = self.mock_conn.history.pop(0) # Ignore query
         self.assertEqual(self.mock_conn.history, [
-            ('execute insertexport (%s, %s, %s, %s);', (1, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator')),  # pylint: disable=line-too-long
-            ('execute insertexport (%s, %s, %s, %s);', (2, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator')),  # pylint: disable=line-too-long
-            ('execute insertexport (%s, %s, %s, %s);', (3, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator'))   # pylint: disable=line-too-long
+            ('execute insertexport (%s, %s, %s, %s, %s);', (1, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false')),  # pylint: disable=line-too-long
+            ('execute insertexport (%s, %s, %s, %s, %s);', (2, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false')),  # pylint: disable=line-too-long
+            ('execute insertexport (%s, %s, %s, %s, %s);', (3, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false'))   # pylint: disable=line-too-long
         ])
 
     def test_encrypt(self):
