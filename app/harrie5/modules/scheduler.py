@@ -1,7 +1,6 @@
 from typing import Union
 
 import logging
-import time
 import queue
 import uuid
 
@@ -21,7 +20,9 @@ class Scheduler(HarrieThread, SleeperThread):
         super().__init__(out_queue=out_queue)
         self.error_queue = error_queue
         self.cls = cls
-        self.runtime = config['scheduler'][cls.name]
+        self.config_section = cls._config_section
+        self.runtime = config[self.config_section]["vaccination_export_job"]
+        self.start()
 
     def wait_for_configured_runtime(self):
         now = datetime.now()
@@ -33,13 +34,17 @@ class Scheduler(HarrieThread, SleeperThread):
         wait_time = (configured_run_time - now).total_seconds()
         logging.info("Waiting for configured time: %s", configured_run_time)
 
-        time.sleep(wait_time)
+        self.sleep(wait_time)
 
     def run(self):
-        while True:
-            if config['scheduler']['disabled'] == "False":
+        try:
+            disabled = config[self.config_section].getboolean('disabled', fallback=False)
+        except ValueError:
+            disabled = False
+        while not self.stop_event.is_set():
+            if not disabled:
                 self.wait_for_configured_runtime()
             message = self.cls(str(uuid.uuid4()), self.error_queue)
             self.out_queue.put(message)
-            if config['scheduler']['disabled']  == "True":
-                time.sleep(30)
+            if disabled:
+                self.sleep(30)

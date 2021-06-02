@@ -74,6 +74,9 @@ jobs:
                         "salt": "XXXX",
                         "dossier_db_key": "secrets/dossier_db_key.pub",
                         "audit_db_key": "secrets/audit_db_key.pub",
+                        "audit_db_private_key": "secrets/audit_db_key.priv",
+                        "audit_event_public_key": "secrets/audit_events.pub",
+                        "audit_event_private_key": "secrets/audit_events.priv",
                         "harriecrypto_port": "46845",
                         "h4_url": "https://harrie4.localdev:8444",
                         "h4_cert_file": "certs/harrie4.localdev.crt",
@@ -122,7 +125,8 @@ jobs:
                           "certificate": "certs/export.pem"
                         },
                         "scheduler": {
-                          "vaccination_export_job": "23:00:00"
+                          "vaccination_export_job": "23:00:00",
+                          "disabled": false
                         },
                         "vaccinations_export": {
                           "pub_key_endpoint": "https://staging.braniebananie.nl/v1/pubkey",
@@ -133,6 +137,9 @@ jobs:
                           "host":"127.0.0.1",
                           "port":7000,
                           "ssl":false
+                        },
+                        "audit_events": {
+                          "table": "audit_trail"
                         }
                     }
                 }' > dev.conf.json
@@ -146,6 +153,7 @@ jobs:
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_events.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_events.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
       - name: Make Coverage Badge

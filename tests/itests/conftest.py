@@ -1,12 +1,15 @@
 import os
 import threading
 
+import redis
+
 import psycopg2
 
 import pytest
 
 from testcontainers.compose import DockerCompose
 from testcontainers.postgres import PostgresContainer
+from testcontainers.redis import RedisContainer
 
 from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
@@ -107,6 +110,30 @@ def fake_backend_db(backend_db_container):
     }
     yield
     backend_db_config(backend_db_container)
+
+@pytest.fixture
+def redis_db_container():
+    redis_container = RedisContainer()
+    redis_container.start()
+    config['Redis'] = {
+        'host': redis_container.get_container_host_ip(),
+        'port': redis_container.get_exposed_port(redis_container.port_to_expose),
+    }
+
+    print("Running postgresql service")
+    yield redis_container
+    debug("\nStopping Redis Test database...", PRINT_MSG)
+    redis_container.stop()
+
+@pytest.fixture
+def redis_connection(redis_db_container):
+    connection = redis.Redis(
+        host = redis_db_container.get_container_host_ip(),
+        port = redis_db_container.get_exposed_port(redis_db_container.port_to_expose)
+    )
+
+    yield connection
+    connection.close()
 
 @pytest.fixture(scope='session', autouse=True)
 def composer():

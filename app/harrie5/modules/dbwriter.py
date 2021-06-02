@@ -1,10 +1,13 @@
 from typing import Union
 import queue
 import logging
+
+import redis
 import psycopg2
+from app.harrie5.config import config
 from app.harrie5.models.databaserow import DatabaseRow
 from app.harrie5.models.databasequery import DatabaseQuery
-from app.harrie5.modules.thread import DBThread
+from app.harrie5.modules.thread import DBThread, HarrieThread
 
 class DatabaseWriter(DBThread):
     def __init__(self,
@@ -30,6 +33,7 @@ class DatabaseWriter(DBThread):
                         logging.debug(error)
             logging.debug('Wrote %s#%s to the database', self.cls.__name__, message.uuid)
         except Exception as error:
+            logging.error(error)
             if hasattr(self.cls, 'write_result'):
                 self.cls.write_result = 'Error while writing to the database'
             self.connection.rollback()
@@ -83,3 +87,26 @@ class DatabaseUpdateWriter(DBThread):
             raise Exception('Creating/updating database record') from error
         else:
             self.connection.commit()
+
+class RedisDelete(HarrieThread):
+    def __init__(self, cls: DatabaseRow,
+                 error_queue: Union[queue.Queue, None],
+                 in_queue: Union[queue.Queue, None] = None,
+                 out_queue: Union[queue.Queue, None] = None):
+        super().__init__(in_queue=in_queue, out_queue=out_queue)
+        self.error_queue = error_queue
+        self.cls = cls
+
+        self.redis_connection = redis.Redis(
+            host=config['Redis']['host'],
+            port=config['Redis']['port'])
+
+        self.start()
+
+    def process(self, message):
+        try:
+            self.redis_connection.lrem(message.redis_delete_table, 0, message.encrypted_data)
+            logging.debug("Deleted audit event from Redis database")
+        except Exception as error:
+            logging.error(error)
+            raise Exception('ERROR: Failed to delete from Redis DB') from error

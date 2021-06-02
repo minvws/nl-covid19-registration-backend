@@ -324,12 +324,12 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
     def __init__(self):
         cnf = config['DEFAULT']
         try:
-            self.utimaco_disabled = cnf['hsm_disabled'].lower() in ['true', 'on', 'yes']
-        except KeyError:
+            self.utimaco_disabled = cnf.getboolean('hsm_disabled', fallback=False)
+        except ValueError:
             self.utimaco_disabled = False
         try:
-            self.yubikey_disabled = cnf['yubi_disabled'].lower() in ['true', 'on', 'yes']
-        except KeyError:
+            self.yubikey_disabled = cnf.getboolean('yubi_disabled', fallback=False)
+        except ValueError:
             self.yubikey_disabled = False
 
 

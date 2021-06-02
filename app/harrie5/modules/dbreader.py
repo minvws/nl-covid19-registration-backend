@@ -2,11 +2,12 @@ from typing import Union
 import os
 import queue
 import logging
-
+import redis
+from app.harrie5.config import config
 from app.harrie5.models.databaserow import DatabaseRow
 from app.harrie5.models.databasequery import DatabaseQuery
 from app.harrie5.models.databasecollection import DatabaseCollection
-from app.harrie5.modules.thread import DBThread, SleeperThread
+from app.harrie5.modules.thread import DBThread, SleeperThread, HarrieThread
 
 class DatabaseReader(DBThread, SleeperThread):
     def __init__(self, cls: DatabaseRow,
@@ -99,3 +100,33 @@ class DatabaseReaderInput(DBThread):
         except Exception as error:
             self.connection.rollback()
             raise Exception('ERROR: Failed to select') from error
+
+
+class RedisReader(HarrieThread, SleeperThread):
+    def __init__(self, cls: DatabaseRow,
+                 error_queue: Union[queue.Queue, None],
+                 out_queue: Union[queue.Queue, None] = None,
+                 query_args: list = ()):
+        super().__init__(out_queue=out_queue)
+        self.error_queue = error_queue
+        self.cls = cls
+        self.query_args = query_args
+        self.redis_connection = redis.Redis(
+            host=config['Redis']['host'],
+            port=config['Redis']['port'])
+        self.start()
+
+    def run(self):
+        while not self.stop_event.is_set():
+            try:
+                encrypted_audit_event = self.redis_connection.lindex(self.cls.redis_read_table, 0)
+                if encrypted_audit_event:
+                    logging.debug("Received logging event from Redis database")
+                    message = self.cls("", self.error_queue)
+                    message.encrypted_data = encrypted_audit_event
+                    if message not in self.out_queue.queue:
+                        self.out_queue.put(message)
+            except Exception as error:
+                raise Exception('ERROR: Failed to read from Redis DB') from error
+
+            self.sleep(1)

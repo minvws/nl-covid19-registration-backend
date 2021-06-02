@@ -7342,6 +7342,33 @@ ALTER TABLE public.audit_trails ADD action_code type_audit_trail_action_code;
 -- N.B. Ook inzage in het log resulteert in een nieuw log-record. Bij inzage door de persoon is deze onzichtbaar voor de verantwoordelijke. Inzage door verantwoordelijke zijn wel zichtbaar voor de persoon.
 ALTER TABLE public.audit_trails ADD allowed_admin_view boolean;
 
+alter role monster login;
+grant connect on database backend_db to monster;
+
+grant select, insert on audit_trails to monster;
+grant select on dossiers to monster;
+-- Wie : Renze Nicolai
+-- Datum : 16-05-2021
+-- Waarom : ZKVI audit logging id veld
+
+-- Create sequence
+CREATE SEQUENCE public.audit_trails_id_seq;
+ALTER SEQUENCE public.audit_trails_id_seq OWNER TO backend_dba;
+GRANT ALL ON SEQUENCE public.audit_trails_id_seq TO backend_dba;
+
+-- Create id column
+ALTER TABLE public.audit_trails ADD COLUMN id bigint NOT NULL DEFAULT nextval('audit_trails_id_seq'::regclass);
+ALTER TABLE public.audit_trails ADD PRIMARY KEY (id);
+
+-- Give rights to the sequence to zeiko user
+GRANT ALL ON SEQUENCE public.audit_trails_id_seq TO zeiko;
+
+-- Allow zeiko to read and insert audit trails
+GRANT INSERT, SELECT ON TABLE public.audit_trails TO zeiko;
+-- Wie : Yvo von Berg
+-- Datum : 17-05-2021
+-- Waarom : ZKVI organisations table
+
 CREATE TABLE public.organisations (
 	id uuid NOT NULL DEFAULT uuid_generate_v4(),
 	"label" varchar(255) NOT NULL,
@@ -7380,3 +7407,25 @@ ALTER TABLE public.administrators ADD COLUMN is_auditor boolean default false;
 
 -- De functie van een gebruiker
 ALTER TABLE public.administrators ADD COLUMN user_function varchar(255);
+
+ALTER TABLE public.audit_trails ADD COLUMN failed boolean default false;
+-- Datum : 29-05-2021
+-- Waarom : Last vaccination number, zodat de vaccinatiestatus kan worden bepaald in DPV_210 exports
+-- Wie : Renze Nicolai
+
+ALTER TABLE public.vaccine_batches ADD COLUMN last_vaccination_number bigint NOT NULL DEFAULT 2;
+-- Datum : 30-05-2021
+-- Waarom : Extra kolom om DPV161 exporteerstatus te kunnen onderscheiden van DPV210 exporteerstatus
+-- Wie : Renze Nicolai
+
+ ALTER TABLE public.exported ADD COLUMN dpv210 boolean NOT NULL DEFAULT false;
+
+-- Datum: 31-05-2021
+-- Waarom: Extra event code voor redis audit trail events (Inge-7)
+-- Wie: Yvo von Berg
+ALTER TYPE public.type_audit_trail_event_code ADD VALUE '060001';
+
+-- Datum: 01-06-2021
+-- Waarom: log_time voor audit trails, deze kunnen van externe services komen e.g. Inge-7
+-- Wie: Yvo von Berg
+ALTER table public.audit_trails add log_time timestamp(0) NOT NULL DEFAULT CURRENT_TIMESTAMP;

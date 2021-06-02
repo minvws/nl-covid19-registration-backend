@@ -5,13 +5,36 @@ from app.harrie5.modules.error import ErrorHandler
 
 from app.harrie5.streams.exportvaccinations import create_threads
 
-def test_stream_setup(backend_db, mocker):
+def test_stream_setup(backend_db, mocker, wait):
     # pylint: disable=unused-argument
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_pubkey', return_value="")
 
     threads = create_threads()
+    wait()
 
-    assert isinstance(threads[0], Scheduler)
-    assert isinstance(threads[1], DatabaseReaderInput)
-    assert isinstance(threads[2], RedisExport)
-    assert isinstance(threads[3], ErrorHandler)
+    t0, t1, t2, t3 = threads #pylint: disable=invalid-name
+
+    assert isinstance(t0, Scheduler)
+    assert t0.is_alive()
+    t0.stop()
+    t0.wake()
+    wait()
+    assert not t0.is_alive()
+
+    assert isinstance(t1, DatabaseReaderInput)
+    assert t1.is_alive()
+    t1.stop()
+    wait()
+    assert not t1.is_alive()
+
+    assert isinstance(t2, RedisExport)
+    assert t2.is_alive()
+    t2.stop()
+    wait()
+    assert not t2.is_alive()
+
+    assert isinstance(t3, ErrorHandler)
+    assert t3.is_alive()
+    t3.stop()
+    wait()
+    assert not t3.is_alive()

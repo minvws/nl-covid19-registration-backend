@@ -56,6 +56,9 @@ test_default_wait = 0.05
 dossier_salt = {{ app.dossier_salt }}
 dossier_db_key = {{ app.dossier_db_key }}
 audit_db_key = {{ app.audit_db_key }}
+audit_db_private_key = {{ app.audit_db_private_key }}
+audit_event_private_key = {{ app.audit_event_private_key }}
+audit_event_public_key = {{ app.audit_event_public_key }}
 
 [main]
 loglevel = {{ app.log.level }}
@@ -229,8 +232,12 @@ ssl = {{ app.redis.ssl }}
 
 [scheduler]
 vaccination_export_job = {{ app.scheduler.vaccination_export_job }}
+disabled = {{ app.scheduler.disabled }}
 
 [vaccinations_export]
 pub_key_endpoint = {{ app.vaccinations_export.pub_key_endpoint }}
 provider_identifier = {{ app.vaccinations_export.provider_identifier }}
 is_specimen = {{ app.vaccinations_export.is_specimen }}
+
+[AuditEvents]
+table = {{ app.audit_events.table }}

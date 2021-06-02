@@ -39,10 +39,6 @@ def create_threads():
 def start(_stream_args: list = None):
     threads = create_threads()
 
-    for thread in threads:
-        if not thread.is_alive():
-            thread.start()
-
     threads = {thread.name: (thread, thread.__initargs__) for thread in threads}  # pylint: disable=no-member
     stream = Stream(threads)
     stream.run()

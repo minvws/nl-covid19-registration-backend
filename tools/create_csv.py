@@ -133,7 +133,7 @@ class ChargeNumberService:
         return self.by_lot_number[lot_number]['hpk_code']
 
 
-class ExportRow:
+class ExportRow: #pylint: disable=too-many-instance-attributes
     table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth",
                      "selection_criterion", "first_vaccination", "second_vaccination"]
     csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
@@ -162,6 +162,7 @@ class ExportRow:
         self._decrypted = self._decrypt(mykeyid)
 
         self.first_ever = first_ever
+        self.failed = False
 
     def _decrypt(self, mykeyid) -> dict:
         payload = self._row['payload']
@@ -216,7 +217,8 @@ class ExportRow:
             }
 
         }
-        return "({}, {}, {}, {}, {}, {})".format(id_hash, "automated export", self._encrypt(request), "050001", "READ", True)
+        return "({}, {}, {}, {}, {}, {}, {})".format(id_hash, "automated export",
+            self._encrypt(request), "050001", "READ", True, self.failed)
 
     def _get_bsn(self):
         return self._decrypted['bsn']
@@ -355,6 +357,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
                     self.log_values.append(row.get_log_values())
                     amount += 1
                 except Exception as error:  # pylint: disable=broad-except
+                    row.failed = True
                     logging.warning("could not export vaccination with id %s: %s", row_data[0], str(error))
 
         csvfile.seek(0)
@@ -393,7 +396,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
 
     def write_log(self):
         sql = """INSERT INTO audit_trails
-        (bsn_external, user_email, request, event_code, action_code, allowed_admin_view)
+        (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
         VALUES {}""".format(", ".join(self.log_values)) + ";"
         with self.conn.cursor() as curr:
             curr.execute(sql)

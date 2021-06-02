@@ -6,6 +6,7 @@ import logging
 import redis
 
 from app.harrie5.models.databasecollection import DatabaseCollection
+from app.harrie5.models.databaserow import DatabaseRow
 from app.harrie5.modules.thread import DBThread
 from app.harrie5.config import config
 from app.harrie5.services.encryption.encryption_service import EncryptionService
@@ -19,8 +20,7 @@ class RedisExport(DBThread):
             error_queue: Union[queue.Queue, None],
             in_queue: Union[queue.Queue, None] = None
             ):
-        super().__init__(None)
-        self.in_queue = in_queue
+        super().__init__(in_queue=in_queue)
         self.error_queue = error_queue
         self.cls = cls
         self.charge_number_service = ChargeNumberService()
@@ -30,6 +30,7 @@ class RedisExport(DBThread):
         self.redis_connection = redis.Redis(
             host=config['Redis']['host'],
             port=config['Redis']['port'])
+        self.start()
 
     def process_entry(self, pipe, entry):
         decrypted_payload = self.encryption_service.decrypt(entry['payload'])
@@ -49,7 +50,7 @@ class RedisExport(DBThread):
             logging.debug("added event: %s", events_hash)
             logging.debug("added digest: %s", digest_hash)
 
-    def process(self, message):
+    def process(self, message: DatabaseRow):
         message_as_dict = message.as_dict()
         pipe = self.redis_connection.pipeline()
         pipe_count = 0
