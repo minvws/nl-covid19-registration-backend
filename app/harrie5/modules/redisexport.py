@@ -25,7 +25,7 @@ class RedisExport(DBThread):
         self.cls = cls
         self.charge_number_service = ChargeNumberService()
         self.encryption_service = EncryptionService()
-        self.pub_key = RetrieveHSMKey().retrieve_rawkey(filename="redis_export_public_key")
+        self.key_id, self.pub_key = RetrieveHSMKey().retrieve_rawkey(filename="redis_export_public_key")
         self.redis_connection = redis.Redis(
             host=config['Redis']['host'],
             port=config['Redis']['port'])
