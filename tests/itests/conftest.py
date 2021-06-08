@@ -118,6 +118,7 @@ def redis_db_container():
     config['Redis'] = {
         'host': redis_container.get_container_host_ip(),
         'port': redis_container.get_exposed_port(redis_container.port_to_expose),
+        'ssl_enabled': False
     }
 
     print("Running postgresql service")

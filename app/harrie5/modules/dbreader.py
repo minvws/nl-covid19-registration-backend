@@ -111,9 +111,21 @@ class RedisReader(HarrieThread, SleeperThread):
         self.error_queue = error_queue
         self.cls = cls
         self.query_args = query_args
-        self.redis_connection = redis.Redis(
-            host=config['Redis']['host'],
-            port=config['Redis']['port'])
+
+        if config['Redis']['ssl_enabled'] is True:
+            self.redis_connection = redis.StrictRedis(
+                decode_responses=True,
+                host=config['Redis']['host'],
+                port=config['Redis']['port'],
+                ssl=config['Redis']['ssl_enabled'],
+                ssl_keyfile=config['Redis']['ssl_keyfile'],
+                ssl_certfile=config['Redis']['ssl_certfile'],
+                ssl_cert_reqs=config['Redis']['ssl_cert_reqs'],
+                ssl_ca_certs=config['Redis']['ssl_ca_certs'])
+        else:
+            self.redis_connection = redis.Redis(
+                host=config['Redis']['host'],
+                port=config['Redis']['port'])
         self.start()
 
     def run(self):

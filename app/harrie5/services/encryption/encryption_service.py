@@ -16,6 +16,7 @@ from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.services.hsm import RetrieveHSMKey
 from app.harrie5.config import config
 
+
 class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-few-public-methods
     def __init__(self):
         # Static hash key for more entropy
@@ -31,9 +32,9 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
             raise "cannot decrypt; mismatching keyid"
         decrypted_json = box.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
-        
+
     def get_hash(self, data):
-        return hmac.new(self.hashkey, msg = bytes(data , 'utf8'), digestmod = hashlib.sha256).hexdigest().upper()
+        return hmac.new(self.hashkey, msg=bytes(data, 'utf8'), digestmod=hashlib.sha256).hexdigest()
 
     def encrypt_with_pubkey(self, pubkey, data):
         seal = nacl.public.SealedBox(nacl.public.PublicKey(pubkey, encoder=Base64Encoder))

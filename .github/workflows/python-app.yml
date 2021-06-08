@@ -126,17 +126,29 @@ jobs:
                           "certificate": "certs/export.pem"
                         },
                         "scheduler": {
-                          "vaccination_export_job": "23:00:00",
+                          "export_to_redis_job": "23:00:00",
+                          "export_to_brba_job": "23:00:00",
                           "disabled": false
                         },
                         "vaccinations_export": {
                           "provider_identifier": "XXX",
-                          "is_specimen": true
+                          "is_specimen": true,
+                          "hash_prefix" : ""
+                        },
+                        "export_to_brba_job": {
+                          "pub_key_endpoint": "",
+                          "api_source": "zkvi",
+                          "csv_prefix": "zkvi_csv_export_",
+                          "export_recipient": "export_recipient",
+                          "export_initiator": "export_initiator",
+                          "upload_endpoint": "",
+                          "client_certificate": "certs/harrie4.localdev.crt",
+                          "client_key": "certs/harrie4.localdev.key"
                         },
                         "redis": {
                           "host":"127.0.0.1",
                           "port":7000,
-                          "ssl":false
+                          "ssl_enabled":false
                         },
                         "audit_events": {
                           "table": "audit_trail"

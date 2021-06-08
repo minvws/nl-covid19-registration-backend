@@ -29,16 +29,16 @@ test: venv
 	# todo: make sure the required environment vars and files are present.
 	# @. .venv/bin/activate && ${env} sh -i tools/github_create_softhsm.sh
 	# @. .venv/bin/activate && ${env} sh source tests/env.test
-	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/
+	@. .venv/bin/activate && ${env} pytest --cov=app --cov-config setup.cfg --no-cov-on-fail tests/
 
 # Run unit tests, do not update docker compose.
 utests: venv
-	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/utests
+	@. .venv/bin/activate && ${env} pytest --cov=app --cov-config setup.cfg --no-cov-on-fail tests/utests
 
 # Run integration tests.
 itests: venv
 	@. .venv/bin/activate && ${env} env -i tests/itests/create-docker-compose.sh
-	@. .venv/bin/activate && ${env} pytest --cov=app --no-cov-on-fail tests/itests
+	@. .venv/bin/activate && ${env} pytest --cov=app --cov-config setup.cfg --no-cov-on-fail tests/itests
 
 test-report: venv
 	@. .venv/bin/activate && ${env} coverage report

@@ -7,7 +7,7 @@ from app.harrie5.modules.thread import DBThread, SleeperThread
 class DBGetConfig:
 
     def __init__(self, sql_filters: dict = None):
-        self.filters = sql_filters if sql_filters else {'version': 'null'}
+        self.filters = sql_filters if sql_filters else {}
 
     @property
     def sql(self):

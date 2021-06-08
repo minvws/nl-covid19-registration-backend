@@ -62,12 +62,11 @@ class WriteVaccinations(DBThread):
         }
         logging.debug('msg#%s Get fields', message.uuid)
         for field in self.fields:
-            value = getattr(message, field, '')
+            value = getattr(message, field, None)
             # decode bytes
             if isinstance(value, bytes):
                 value = value.decode()
             values[field] = value
-
         return self._write_to_db(message.external_id, 'vaccinations', values)
 
     #TODO: fix seperation of concerns issue in refactored harrie5
@@ -158,6 +157,7 @@ class WriteVaccinations(DBThread):
                 "id": res["id"]
             }
             self._write_log(key, message, data)
+
 
 class WriteUpdateVaccinations(WriteVaccinations):
     def process(self, message: Message):

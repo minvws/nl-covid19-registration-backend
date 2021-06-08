@@ -6,7 +6,7 @@ from app.harrie5.config import config
 
 class MockScheduler(Model):
     # pylint: disable=too-few-public-methods
-    _config_section = "scheduler" # Used real job to make sure configuration is present
+    name = "export_to_redis_job" # Used real job to make sure configuration is present
 
 def test_scheduler(wait):
     out_queue = queue.Queue()

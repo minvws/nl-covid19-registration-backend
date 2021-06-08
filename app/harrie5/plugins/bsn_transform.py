@@ -3,10 +3,10 @@ from typing import Dict, Union
 from dataclasses import dataclass, asdict
 
 from app.harrie5.services.bsn import BSNOpvragenService
+
 from app.harrie5.utils import format as hformat
 
 _BSN_SERVICE = BSNOpvragenService()
-
 
 def transformargs():
     """Returns a list of arguments that must be passed to transform.
@@ -24,15 +24,16 @@ class ReturnRecord:
     postal_code_digits: Union[int, None]
     city: str
     region: str
+    firstname: str
 
 
-_EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '')
+_EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '', '')
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 
 def transform(bsn: str, validations: Dict[str, bool], type_of_identification, year_of_birth) -> Dict[str, str]:
     if type_of_identification not in ["bsn", "dossier_vaccination"]:
-        return _EMPTY_DICT # Returns no keys so that none of the existing fields will be overwritten
+        return _EMPTY_DICT  # Returns no keys so that none of the existing fields will be overwritten
 
     if type_of_identification != "bsn" and not validations.get('bsn', False):
         return _EMPTY_DICT
@@ -49,7 +50,6 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     except ValueError as error:
         logging.info('failed to retrieve personal data; errors %s', error)
         return _EMPTY_DICT
-
     # we do not want to expose any details for people that have an indication
     # of secrecy
     if 'IndicatieGeheim' in result and result['IndicatieGeheim'].Werkelijk != 'Geen beperking':
@@ -77,7 +77,6 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse postal code')
         postal_code_int = None
-
     return asdict(
         ReturnRecord(
             result['Geslachtsaanduiding'].Werkelijk.lower(),
@@ -86,5 +85,6 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
             postal_code_int,
             result['Woonplaatsnaam'].Werkelijk,
             result['GemeenteVanInschrijving'].Werkelijk,
+            result['Voornamen'].Werkelijk,
         )
     )

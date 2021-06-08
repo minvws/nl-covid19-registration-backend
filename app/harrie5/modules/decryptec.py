@@ -6,6 +6,7 @@ from base64 import b64decode
 from codecs import encode
 import nacl
 import nacl.public
+
 from nacl.exceptions import CryptoError
 from nacl.encoding import Base64Encoder
 from app.harrie5.models.message import Message
@@ -91,5 +92,4 @@ class DecryptEC(HarrieThread):
                                     self.decrypt, self.boxes, None)
 
                 except CryptoError as error:
-                    raise RuntimeError("Error decrypting {field}: {str(ex)}") \
-                            from error
+                    raise RuntimeError("Error decrypting {field}: {str(ex)}") from error

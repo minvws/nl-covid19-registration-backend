@@ -20,8 +20,8 @@ class Scheduler(HarrieThread, SleeperThread):
         super().__init__(out_queue=out_queue)
         self.error_queue = error_queue
         self.cls = cls
-        self.config_section = cls._config_section
-        self.runtime = config[self.config_section]["vaccination_export_job"]
+        self.config_section = "scheduler"
+        self.runtime = config[self.config_section][cls.name]
         self.start()
 
     def wait_for_configured_runtime(self):

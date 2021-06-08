@@ -34,3 +34,4 @@ softhsm2.conf
 tokens
 harrie-5@.service
 *.pem
+.run

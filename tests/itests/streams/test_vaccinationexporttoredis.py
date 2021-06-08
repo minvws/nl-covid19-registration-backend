@@ -3,11 +3,14 @@ from app.harrie5.modules.dbreader import DatabaseReaderInput
 from app.harrie5.modules.redisexport import RedisExport
 from app.harrie5.modules.error import ErrorHandler
 
-from app.harrie5.streams.exportvaccinations import create_threads
+from app.harrie5.config import config
+
+from app.harrie5.streams.exportvaccinationstoredis import create_threads
 
 def test_stream_setup(backend_db, mocker, wait):
     # pylint: disable=unused-argument
 
+    config['scheduler']['disabled'] = "False"
     threads = create_threads()
     wait()
 
