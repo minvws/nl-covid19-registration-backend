@@ -47,15 +47,12 @@ class CreateOrganisationJob(UserJobRow):
         return sql
 
     def find_sql(self):
-        sql = "SELECT id FROM public.organisations WHERE id = '{}'".format(self.uuid) # nosec
-        return sql, ()
+        sql = "SELECT id FROM public.organisations WHERE id = %s"
+        return sql, [self.uuid]
 
     def update_sql(self, record_id):
         return (
             "UPDATE public.organisations " # nosec
-            "SET resolved_at = '{0}' "
-            "where id='{1}'".format(
-                datetime.now(),
-                record_id
-                )
-            ), []
+            "SET resolved_at=%s "
+            "where id=%s"
+            ), [datetime.now(), record_id]

@@ -16,8 +16,7 @@ class DatabaseRow(Model):
 
     @classmethod
     def get_dict(cls, row_data):
-        result = dict(zip(cls.table_columns, row_data))
-        return result
+        return row_data
 
     def as_dict(self):
         skip_export = self.__class__.skip_export
@@ -26,6 +25,12 @@ class DatabaseRow(Model):
             if not item in skip_export:
                 data[item] = self.row[item]
         return data
+
+    def get(self, name: str, default) -> object:
+        try:
+            return self.__getattr__(name)
+        except AttributeError:
+            return default
 
     def __getattr__(self, name: str) -> object:
         if (self.row is not None) and (name in self.row):

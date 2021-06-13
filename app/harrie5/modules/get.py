@@ -82,6 +82,8 @@ class SimpleGet(HarrieThread, SleeperThread):  # pylint: disable=R0903
         interval = 1
         while not self.stop_event.is_set():
             self.sleep(interval)
+            if self.stop_event.is_set():
+                break
             try:
                 data = self.session.get(self.endpoint)
                 if data:

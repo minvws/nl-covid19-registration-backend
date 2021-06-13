@@ -41,7 +41,7 @@ def test_write_integration(write_vaccinations, monkeypatch, dossier_vaccination,
 
     bsn_external = compute_identity_hash(dossier_vaccination.bsn,
                                            dossier_vaccination.date_of_birth,
-                                           dossier_vaccination.surname).decode()
+                                           dossier_vaccination.surname)
 
     pre = 0
     log_sql = "SELECT * FROM audit_trails WHERE bsn_external=%s"

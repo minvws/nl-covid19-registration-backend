@@ -17,8 +17,7 @@ class Scheduler(HarrieThread, SleeperThread):
             error_queue: Union[queue.Queue, None],
             out_queue: Union[queue.Queue, None]
             ):
-        super().__init__(out_queue=out_queue)
-        self.error_queue = error_queue
+        super().__init__(out_queue=out_queue, error_queue=error_queue)
         self.cls = cls
         self.config_section = "scheduler"
         self.runtime = config[self.config_section][cls.name]

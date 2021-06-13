@@ -78,6 +78,8 @@ class Notify(HarrieThread):
                             )
                         else:
                             message.error = ex
+                            if message.error_queue:
+                                message.error_queue.put(message)
                     finally:
                         message.set_done()
                         currentqueue.task_done()

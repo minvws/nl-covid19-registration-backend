@@ -55,6 +55,8 @@ test_default_wait = 0.05
 # ZKVI only options
 dossier_salt = {{ app.dossier_salt }}
 dossier_db_key = {{ app.dossier_db_key }}
+
+# Audit key
 audit_db_key = {{ app.audit_db_key }}
 audit_db_private_key = {{ app.audit_db_private_key }}
 audit_event_private_key = {{ app.audit_event_private_key }}
@@ -79,6 +81,16 @@ api_post_create_user = user
 # path where the administrator features can be reached on the host url
 api_post_reset_user = user/reset
 
+[Audits]
+# Path to get a random audit request
+api_get_request = audit-trails/random
+# Path to post response to
+api_post_response = audit-trails
+
+# How many fields to return per page
+pagination_limit = 1000
+
+decrypt_fields = bsn, surname, date_of_birth, registrant, role
 
 [Vaccination]
 # API get calls to retrieve data, at random, by id and a count of available data

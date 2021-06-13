@@ -20,8 +20,7 @@ class RedisExport(DBThread):
             error_queue: Union[queue.Queue, None],
             in_queue: Union[queue.Queue, None] = None
             ):
-        super().__init__(in_queue=in_queue)
-        self.error_queue = error_queue
+        super().__init__(in_queue=in_queue, error_queue=error_queue)
         self.cls = cls
         self.charge_number_service = ChargeNumberService()
         self.encryption_service = EncryptionService()

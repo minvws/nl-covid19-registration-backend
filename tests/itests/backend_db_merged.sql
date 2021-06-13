@@ -7384,6 +7384,22 @@ GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE pub
 
 -- Wie : Yvo von Berg
 -- Datum : 17-05-2021
+-- Waarom : ZKVI added indexes audit trails
+
+CREATE INDEX idx_audit_trails_user_email
+    ON public.audit_trails (user_email);
+
+CREATE INDEX idx_audit_trails_bsn_external
+    ON public.audit_trails (bsn_external);
+
+CREATE INDEX idx_audit_trails_event_code
+    ON public.audit_trails (event_code);
+
+CREATE INDEX idx_audit_trails_action_code
+    ON public.audit_trails (action_code);
+
+-- Wie : Yvo von Berg
+-- Datum : 17-05-2021
 -- Waarom : ZKVI organisations relation
 
 ALTER TABLE public.administrators ADD organisation uuid;
@@ -7408,7 +7424,18 @@ ALTER TABLE public.administrators ADD COLUMN is_auditor boolean default false;
 -- De functie van een gebruiker
 ALTER TABLE public.administrators ADD COLUMN user_function varchar(255);
 
-ALTER TABLE public.audit_trails ADD COLUMN failed boolean default false;
+-- Wie : Yvo von Berg
+-- Datum : 21-05-2021
+-- Waarom: Updated at
+
+alter table public.dossiers ADD COLUMN updated_at timestamp(0) DEFAULT current_timestamp; 
+
+-- Datum : 25-05-2021
+-- Waarom : Audit trails failed status, zodat we daar straks op kunnen zoeken
+-- Wie : Yvo von Berg
+
+ALTER TABLE public.audit_trails ADD COLUMN failed boolean default false; 
+
 -- Datum : 29-05-2021
 -- Waarom : Last vaccination number, zodat de vaccinatiestatus kan worden bepaald in DPV_210 exports
 -- Wie : Renze Nicolai

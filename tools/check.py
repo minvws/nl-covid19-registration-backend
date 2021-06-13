@@ -5,18 +5,20 @@ import copy
 import json
 import argparse
 import logging
+import getpass
 from logging.handlers import SysLogHandler  # noqa: F401
 from logging import Formatter
 import psycopg2
 import nacl.secret
 import nacl.hash
-from nacl.encoding import Base64Encoder
+from nacl.encoding import Base64Encoder, HexEncoder
 
 import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.utils.format import compute_identity_hash
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -98,7 +100,7 @@ class Row:
         return self.row[myfield]
 
     def get_decrypted(self, myfield):
-        return self.decrypted[myfield]
+        return self.decrypted.get(myfield, False)
 
     def check_bsn_online(self):
         # Dit moet hier, want anders heeft die nog geen config
@@ -113,11 +115,14 @@ class Row:
 
 
 class Query:
-    def __init__(self, mykeyid, mybox, myconn, mybsn_service: BSNOpvragenService):
+    #pylint: disable=too-many-arguments, redefined-outer-name
+    def __init__(self, mykeyid, mybox, myconn, mybsn_service: BSNOpvragenService, audit_box):
         self.keyid = mykeyid
         self.box = mybox
+        self.audit_box = audit_box
         self.conn = myconn
         self.bsn_service = mybsn_service
+        self.updated_hashes = set()
 
     def export(self, mysearch, myamount, is_exported):
         rows = []
@@ -129,7 +134,8 @@ class Query:
                 try:
                     rows.append(Row(self.keyid, self.box, self.bsn_service, row_data))
                 except Exception as error:  # pylint: disable=broad-except
-                    logging.warning("could not process vaccination with id %s: %s",row_data[0], str(error))
+                    logging.warning("could not process vaccination with id %s: %s",row_data[0],
+                        str(error))
         self.conn.commit()
         return rows
 
@@ -139,6 +145,47 @@ class Query:
             cursor.execute(mysql, (validated, primaryid))
         self.conn.commit()
 
+    def nen_log(self):
+        oid = config['main']['oid']
+        event_code = "070001"
+        request = {
+            "relation": "Geen",
+            "user": getpass.getuser(),
+            "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code,
+                "aanvullen geboortejaar + postcode4"),
+            "activity": "Reparatieslag, aanvulling van data",
+            "user_role": "07",
+            "source": "prod/harrie-5",
+            "authorization": "VPN+SSH-login",
+            "consent_profile": "Noodknop",
+            "access_control": "FFFT",
+            "data": len(self.updated_hashes),
+        }
+        enc_request = self.audit_box.encrypt(json.dumps(request).encode(), HexEncoder).decode()
+        keys = []
+        all_values = []
+        for id_hash in self.updated_hashes:
+            values = {
+                "user_email": None,
+                "request": enc_request,
+                "event_code": event_code,
+                "action_code": "UPDATE",
+                "allowed_admin_view": True,
+                "bsn_external": id_hash,
+            }
+            all_values.append(values.values())
+            if not keys:
+                keys = values.keys()
+        log_sql = "INSERT INTO audit_trails {} VALUES ".format(", ".join(keys))
+        j = len(self.updated_hashes)
+        for i in range(0, j):
+            log_sql += "({})".format(", ".join(['%s'] * len(keys)))
+            if i != j - 1:
+                log_sql += ","
+        log_sql += ";"
+        with self.conn.cursor() as curr:
+            curr.execute(log_sql, all_values)
+        self.conn.commit()
 
 def filter_decrypted(mydata, mysearch):
     output = []
@@ -276,6 +323,10 @@ if __name__ == '__main__':
     keyid, rawkey = retrieve_hsm.rawkey_from_file('encrypt_key_file')
     box = nacl.secret.SecretBox(rawkey.encode(), encoder=Base64Encoder)
 
+    _, audit_rawkey = retrieve_hsm.rawkey_from_file('audit_db_key')
+    audit_pubkey = nacl.public.PublicKey(audit_rawkey, encoder=Base64Encoder)
+    audit_box = nacl.public.SealedBox(audit_pubkey)
+
     # fmt: off
     # Connect to the database
     conn = psycopg2.connect(**{
@@ -288,7 +339,7 @@ if __name__ == '__main__':
 
     bsn_service = BSNOpvragenService()
 
-    exporter = Query(keyid, box, conn, bsn_service)
+    exporter = Query(keyid, box, conn, bsn_service, audit_box)
     data = exporter.export(search, args.maximum + 1, exported)
     sql = Row.sql(search, args.maximum, exported)
 
@@ -326,6 +377,12 @@ if __name__ == '__main__':
                     data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
                     data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
                 if updatevalided:
+                    bsn_external = None # pylint: disable=invalid-name
+                    dob = data[index].decrypted.get('bsn_date_of_birth', None)
+                    surname = data[index].decrypted.get('bsn_surname', None)
+                    if dob and surname:
+                        bsn_external = compute_identity_hash(after_fill, dob, surname)
+                    exporter.updated_hashes.add(bsn_external)
                     if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
                         exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
                     if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:  # pylint: disable=line-too-long
@@ -338,6 +395,9 @@ if __name__ == '__main__':
                         exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
             except ValueError:  # bsn voldoet niet aan formaat
                 pass
+
+    if exporter.updated_hashes:
+        exporter.nen_log()
 
     amount = len(data)  # pylint: disable=invalid-name
 

@@ -191,7 +191,7 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
                                      mock_bsn, mock_charge, mock_postcode)
 
     def test_export(self):
-        exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False)
+        exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False, False)
         data, ids, total_rows = exported_res['data'], exported_res['ids'], exported_res['total_rows']
 
         expected_data = (
@@ -202,13 +202,11 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         self.assertEqual(data, expected_data)
         self.assertEqual(ids, [9998,9999])
         self.assertEqual(total_rows, 2)
-
-        self.exporter.write_log()
-
+        self.exporter.mark([], 0, "", "", False) # Dummy mark to write the audit trails
         self.assertTrue(self.mock_conn.history[-1][0] == RegexMatcher(r'^INSERT INTO audit_trails'))
 
     def test_export210(self):
-        exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True)
+        exported_res = self.exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True, False)
         data, ids, total_rows = exported_res['data'], exported_res['ids'], exported_res['total_rows']
 
         expected_data = (

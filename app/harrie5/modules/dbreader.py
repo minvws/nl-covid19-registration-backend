@@ -2,6 +2,7 @@ from typing import Union
 import os
 import queue
 import logging
+import psycopg2.extras
 import redis
 from app.harrie5.config import config
 from app.harrie5.models.databaserow import DatabaseRow
@@ -23,7 +24,7 @@ class DatabaseReader(DBThread, SleeperThread):
     def run(self):
         while not self.stop_event.is_set():
             try:
-                with self.connection.cursor() as cursor:
+                with self.connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
                     query = self.cls.sql(*self.query_args)
                     cursor.execute(query)
                     for row_data in cursor.fetchall():
@@ -72,7 +73,7 @@ class DatabaseReaderInput(DBThread):
     # We specified a more concrete name - pylint: disable=arguments-differ
     def process(self, request: DatabaseQuery):
         try:
-            with self.connection.cursor() as cursor:
+            with self.connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
                 query_args = request.query_args
                 (query, values) = self.cls.sql(*query_args)
                 # logging.debug("Query: %s, Values: %s", query, values)

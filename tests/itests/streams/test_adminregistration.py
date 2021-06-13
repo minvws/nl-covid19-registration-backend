@@ -11,6 +11,7 @@ from threading import Thread
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from os.path import isfile
 import requests
+import psycopg2.extras
 import pytest
 from app.harrie5.models.createorganisationjob import CreateOrganisationJob
 from app.harrie5.modules.post import Post
@@ -43,7 +44,7 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
         self.send_response(requests.codes.ok) # pylint: disable=no-member
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.end_headers()
-        if self.path == RegexMatcher('^/user'):
+        if self.path == RegexMatcher('^\\/user|\\/organisation'):
             resp = json.dumps({k: v for k, v in fakedata.items() if k in ('initial_password', 'otp_url')})
             self.wfile.write(resp.encode('utf-8'))
 
@@ -87,6 +88,7 @@ def mock_harrie_4():
     mock_server_port = get_free_port()
     mock_url = 'http://localhost:{}'.format(mock_server_port)
     mock_server = HTTPServer(('localhost', mock_server_port), MockServerRequestHandler)
+    orig_host = config['DEFAULT']['harrie4_host']
     config['DEFAULT']['harrie4_host'] = mock_url
 
     # Start running mock server in a separate thread.
@@ -97,14 +99,7 @@ def mock_harrie_4():
 
     yield
 
-@pytest.fixture
-def set_database_config(backend_db):
-    # Workaround for github actions issue
-    config['database']['port'] = backend_db.get_dsn_parameters()["port"]
-    config['database']['user'] = backend_db.get_dsn_parameters()["user"]
-    config['database']['password'] = backend_db.get_dsn_parameters()["user"]
-    config['database']['host'] = backend_db.get_dsn_parameters()["host"]
-    config['database']['database'] = backend_db.get_dsn_parameters()["dbname"]
+    config['DEFAULT']['harrie4_host'] = orig_host
 
 def create_account_jobs(backend_db, jobs):
     write_columns = [
@@ -189,7 +184,7 @@ def create_organisation(backend_db, organisations):
 # pylint: disable=too-many-arguments
 # pylint: disable=line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4, wait):
+def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4, wait):
 
     account_jobs = [
         [
@@ -277,7 +272,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
     wait(2)
 
     # Checking updated account jobs
-    with backend_db.cursor() as cursor:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
         sql = (
             "SELECT {} FROM public.account_jobs".format(
             ", ".join(table_columns)
@@ -287,7 +282,6 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
         results = cursor.fetchall()
         assert len(results) == 1
         first_job = results[0]
-        first_job = CreateAdminJob.get_dict(first_job)
 
         # Checking if the user ID is set on the job
         assert first_job.get("user_id") == 1
@@ -323,7 +317,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-statements
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, wait):
+def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entries, wait):
     account_jobs = [
         [
             2,
@@ -410,7 +404,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
     ]
 
     # Checking updated account jobs
-    with backend_db.cursor() as cursor:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
         sql = (
             "SELECT {} FROM public.account_jobs".format(
             ", ".join(table_columns)
@@ -420,7 +414,6 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
         results = cursor.fetchall()
         assert len(results) == 1
         first_job = results[0]
-        first_job = CreateAdminJob.get_dict(first_job)
 
         # Checking if the user ID is set on the job
         assert first_job.get("user_id") == 2
@@ -455,7 +448,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
 # pylint: disable=redefined-outer-name
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, wait):
+def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
     account_jobs = [
         [
             3,
@@ -545,7 +538,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_
     ]
 
     # Checking updated account jobs
-    with backend_db.cursor() as cursor:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
         sql = (
             "SELECT {} FROM public.account_jobs".format(
             ", ".join(table_columns)
@@ -555,7 +548,6 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_
         results = cursor.fetchall()
         assert len(results) == 1
         first_job = results[0]
-        first_job = CreateAdminJob.get_dict(first_job)
 
         # Checking the job type
         assert first_job.get("job_type") == "update"
@@ -593,7 +585,8 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, set_database_
 
 # pylint: disable=redefined-outer-name
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config, wait):
+def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
+    orig_host = config['DEFAULT']['harrie4_host']
     config['DEFAULT']['harrie4_host'] = "https://localhost/this-should-fail-harrie-4"
     account_jobs = [
         [
@@ -664,7 +657,7 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config
     assert error_queue.empty()
 
     # Checking updated account jobs
-    with backend_db.cursor() as cursor:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
         sql = (
             "SELECT {} FROM public.account_jobs".format(
             ", ".join(table_columns)
@@ -674,9 +667,8 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config
         results = cursor.fetchall()
         assert len(results) == 1
         first_job = results[0]
-        assert first_job[4].get("frontend_db") == "Failed to connect to harrie-4"
-        assert first_job[4].get("backend_db") is None
-        first_job = CreateAdminJob.get_dict(first_job)
+        assert first_job["response_data"].get("frontend_db") == "Failed to connect to harrie-4"
+        assert first_job["response_data"].get("backend_db") is None
 
         # Checking the job type
         assert first_job.get("failed")
@@ -684,10 +676,12 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, set_database_config
         # Checking if the job is marked as resolved
         assert first_job.get("resolved_at") is not None
 
+    config['DEFAULT']['harrie4_host'] = orig_host
+
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
-def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entries, set_database_config, mock_harrie_4, wait):
+def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4, wait):
     account_jobs = [
         [
             None,
@@ -786,7 +780,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
     wait(2)
 
     # Checking updated account jobs
-    with backend_db.cursor() as cursor:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
         sql = (
             "SELECT {} FROM public.account_jobs".format(
             ", ".join(table_columns)
@@ -796,9 +790,8 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
         results = cursor.fetchall()
         assert len(results) == 1
         first_job = results[0]
-        assert first_job[4].get("frontend_db") is None
-        assert first_job[4].get("backend_db") == 'Exception writing to database'
-        first_job = CreateAdminJob.get_dict(first_job)
+        assert first_job["response_data"].get("frontend_db") is None
+        assert first_job["response_data"].get("backend_db") == 'Exception writing to database'
 
         # Checking the job type
         assert first_job.get("failed")
@@ -809,8 +802,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
-@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
-def test_create_organisation(backend_db, set_database_config, mock_harrie_4, wait):
+def test_create_organisation(backend_db, mock_harrie_4, wait):
     # create organisation in backend_db
     organisations = [
         [

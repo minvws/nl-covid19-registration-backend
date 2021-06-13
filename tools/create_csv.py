@@ -162,13 +162,14 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
     ]
 
     @classmethod
-    def sql(cls, dpv210):
+    def sql(cls, dpv210, zkvi_dossier):
         return (" SELECT {}"  # nosec: hardcoded_sql_expressions
                 " FROM vaccinations v"
                 " WHERE type_of_identification IN ({})"
                 " AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id AND dpv210 = {})"
                 " AND validated = TRUE;".format(", ".join(cls.table_columns),
-                "'no-opt-in','bescas','sedula','bsn','zorgnummer'" if dpv210 else "'bsn'",
+                "'no-opt-in','bescas','sedula','bsn','zorgnummer'" if dpv210 else
+                ("'dossier_vaccination'" if zkvi_dossier else "'bsn'"),
                 "true" if dpv210 else "false"))
 
     def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
@@ -217,6 +218,9 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
             if name.startswith("_validate_"):
                 method()
 
+    def rivm_opt_in(self):
+        return self._get_rivm_opt_in()
+
     def get_log_values(self, document_version="CIMS-1.0"):
         oid = config['main']['oid']
         id_hash = compute_identity_hash(self.get_csv_column("bsn"),
@@ -243,6 +247,9 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
 
     def _get_bsn(self):
         return self._decrypted['bsn']
+
+    def _get_rivm_opt_in(self):
+        return self._decrypted['rivm_opt_in']
 
     def _get_geboortedatum(self):
         if 'date_of_birth_bsn' in self._decrypted:
@@ -375,6 +382,8 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
         vaccination_type = self._row["type_of_identification"]
         if vaccination_type == "bsn":
             return True
+        if vaccination_type == "dossier_vaccination":
+            return True
         return False
 
     # Validation disabled because Annejan:
@@ -413,7 +422,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
         self.log_values = []
 
     # pylint: disable=too-many-locals
-    def export(self, myexported_at, dpv210):
+    def export(self, myexported_at, dpv210, zkvi_dossier):
         """
         Export all vaccinations that have not yet been exported
 
@@ -425,7 +434,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
         exported_ids = []
         amount = 0
         with self.conn.cursor() as cursor:
-            cursor.execute(ExportRow.sql(dpv210))
+            cursor.execute(ExportRow.sql(dpv210, zkvi_dossier))
             rows = cursor.fetchall()
             self.conn.commit()
             for row_data in rows:
@@ -433,6 +442,9 @@ class Exporter: # pylint: disable=too-many-instance-attributes
                     row = ExportRow(self.keyid, self.box, self.bsn_service, self.charge_number_service,
                                     self.postcode2_service, row_data, self.first_ever)
                     row.validate()
+                    if zkvi_dossier and not row.rivm_opt_in():
+                        logging.warning("could not export vaccination with id %s: not opt-in for export to RIVM", row_data[0])
+                        continue
                     if row.requires_audit_log():
                         self.log_values.append(row.get_log_values())
                     csvwriter.writerow(row.get_csv_row(dpv210))
@@ -460,7 +472,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
 
     def mark(self, markids, markexported_at, recipient, initiator, is_dpv_210):  # pylint: disable=too-many-arguments
         """
-        Mark records as exported
+        Mark records as exported and append audit log
         """
         try:
             with self.conn.cursor() as cursor:
@@ -474,21 +486,16 @@ class Exporter: # pylint: disable=too-many-instance-attributes
                         "execute insertexport (%s, %s, %s, %s, %s);",
                         (markid, markexported_at, recipient, initiator, "true" if is_dpv_210 else "false")
                     )
+                if len(self.log_values) > 0:
+                    cursor.execute(
+                        """INSERT INTO audit_trails
+                        (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
+                        VALUES {}""".format(", ".join(self.log_values)) + ";"
+                        )
             self.conn.commit()
         except Exception as error:  # pylint: disable=broad-except
             self.conn.rollback()
             raise Exception("Marking the exported records as exported failed!", error) from error
-
-    def write_log(self):
-        if len(self.log_values) < 1:
-            print("No logs written: nothing to do")
-            return
-        sql = """INSERT INTO audit_trails
-        (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
-        VALUES {}""".format(", ".join(self.log_values)) + ";"
-        with self.conn.cursor() as curr:
-            curr.execute(sql)
-        self.conn.commit()
 
 
 def encrypt(unencrypted_data, certificate):
@@ -527,6 +534,7 @@ def main():
                         default=None, type=str, required=False)
     parser.add_argument('-n', '--dpv210', help='Export DPV210 v2.2 file', action='store_true')
     parser.add_argument('-V', '--volgnummer', help='Volgnummer voor DPV210 export', default=None, type=str, required=False)
+    parser.add_argument('-d', '--dossier', help='DPV161 export van ZKVI dossier vaccinaties', action="store_true")
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object
 
@@ -558,6 +566,10 @@ def main():
     else:
         volgnummer = ""
 
+    if args.dossier and args.dpv210:
+        print("Error: options -d and -n can't be used at the same time")
+        sys.exit(1)
+
     # Load keys
     keyid, key = RetrieveHSMKey().rawkey_from_file(filename_ini_value='encrypt_key_file')
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
@@ -571,7 +583,7 @@ def main():
 
     exporter = Exporter(keyid, box, conn, first_ever, BSNOpvragenService(), ChargeNumberService(conn), Postcode2Service(conn))
     exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
-    exported_res = exporter.export(exported_at, args.dpv210)
+    exported_res = exporter.export(exported_at, args.dpv210, args.dossier)
     data, ids, total_vaccinations = exported_res['data'], exported_res['ids'], exported_res['total_rows']
 
     if encryption_cert:
@@ -582,7 +594,7 @@ def main():
                                                         volgnummer,
                                                       ".smime" if encryption_cert else "")
     else:
-        default_filename = "BRBA-B0001-{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M"),  # pylint: disable=invalid-name
+        default_filename = "{}-B0001-{}.csv{}".format("ZKVI" if args.dossier else "BRBA", exported_at.strftime("%Y%m%d%H%M"),  # pylint: disable=invalid-name
                                                         ".smime" if encryption_cert else "")
 
     output_filename = args.output if args.output else default_filename
@@ -599,7 +611,6 @@ def main():
     logger.info('Exported %s records.', exported_count)
     if missed_vaccinations_export > 0:
         logging.warning('Could not export all vaccinations, missed rows: %s', missed_vaccinations_export)
-    exporter.write_log()
 
 
 if __name__ == '__main__':

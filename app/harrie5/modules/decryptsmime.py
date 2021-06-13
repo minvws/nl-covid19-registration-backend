@@ -1,6 +1,5 @@
 import json
 import queue
-import logging
 from typing import Union
 import asn1crypto
 import asn1crypto.cms
@@ -52,8 +51,3 @@ class DecryptSMIME(HarrieThread):
             payload = message.registration
             # Get the JSON from the padded string (remove padidng ofcourse)
             message.rsa_decrypted = self.smime_decrypt(message.uuid, payload, self.hsm)
-
-    def stop(self):
-        logging.debug('Stopping thread %s cleanly', self.name)
-        self.in_queue.put("stop")
-        self.stop_event.set()

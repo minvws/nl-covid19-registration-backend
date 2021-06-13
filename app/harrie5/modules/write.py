@@ -32,7 +32,7 @@ class WriteVaccinations(DBThread):
 
         self.start()
 
-    def _write_to_db(self, uuid, table_name, value_map):
+    def _write_to_db(self, uuid, table_name, value_map, returning=False):
         logging.debug('msg#%s Write to DB table %s', uuid, table_name)
         with self.connection.cursor(cursor_factory = psycopg2.extras.DictCursor) as cursor:
             # create a comma seperated list of fieldnames
@@ -40,7 +40,12 @@ class WriteVaccinations(DBThread):
             # create a values placeholder with a bunsh of '%s' strings
             fieldvalues = ', '.join(['%s'] * len(value_map))
             # format the SQL statement
-            sql = 'INSERT INTO {} ({}) VALUES ({}) RETURNING *;'
+            sql = 'INSERT INTO {} ({}) VALUES ({})'
+            ret_func = lambda: None
+            if returning:
+                sql += " RETURNING *"
+                ret_func = cursor.fetchone
+            sql += ";"
             sql = sql.format(table_name, fieldnames, fieldvalues)
             try:
                 cursor.execute(sql, tuple(value_map.values()))
@@ -53,9 +58,9 @@ class WriteVaccinations(DBThread):
             else:
                 # commit the inserts
                 self.connection.commit()
-                return cursor.fetchone()
+                return ret_func()
 
-    def _write_vaccinations(self, message: Message):
+    def _write_vaccinations(self, message: Message, returning=False):
         values = {
             'version': config['main']['version'],
             'validated': True
@@ -67,7 +72,7 @@ class WriteVaccinations(DBThread):
             if isinstance(value, bytes):
                 value = value.decode()
             values[field] = value
-        return self._write_to_db(message.external_id, 'vaccinations', values)
+        return self._write_to_db(message.external_id, 'vaccinations', values, returning)
 
     #TODO: fix seperation of concerns issue in refactored harrie5
     def _encrypt(self, value: str, encoder=Base64Encoder):
@@ -145,10 +150,10 @@ class WriteVaccinations(DBThread):
 
 
     def process(self, message: Message):
-        res = self._write_vaccinations(message)
         if self.app_name == 'ZKVI':
+            res = self._write_vaccinations(message, True)
             key = compute_identity_hash(message.bsn, message.date_of_birth,
-                message.surname).decode()
+                message.surname)
             if message.type_of_identification == 'dossier_vaccination':
                 self._write_vaccination_dossiers(message, key)
             data = {
@@ -157,6 +162,8 @@ class WriteVaccinations(DBThread):
                 "id": res["id"]
             }
             self._write_log(key, message, data)
+        else:
+            self._write_vaccinations(message)
 
 
 class WriteUpdateVaccinations(WriteVaccinations):

@@ -16,8 +16,7 @@ class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too
                  error_queue: Union[queue.Queue, None],
                  in_queue: Union[queue.Queue, None],
                  out_queue: Union[queue.Queue, None] = None):
-        super().__init__(in_queue, out_queue)
-        self.error_queue = error_queue
+        super().__init__(in_queue, out_queue, error_queue=error_queue)
         # Get encryption key
         self.keyid, self.key = RetrieveHSMKey().retrieve_rawkey(filename='encrypt_key_file')
         self.box = nacl.secret.SecretBox(self.key.encode(), encoder=Base64Encoder)

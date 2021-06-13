@@ -11,9 +11,8 @@ class Collector(HarrieThread):
         error_queue: Union[queue.Queue, None],
         in_queue: Union[queue.Queue, None],
         result_queue: Union[queue.Queue, None]):
-        super().__init__(in_queue=in_queue, loop_function=self.check_collections, loop_timeout=0.2)
+        super().__init__(in_queue=in_queue, loop_function=self.check_collections, loop_timeout=0.2, error_queue=error_queue)
         self.collection_class = collection_class
-        self.error_queue = error_queue
         self.result_queue = result_queue
         self.collections = []
         self.start()

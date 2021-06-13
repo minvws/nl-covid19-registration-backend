@@ -80,8 +80,6 @@ class Model:
                 logging.critical("CRITICAL ERROR: %s", str(ex))
                 kill(getpgid(0), SIGTERM)
                 sys.exit(1)
-        if self.error_queue is not None:
-            self.error_queue.put(self)
 
     def validated(self, name: str, value: bool) -> None:
         """Indicate result of validation :name:

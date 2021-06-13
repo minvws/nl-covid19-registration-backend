@@ -31,11 +31,11 @@ def year_of_birth(value: Union[str, bytes, int]) -> str:
 
     return value[:4]
 
-def compute_identity_hash(patient_bsn, date_of_birth, surname):
+def compute_identity_hash(patient_bsn, date_of_birth, surname=""):
     salt = config['DEFAULT']['dossier_salt'].encode()
     initial_hash = patient_bsn + date_of_birth + surname
     return nacl.hash.blake2b(
                              initial_hash.encode(),
                              encoder=Base64Encoder,
                              salt=salt
-                            )
+                            ).decode()

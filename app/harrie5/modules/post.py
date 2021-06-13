@@ -14,8 +14,7 @@ class Post(HarrieThread):  # pylint: disable=R0903
                  error_queue: Union[queue.Queue, None],
                  in_queue: queue.Queue,
                  out_queue: Union[queue.Queue, None] = None):
-        super().__init__(in_queue=in_queue, out_queue=out_queue)
-        self.error_queue = error_queue
+        super().__init__(in_queue=in_queue, out_queue=out_queue, error_queue=error_queue)
         self.session = HarrieSession()
         self.cls = cls
         self.start()
@@ -38,9 +37,6 @@ class Post(HarrieThread):  # pylint: disable=R0903
                 self.cls.post_result = "Unknown error while sending data to harrie-4"
             raise exception
 
-        if hasattr(post_return, "decode"):
-            post_return = json.loads(post_return.decode("utf-8"))
-
-        if hasattr(self.cls, "post_result"):
-            self.cls.post_result = post_return
+        if hasattr(request, "post_result"):
+            request.post_result = json.loads(post_return.decode("utf-8"))
         logging.debug("Posted %s#%s to endpoint %s", request.__class__.__name__, request.uuid, endpoint)

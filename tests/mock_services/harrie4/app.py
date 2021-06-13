@@ -33,7 +33,7 @@ def post_inspection(uuid):
     print("Inspection post on UUID:{}, with data: {}".format(uuid, request.data))
     return make_response({'uuid': uuid, 'status_code': 200})
 
-@api.route('/response_code/<code>', methods=['GET'])
+@api.route('/response_code/<code>', methods=['GET', 'POST'])
 def get_response_code(code):
     return make_response(code, code)
 
@@ -48,12 +48,15 @@ def get_echo():
         value = True
     elif value.isnumeric():
         value = int(value)
-    resp = {
-        key: value
-    }
     data = request.get_json(force=True, silent=True)
     if data:
-        resp['data'] = data
+        if isinstance(data, dict):
+            resp = data
+        else:
+            return data
+    else:
+        resp = {}
+    resp[key] = value
     return jsonify(resp), code
 
 if __name__ == '__main__':

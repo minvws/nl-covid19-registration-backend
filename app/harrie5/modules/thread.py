@@ -17,8 +17,8 @@ class HarrieThread(threading.Thread):
         new_thread.__dict__['__initargs__'] = (args, kwargs)
         return new_thread
 
-    # pylint: disable=too-many-arguments
-    def __init__(self, in_queue=None, out_queue=None, loop_function=None, loop_timeout=None, set_finished=True):
+    # pylint: disable=too-many-arguments, line-too-long
+    def __init__(self, in_queue=None, out_queue=None, loop_function=None, loop_timeout=None, set_finished=True, error_queue=None):
         super().__init__(daemon=True)
         self._constructarrgs = [in_queue, out_queue]
         self.in_queue = in_queue
@@ -33,6 +33,7 @@ class HarrieThread(threading.Thread):
         self.loop_function = loop_function
         self.loop_timeout = loop_timeout if loop_function else None
         self.set_finished = set_finished
+        self.error_queue = error_queue
 
     def process(self, message):
         pass
@@ -43,7 +44,6 @@ class HarrieThread(threading.Thread):
                 message = self.in_queue.get(timeout = self.loop_timeout)
                 if message == 'stop':
                     self.logging.debug('Stopping')
-                    self.out_queue.put(message)
                     break
                 self.logging.debug('Processing %s#%s', message.__class__.__name__, message.uuid)
                 try:
@@ -61,6 +61,10 @@ class HarrieThread(threading.Thread):
                     self.logging.error("An exception occured while processing %s#%s': %s", message.__class__.__name__, message.uuid, str(exception))
                     message.error = exception
                     message.notification = str(exception)
+                    if self.error_queue:
+                        self.error_queue.put(message)
+                    elif message.error_queue:
+                        message.error_queue.put(message) # backwards-compatible
                 finally:
                     self.in_queue.task_done()
             except queue.Empty:
