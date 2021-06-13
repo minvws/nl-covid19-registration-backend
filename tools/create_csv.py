@@ -242,8 +242,7 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
             }
 
         }
-        return "({}, {}, {}, {}, {}, {}, {})".format(id_hash, "automated export",
-            self._encrypt(request), "050001", "READ", True, self.failed)
+        return [id_hash, "automated export", self._encrypt(request), "050001", "READ", True, self.failed]
 
     def _get_bsn(self):
         return self._decrypted['bsn']
@@ -487,11 +486,12 @@ class Exporter: # pylint: disable=too-many-instance-attributes
                         (markid, markexported_at, recipient, initiator, "true" if is_dpv_210 else "false")
                     )
                 if len(self.log_values) > 0:
-                    cursor.execute(
-                        """INSERT INTO audit_trails
-                        (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
-                        VALUES {}""".format(", ".join(self.log_values)) + ";"
-                        )
+                    for log_entry in self.log_values:
+                        sql = """INSERT INTO audit_trails
+                            (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
+                            VALUES ({})""".format(", ".join(['%s'] * len(log_entry))) + ";"
+                        values = tuple(log_entry)
+                        cursor.execute(sql, values)
             self.conn.commit()
         except Exception as error:  # pylint: disable=broad-except
             self.conn.rollback()
