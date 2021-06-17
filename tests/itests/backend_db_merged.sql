@@ -7370,11 +7370,13 @@ GRANT INSERT, SELECT ON TABLE public.audit_trails TO zeiko;
 -- Waarom : ZKVI organisations table
 
 CREATE TABLE public.organisations (
-	id uuid NOT NULL DEFAULT uuid_generate_v4(),
-	"label" varchar(255) NOT NULL,
-	agb_code varchar(255) NOT NULL,
-	resolved_at timestamp(0) NULL,
-	CONSTRAINT organisations_pkey PRIMARY KEY (id)
+    id uuid NOT NULL DEFAULT public.uuid_generate_v4(),
+    label character varying(255) NOT NULL,
+        created_at timestamp(0) default current_timestamp,
+        updated_at timestamp(0) default current_timestamp,
+    resolved_at timestamp(0),
+    agb_code character varying(255) NOT NULL,
+    PRIMARY KEY (id)
 );
 
 ALTER TABLE public.organisations OWNER TO postgres;
@@ -7456,3 +7458,24 @@ ALTER TYPE public.type_audit_trail_event_code ADD VALUE '060001';
 -- Waarom: log_time voor audit trails, deze kunnen van externe services komen e.g. Inge-7
 -- Wie: Yvo von Berg
 ALTER table public.audit_trails add log_time timestamp(0) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+-- Datum: 10-06-2021
+-- Waarom: failed_at voor organisation create. Dan kan Harrie-5 alles wat gefailed is niet meer syncen, en kunnen we het terug vinden
+-- Wie: Gerbrand Bosch
+ALTER table public.organisations ADD COLUMN failed bool;
+
+-- Datum: 15-06-2021
+-- Waarom: Keiko moet organisations kunnen updaten zodat Harrie-5 deze update kan doorsturen.
+-- Column failed wordt vervangen met een status column
+-- Wie: Gerbrand Bosch
+GRANT UPDATE ON TABLE public.organisations TO keiko_2;
+
+CREATE TYPE organisation_status AS ENUM ('created', 'ready', 'updated', 'failed');
+
+ALTER TABLE  public.organisations ADD COLUMN failed_reason varchar(255);
+
+ALTER TABLE  public.organisations DROP COLUMN failed;
+
+ALTER TABLE  public.organisations ADD COLUMN status organisation_status default 'created' NOT NULL;
+
+UPDATE public.organisations set status = 'ready';

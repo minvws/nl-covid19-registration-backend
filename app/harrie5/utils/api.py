@@ -6,6 +6,7 @@ from app.harrie5.config import config
 
 urllib3.disable_warnings(urllib3.exceptions.SubjectAltNameWarning)
 
+
 class HarrieSession(Session):
     def __init__(self):
         super().__init__()

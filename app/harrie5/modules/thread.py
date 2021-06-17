@@ -53,7 +53,7 @@ class HarrieThread(threading.Thread):
                     if self.set_finished:
                         message.set_finished(self.name)
                     message.module_stop(self.name)
-                    self.out_queue.put(message)
+                    self.put_on_out_queue(message)
                 except Exception as exception: #pylint: disable=broad-except
                     # This catches almost any thread, when we're debugging, print the stacktrace
                     logging.debug(traceback.format_exc())
@@ -71,6 +71,10 @@ class HarrieThread(threading.Thread):
                 pass
             if self.loop_function:
                 self.loop_function()
+
+    # method allows override when message should be filtered or not even put on out_queue at all
+    def put_on_out_queue(self, message):
+        self.out_queue.put(message)
 
     def check_timeout(self, timeout):
         self.join(timeout=timeout)

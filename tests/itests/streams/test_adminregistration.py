@@ -10,6 +10,7 @@ from datetime import datetime
 from threading import Thread
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from os.path import isfile
+import uuid
 import requests
 import psycopg2.extras
 import pytest
@@ -18,10 +19,15 @@ from app.harrie5.modules.post import Post
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.dbreader import DatabaseReader
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
+from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
+
 from app.harrie5.models.updateadminjob import UpdateAdminJob
 from app.harrie5.models.createadminjob import CreateAdminJob
+
 from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
 from app.harrie5.config import config
+from app.harrie5.streams.administrators import create_threads
+
 from ...utils.regexmatcher import RegexMatcher
 
 config.read('harrie5.conf')
@@ -36,12 +42,13 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
             'name': "Voornaam achternaam",
             'email': "testgebruiker@rijksoverheid.nl",
             'initial_password': 'SpraaklerarenMateriaal',
-            'otp_url':
-            ('otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'),
+            'otp_url': (
+                'otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'
+            ),
         }
 
         # Return a response with an HTTP 200 status.
-        self.send_response(requests.codes.ok) # pylint: disable=no-member
+        self.send_response(requests.codes.ok)  # pylint: disable=no-member
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.end_headers()
         if self.path == RegexMatcher('^\\/user|\\/organisation'):
@@ -59,28 +66,34 @@ def get_free_port():
     sock.close()
     return port
 
+
 def random_bytes(amount):
     return bytearray(random.getrandbits(8) for i in range(amount))
 
+
 @pytest.fixture
 def encrypt_key_file():
+    current_value = config['DEFAULT']['encrypt_key_file']
     config['DEFAULT']['encrypt_key_file'] = 'test.key'
     with open('test.key', 'w') as test_key:
         test_key.write(base64.b64encode(random_bytes(32)).decode("utf-8"))
 
     yield
+    config['DEFAULT']['encrypt_key_file'] = current_value
     os.remove('test.key')
+
 
 @pytest.fixture
 def clean_entries(backend_db):
     yield
     with backend_db.cursor() as cursor:
-        sql = ("DELETE FROM public.administrators")
+        sql = "DELETE FROM public.administrators"
         cursor.execute(sql)
 
     with backend_db.cursor() as cursor:
-        sql = ("DELETE FROM public.account_jobs")
+        sql = "DELETE FROM public.account_jobs"
         cursor.execute(sql)
+
 
 @pytest.fixture
 def mock_harrie_4():
@@ -101,6 +114,7 @@ def mock_harrie_4():
 
     config['DEFAULT']['harrie4_host'] = orig_host
 
+
 def create_account_jobs(backend_db, jobs):
     write_columns = [
         "user_id",
@@ -117,11 +131,8 @@ def create_account_jobs(backend_db, jobs):
     for account_job in jobs:
         with backend_db.cursor() as cursor:
 
-            sql = (
-                "INSERT INTO public.account_jobs " # nosec
-                "({}) VALUES ({}) ".format(
-                ", ".join(write_columns),
-                ', '.join(['%s'] * len(write_columns)))
+            sql = "INSERT INTO public.account_jobs " "({}) VALUES ({}) ".format(  # nosec
+                ", ".join(write_columns), ', '.join(['%s'] * len(write_columns))
             )
 
             cursor.execute(sql, account_job)
@@ -147,35 +158,40 @@ def create_administrators(backend_db, admins):
     for admin in admins:
         with backend_db.cursor() as cursor:
 
-            sql = (
-                "INSERT INTO public.administrators " # nosec
-                "({}) VALUES ({}) RETURNING id;".format(
-                ", ".join(write_columns),
-                ', '.join(['%s'] * len(write_columns)))
+            sql = "INSERT INTO public.administrators " "({}) VALUES ({}) RETURNING id;".format(  # nosec
+                ", ".join(write_columns), ', '.join(['%s'] * len(write_columns))
             )
 
             cursor.execute(sql, admin)
             backend_db.commit()
 
+
+def clear_account_jobs(backend_db):
+    with backend_db.cursor() as cursor:
+        sql = "delete from public.account_jobs "
+        cursor.execute(sql)
+        backend_db.commit()
+
+
+def clear_organisations(backend_db):
+    with backend_db.cursor() as cursor:
+        sql = "delete from public.organisations "
+        cursor.execute(sql)
+        backend_db.commit()
+
+
 def create_organisation(backend_db, organisations):
-    write_columns = [
-        "label",
-        "agb_code",
-        "resolved_at"
-    ]
+    write_columns = ["id", "label", "agb_code", "resolved_at", "status"]
 
     for organisation in organisations:
         with backend_db.cursor() as cursor:
-
-            sql = (
-                "INSERT INTO public.organisations " # nosec
-                "({}) VALUES ({}) ".format(
-                ", ".join(write_columns),
-                ', '.join(['%s'] * len(write_columns)))
+            sql = "INSERT INTO public.organisations " "({}) VALUES ({}) ".format(  # nosec
+                ", ".join(write_columns), ', '.join(['%s'] * len(write_columns))
             )
 
             cursor.execute(sql, organisation)
             backend_db.commit()
+
 
 # pylint: disable=redefined-outer-name
 # pylint: disable=unused-argument
@@ -190,22 +206,24 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
         [
             None,
             12,
-            json.dumps({
-                'name': "Voornaam achternaam",
-                'email': "testgebruiker@rijksoverheid.nl",
-                'phone': "0699999999",
-                'location': "Locatienaam",
-                'street_address': "Teststraat 1",
-                'city': "Den Haag",
-                'country': "Nederland",
-                'zipcode': "1111AA"
-            }),
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                }
+            ),
             "administrators",
             "{}",
             "create",
             False,
             None,
-            None
+            None,
         ]
     ]
 
@@ -242,41 +260,39 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
 
     # Create administrator path
     # Get 'create' account jobs
-    DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
+    DatabaseReader(CreateAdminJob, error_queue, create_admin_jobs)
     wait(1)
     assert not create_admin_jobs.empty()
     assert error_queue.empty()
     create_admin_jobs.put("stop")
 
     # Create admins in harrie-4
-    Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
+    Post(CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
     wait(1)
     assert error_queue.empty()
 
     # Create zeiko administrators
     frontend_processed_jobs.put("stop")
-    DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
+    DatabaseWriter(CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
     wait(1)
+
     assert error_queue.empty()
 
     create_update_id_jobs.put("stop")
     # Update user_ids on the jobs, so that keiko can find them
-    DatabaseWriter   (CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs).run()
+    DatabaseWriter(CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs).run()
     wait(1)
     assert error_queue.empty()
 
     create_finalized_jobs.put("stop")
-    DatabaseUpdateWriter   (CreateAdminJob, error_queue, create_finalized_jobs, queue.Queue()).run()
+    DatabaseUpdateWriter(CreateAdminJob, error_queue, create_finalized_jobs, queue.Queue()).run()
     wait(1)
     assert error_queue.empty()
     wait(2)
 
     # Checking updated account jobs
     with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
-        sql = (
-            "SELECT {} FROM public.account_jobs".format(
-            ", ".join(table_columns)
-        ))
+        sql = "SELECT {} FROM public.account_jobs".format(", ".join(table_columns))
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -292,9 +308,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
 
     # Checking created administrators
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT id, email, initial_password, otp_url FROM public.administrators"
-        )
+        sql = "SELECT id, email, initial_password, otp_url FROM public.administrators"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -322,22 +336,24 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
         [
             2,
             12,
-            json.dumps({
-                'name': "Voornaam achternaam",
-                'email': "testgebruiker@rijksoverheid.nl",
-                'phone': "0699999999",
-                'location': "Locatienaam",
-                'street_address': "Teststraat 1",
-                'city': "Den Haag",
-                'country': "Nederland",
-                'zipcode': "1111AA",
-            }),
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                }
+            ),
             "administrators",
             "{}",
             "clean_initial_credentials",
             False,
             None,
-            None
+            None,
         ]
     ]
 
@@ -375,19 +391,19 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
     # Get 'clean credentials' account jobs
     clean_initial_credentials_jobs.put("stop")
-    DatabaseReader   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs)
+    DatabaseReader(CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs)
     wait(1)
     assert error_queue.empty()
 
     # Execute clean credentials jobs
     clean_initial_credentials_jobs.put("stop")
-    DatabaseWriter   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs).run()
+    DatabaseWriter(CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs).run()
     wait(1)
     assert error_queue.empty()
 
     # Resolve 'clean' jobs
     clean_finalized_jobs.put("stop")
-    DatabaseUpdateWriter   (CleanInitialCredentialsJob, error_queue, clean_finalized_jobs).run()
+    DatabaseUpdateWriter(CleanInitialCredentialsJob, error_queue, clean_finalized_jobs).run()
     wait(1)
     assert error_queue.empty()
 
@@ -405,10 +421,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
     # Checking updated account jobs
     with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
-        sql = (
-            "SELECT {} FROM public.account_jobs".format(
-            ", ".join(table_columns)
-        ))
+        sql = "SELECT {} FROM public.account_jobs".format(", ".join(table_columns))
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -427,9 +440,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
     # Checking created administrators
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT id, email, initial_password, otp_url FROM public.administrators"
-        )
+        sql = "SELECT id, email, initial_password, otp_url FROM public.administrators"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -446,6 +457,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
         # Otp url
         assert first_admin[3] is None
 
+
 # pylint: disable=redefined-outer-name
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
@@ -453,22 +465,24 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
         [
             3,
             12,
-            json.dumps({
-                'name': "Nieuwe naam",
-                'email': "testgebruiker@rijksoverheid.nl",
-                'phone': "0699999999",
-                'location': "Locatienaam",
-                'street_address': "Nieuwestraat 999",
-                'city': "Den Haag",
-                'country': "Nederland",
-                'zipcode': "1111AA",
-            }),
+            json.dumps(
+                {
+                    'name': "Nieuwe naam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Nieuwestraat 999",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                }
+            ),
             "administrators",
             "{}",
             "update",
             False,
             None,
-            None
+            None,
         ]
     ]
 
@@ -505,21 +519,21 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
     update_finalized_jobs = queue.Queue(queue_limit)
 
     # Update administrator path
-     # Get 'update details' account jobs
+    # Get 'update details' account jobs
     update_admin_jobs.put("stop")
-    DatabaseReader   (UpdateAdminJob, error_queue, update_admin_jobs)
+    DatabaseReader(UpdateAdminJob, error_queue, update_admin_jobs)
     wait(1)
     assert error_queue.empty()
 
     # Execute update details jobs
     update_admin_jobs.put("stop")
-    DatabaseWriter   (UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs).run()
+    DatabaseWriter(UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs).run()
     wait(1)
     assert error_queue.empty()
 
     # Resolve 'update details' jobs
     update_finalized_jobs.put("stop")
-    DatabaseUpdateWriter   (UpdateAdminJob, error_queue, update_finalized_jobs).run()
+    DatabaseUpdateWriter(UpdateAdminJob, error_queue, update_finalized_jobs).run()
     wait(1)
     assert error_queue.empty()
 
@@ -539,10 +553,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
 
     # Checking updated account jobs
     with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
-        sql = (
-            "SELECT {} FROM public.account_jobs".format(
-            ", ".join(table_columns)
-        ))
+        sql = "SELECT {} FROM public.account_jobs".format(", ".join(table_columns))
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -583,6 +594,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
         # Street name
         assert first_admin[6] == "Nieuwestraat 999"
 
+
 # pylint: disable=redefined-outer-name
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
@@ -592,22 +604,24 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
         [
             None,
             12,
-            json.dumps({
-                'name': "Voornaam achternaam",
-                'email': "testgebruiker@rijksoverheid.nl",
-                'phone': "0699999999",
-                'location': "Locatienaam",
-                'street_address': "Teststraat 1",
-                'city': "Den Haag",
-                'country': "Nederland",
-                'zipcode': "1111AA",
-            }),
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                }
+            ),
             "administrators",
             "{}",
             "create",
             False,
             None,
-            None
+            None,
         ]
     ]
 
@@ -624,7 +638,7 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
         "resolved_at",
         "user_table",
         "job_type",
-        "failed"
+        "failed",
     ]
 
     # First setup the needed queues
@@ -640,28 +654,25 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
 
     # Create administrator path
     # Get 'create' account jobs
-    DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
+    DatabaseReader(CreateAdminJob, error_queue, create_admin_jobs)
     wait(1)
     assert not create_admin_jobs.empty()
     assert error_queue.empty()
     create_admin_jobs.put("stop")
 
     # Create admins in harrie-4
-    Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
+    Post(CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
     wait(2)
     assert not error_queue.empty()
 
-    ErrorHandler    (error_queue)
+    ErrorHandler(error_queue)
     wait(2)
 
     assert error_queue.empty()
 
     # Checking updated account jobs
     with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
-        sql = (
-            "SELECT {} FROM public.account_jobs".format(
-            ", ".join(table_columns)
-        ))
+        sql = "SELECT {} FROM public.account_jobs".format(", ".join(table_columns))
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -678,6 +689,7 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
 
     config['DEFAULT']['harrie4_host'] = orig_host
 
+
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
@@ -686,22 +698,24 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
         [
             None,
             12,
-            json.dumps({
-                'name': "Voornaam achternaam",
-                'email': "testadmin@rijksoverheid.nl",
-                'phone': "0699999999",
-                'location': "Locatienaam",
-                'street_address': "Teststraat 1",
-                'city': "Den Haag",
-                'country': "Nederland",
-                'zipcode': "1111AA",
-            }),
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testadmin@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                }
+            ),
             "administrators",
             "{}",
             "create",
             False,
             None,
-            None
+            None,
         ]
     ]
 
@@ -740,7 +754,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
         "resolved_at",
         "user_table",
         "job_type",
-        "failed"
+        "failed",
     ]
 
     # First setup the needed queues
@@ -759,32 +773,29 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
 
     # Create administrator path
     # Get 'create' account jobs
-    DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs)
+    DatabaseReader(CreateAdminJob, error_queue, create_admin_jobs)
     wait(1)
     assert not create_admin_jobs.empty()
     assert error_queue.empty()
     create_admin_jobs.put("stop")
 
     # Create admins in harrie-4
-    Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
+    Post(CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs).run()
     wait(1)
     assert error_queue.empty()
 
     # Create zeiko administrators
     frontend_processed_jobs.put("stop")
-    DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
+    DatabaseWriter(CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs).run()
     wait(1)
     assert not error_queue.empty()
 
-    ErrorHandler    (error_queue)
+    ErrorHandler(error_queue)
     wait(2)
 
     # Checking updated account jobs
     with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
-        sql = (
-            "SELECT {} FROM public.account_jobs".format(
-            ", ".join(table_columns)
-        ))
+        sql = "SELECT {} FROM public.account_jobs".format(", ".join(table_columns))
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -804,13 +815,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 def test_create_organisation(backend_db, mock_harrie_4, wait):
     # create organisation in backend_db
-    organisations = [
-        [
-            "test locatie",
-            "12345678",
-            None
-        ]
-    ]
+    organisations = [[uuid.uuid4(), "test locatie", "12345678", None, 'created']]
     create_organisation(backend_db, organisations)
 
     queue_limit = int(config['main']['queuelimit'])
@@ -821,37 +826,28 @@ def test_create_organisation(backend_db, mock_harrie_4, wait):
 
     # Organisations
     # Read unsynchronized organisations from database
-    DatabaseReader    (CreateOrganisationJob, error_queue, unsynched_organisation_jobs)
+    DatabaseReader(CreateOrganisationJob, error_queue, unsynched_organisation_jobs)
     wait(1)
     assert not unsynched_organisation_jobs.empty()
     assert error_queue.empty()
     unsynched_organisation_jobs.put("stop")
 
     # Synchronize organisations with harrie-4 / frontend
-    Post              (CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs)
+    Post(CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs)
     wait(1)
     assert not frontend_synced_organisation_jobs.empty()
     assert error_queue.empty()
     unsynched_organisation_jobs.put("stop")
 
     # Set synchronized organisations in database
-    DatabaseUpdateWriter          (CreateOrganisationJob, error_queue, frontend_synced_organisation_jobs)
+    DatabaseUpdateWriter(CreateOrganisationJob, error_queue, frontend_synced_organisation_jobs)
     wait(1)
     assert frontend_synced_organisation_jobs.empty()
     assert error_queue.empty()
 
-    table_columns = [
-        "id",
-        "label",
-        "agb_code",
-        "resolved_at"
-    ]
-
+    table_columns = ["id", "label", "agb_code", "resolved_at"]
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT {} FROM public.organisations".format(
-            ", ".join(table_columns)
-        ))
+        sql = "SELECT {} FROM public.organisations".format(", ".join(table_columns))
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -860,3 +856,265 @@ def test_create_organisation(backend_db, mock_harrie_4, wait):
         resolved_at = results[0][3]
         assert resolved_at is not None
         assert isinstance(resolved_at, datetime)
+
+
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_create_administrator_should_not_create_when_org_isnt_created(backend_db, mock_harrie_4, wait):
+
+    organisation_id = str(uuid.uuid4())
+    # create organisation in backend_db
+    organisations = [[organisation_id, "test locatie", "12345678", None, 'created']]
+    account_jobs = [
+        [
+            None,
+            12,
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                    'organisation': organisation_id,
+                }
+            ),
+            "administrators",
+            "{}",
+            "create",
+            False,
+            None,
+            None,
+        ]
+    ]
+
+    create_organisation(backend_db, organisations)
+    create_account_jobs(backend_db, account_jobs)
+
+    sql_queue_validator_input_queue = queue.Queue()
+    output_queue = queue.Queue()
+    error_queue = queue.Queue()
+
+    DatabaseReader(CreateAdminJob, error_queue, sql_queue_validator_input_queue)
+    SqlQueueValidator(CreateAdminJob, sql_queue_validator_input_queue, output_queue, error_queue)
+
+    wait()
+
+    assert output_queue.empty()
+    assert error_queue.empty()
+
+
+# pylint: disable=redefined-outer-name too-many-arguments line-too-long
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_create_administrator_should_create_when_org_is_created(backend_db, mock_harrie_4, wait):
+
+    organisation_id = str(uuid.uuid4())
+    # create organisation in backend_db
+    organisations = [[organisation_id, "test locatie", "12345678", datetime.now(), 'created']]
+    account_jobs = [
+        [
+            None,
+            12,
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                    'organisation': organisation_id,
+                }
+            ),
+            "administrators",
+            "{}",
+            "create",
+            False,
+            None,
+            None,
+        ]
+    ]
+
+    create_organisation(backend_db, organisations)
+    create_account_jobs(backend_db, account_jobs)
+
+    sql_queue_validator_input_queue = queue.Queue()
+    output_queue = queue.Queue()
+    error_queue = queue.Queue()
+
+    DatabaseReader(CreateAdminJob, error_queue, sql_queue_validator_input_queue)
+    SqlQueueValidator(CreateAdminJob, sql_queue_validator_input_queue, output_queue, error_queue)
+
+    wait()
+
+    assert not output_queue.empty()
+    assert error_queue.empty()
+
+
+# pylint: disable=redefined-outer-name too-many-arguments line-too-long
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_create_organisation_after_creating_administor(backend_db, mock_harrie_4, wait):
+
+    clear_organisations(backend_db)
+    clear_account_jobs(backend_db)
+
+    organisation_id = str(uuid.uuid4())
+
+    organisations = [[organisation_id, "test locatie", "12345678", None, 'created']]
+    account_jobs = [
+        [
+            None,
+            12,
+            json.dumps(
+                {
+                    'name': "Voornaam achternaam",
+                    'email': "testgebruiker@rijksoverheid.nl",
+                    'phone': "0699999999",
+                    'location': "Locatienaam",
+                    'street_address': "Teststraat 1",
+                    'city': "Den Haag",
+                    'country': "Nederland",
+                    'zipcode': "1111AA",
+                    'organisation': organisation_id,
+                }
+            ),
+            "administrators",
+            "{}",
+            "create",
+            False,
+            None,
+            None,
+        ]
+    ]
+
+    threads = create_threads()
+    wait()
+
+    database_reader_create_admin_job = threads[0]
+    database_reader_create_org_job = threads[12]
+    post_create_admin_job = threads[2]
+    post_create_org_job = threads[13]
+
+    assert post_create_admin_job.in_queue.empty()
+    assert post_create_admin_job.error_queue.empty()
+
+    assert database_reader_create_admin_job.name == 'DatabaseReader'
+    assert database_reader_create_admin_job.cls.__name__ == 'CreateAdminJob'
+    assert database_reader_create_org_job.name == 'DatabaseReader'
+    assert database_reader_create_org_job.cls.__name__ == 'CreateOrganisationJob'
+    assert post_create_admin_job.name == 'Post'
+    assert post_create_admin_job.cls.__name__ == 'CreateAdminJob'
+    assert post_create_org_job.name == 'Post'
+    assert post_create_org_job.cls.__name__ == 'CreateOrganisationJob'
+
+    post_create_admin_job.stop()
+    post_create_org_job.stop()
+
+    wait()
+
+    assert post_create_admin_job.in_queue.empty()
+    assert post_create_org_job.in_queue.empty()
+
+    create_organisation(backend_db, organisations)
+    create_account_jobs(backend_db, account_jobs)
+
+    database_reader_create_admin_job.run()
+
+    wait()
+
+    assert post_create_admin_job.in_queue.empty()
+
+    with backend_db.cursor() as cursor:
+        sql = "update public.organisations " "set resolved_at = '{}'".format(datetime.now())  # nosec
+        cursor.execute(sql)
+        backend_db.commit()
+
+    wait()
+
+    database_reader_create_admin_job.run()
+
+    wait()
+
+    assert post_create_admin_job.error_queue.empty()
+    assert not post_create_admin_job.in_queue.empty()
+
+
+# pylint: disable=redefined-outer-name too-many-arguments line-too-long
+@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
+def test_update_organisation(backend_db, mock_harrie_4, wait):
+
+    clear_organisations(backend_db)
+    clear_account_jobs(backend_db)
+
+    organisation_id = str(uuid.uuid4())
+
+    organisations = [[organisation_id, "test locatie", "12345678", datetime.now(), "updated"]]
+
+    threads = create_threads()
+    wait()
+
+    database_reader_update_org_job = threads[15]
+    post_update_org_job = threads[16]
+    database_writer_update_org_job = threads[17]
+
+
+    assert post_update_org_job.in_queue.empty()
+    assert post_update_org_job.error_queue.empty()
+
+    assert database_reader_update_org_job.name == 'DatabaseReader'
+    assert database_reader_update_org_job.cls.__name__ == 'UpdateOrganisationJob'
+
+    assert post_update_org_job.name == 'Post'
+    assert post_update_org_job.cls.__name__ == 'UpdateOrganisationJob'
+
+    assert database_writer_update_org_job.name == 'DatabaseUpdateWriter'
+    assert database_writer_update_org_job.cls.__name__ == 'UpdateOrganisationJob'
+
+    post_update_org_job.stop()
+    database_writer_update_org_job.stop()
+
+    wait()
+
+    assert post_update_org_job.in_queue.empty()
+
+    create_organisation(backend_db, organisations)
+
+    database_reader_update_org_job.run()
+
+    assert post_update_org_job.error_queue.empty()
+    assert not post_update_org_job.in_queue.empty()
+
+    message = post_update_org_job.in_queue.get(timeout=1)
+    post_update_org_job.process(message)
+    post_update_org_job.out_queue.put(message)
+
+    assert post_update_org_job.error_queue.empty()
+    assert post_update_org_job.in_queue.empty()
+    assert not database_writer_update_org_job.in_queue.empty()
+
+    message = database_writer_update_org_job.in_queue.get(timeout=1)
+    database_writer_update_org_job.process(message)
+
+    assert post_update_org_job.error_queue.empty()
+    assert post_update_org_job.in_queue.empty()
+    assert database_writer_update_org_job.in_queue.empty()
+
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
+        sql = "SELECT * FROM public.organisations WHERE id = %s and status = %s"
+
+        cursor.execute(sql, [organisation_id, "ready"])
+        results = cursor.fetchall()
+
+        assert len(results) == 1
+        updated_organisation = results[0]
+
+        assert updated_organisation.get("resolved_at") is not None
+        assert updated_organisation.get("updated_at") is not None

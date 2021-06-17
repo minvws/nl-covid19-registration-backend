@@ -2,4 +2,4 @@
 [[ -d .venv ]] && source .venv/bin/activate
 [[ -f .env ]] && source .env
 
-python -m app.harrie5 redo
+python3 -m tools.redo -V null

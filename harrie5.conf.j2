@@ -227,16 +227,25 @@ wsdl_environment = dev
 certificate = {{ app.rivm_export.certificate }}
 
 [Inspections]
-api_inspections = inspection_request
+# Path to get a random audit request
+api_get_request = audit-trails/random
+# Path to post response to
+api_post_response = audit-trails
+api_get_random = inspection-requests/random
+api_inspections = inspection-requests
+decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
+                 date_of_vaccination, lot_number, location, vaccine_name,
+                 vaccination_number, agb_code, applicator, 
+                 applicator_function, selection_criterion, note, filename,
+                 row_number, type, health_declaration_notes, reason
 enrich_plugins =
-allow_plain_text = 0
-allow_all_registrants = 0
 
 [Registrants]
 api_registrants = registrants
 
 [Organisations]
 api_post_create_organisation = /organisation
+api_post_update_organisation = /organisation/entry/{}
 
 [Redis]
 host = {{ app.redis.host }}

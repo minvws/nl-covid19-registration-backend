@@ -22,6 +22,8 @@ class DatabaseWriter(DBThread):
     def process(self, message: DatabaseQuery):
         try:
             (query, values) = message.write_sql()
+            if not query:
+                return
             with self.connection.cursor() as cursor:
                 cursor.execute(query, values)
                 if hasattr(message, 'write_result'):
@@ -81,6 +83,7 @@ class DatabaseUpdateWriter(DBThread):
                     cursor.execute(query, values)
                     logging.debug('Updated record #%s with new values from %s#%s', record_id, self.cls.__name__, message.uuid)
         except Exception as error:
+            print(error)
             self.connection.rollback()
             raise Exception('Creating/updating database record') from error
         else:

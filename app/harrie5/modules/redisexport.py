@@ -50,12 +50,12 @@ class RedisExport(DBThread):
         redis_holder = self.to_redis_holder(decrypted_payload)
         redis_event_encrypted = self.encryption_service.encrypt_with_pubkey(self.pub_key, redis_event)
         redis_holder_encrypted = self.encryption_service.encrypt_with_pubkey(self.pub_key, redis_holder)
-        pipe.set(holder_hash, redis_holder_encrypted)
+        pipe.set(holder_hash.lower(), redis_holder_encrypted)
         digests = self.redis_connection.smembers(digest_hash)
         logging.debug("added holder: %s", holder_hash)
         if not digests.__contains__(str.encode(entry['digest'])):
-            pipe.sadd(events_hash, redis_event_encrypted)
-            pipe.sadd(digest_hash, entry['digest'])
+            pipe.sadd(events_hash.lower(), redis_event_encrypted)
+            pipe.sadd(digest_hash.lower(), entry['digest'])
             logging.debug("added event: %s", events_hash)
             logging.debug("added digest: %s", digest_hash)
 
@@ -110,10 +110,10 @@ class RedisExport(DBThread):
         vaccination_date = None
         dose_number = 0
         if 'first_vaccination' in vaccination and vaccination['first_vaccination'] is not None:
-            vaccination_date = vaccination['first_vaccination'].strftime("%Y:%m:%d")
+            vaccination_date = vaccination['first_vaccination'].strftime("%Y-%m-%d")
             dose_number = 1
         if 'second_vaccination' in vaccination and vaccination['second_vaccination'] is not None:
-            vaccination_date = vaccination['second_vaccination'].strftime("%Y:%m:%d")
+            vaccination_date = vaccination['second_vaccination'].strftime("%Y-%m-%d")
             dose_number = 2
         hpk_code = self.charge_number_service.get_hpk_code(vaccination['lot_number'])
         vaccination_data = {"type": "vaccination",

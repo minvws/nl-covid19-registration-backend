@@ -1,201 +1,83 @@
+import json
 import queue
 import logging
 import nacl.secret
 import nacl.utils
 import nacl.hash
-from nacl.encoding import Base64Encoder
-from .databaserowwithencryptedpayload import DatabaseRowWithEncryptedPayload
 from .apijsonget import ApiJsonGet
 from .apijsonpost import ApiJsonPost
+from app.harrie5.config import config
 from .inspectionrow import InspectionRow
+from app.harrie5.utils import jsonexport
 from .databaselogentry import DatabaseLogEntry
 from .databasecollection import DatabaseCollection
-from app.harrie5.config import config
-from app.harrie5.utils import jsonexport
+from nacl.encoding import Base64Encoder, HexEncoder
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.utils.format import compute_identity_hash
 
 
 class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection):
-    # Common
     _config_section = "Inspections"
 
-    # Get request (ApiJsonGet)
-    uuid_field = "id" # This field must be in the JSON data returned by harrie-4
-    get_endpoint = config[_config_section]['api_inspections']
-
-    # Post request (ApiJsonPost)
-    post_endpoint = config[_config_section]['api_inspections'] + "/{}"
-
-    # Log to db (DatabaseLogEntry)
-    write_table = "public.inspections"
-    write_columns = {"external_id": "uuid", "payload": "encrypted_payload", "exported_vaccinations": "list_of_rows", "failed": "failed"}
-
-    # Data
-    get_fields = ["created_at", "reason", "requester", "public_key"]
-    mandatory_get_fields = ["requester"]
-    get_data = {}
-    request_fields = ["bsn", "vaccine_name", "lot_number", "vaccination_range", "first_vaccination", "second_vaccination"]
-    request_filters = {}
-    request_modifiers = []
-
-    def list_of_rows(self):
-        result = []
-        for row in self.rows:
-            result.append(row.uuid)
-        return result
-
-    def write_sql(self):
-        sql = "INSERT INTO {} ({}) VALUES ({})".format( # nosec
-            self.write_table,
-            ", ".join(list(self.write_columns.keys())),
-            ', '.join(['%s'] * len(self.write_columns)))
-        values = []
-        for key in self.write_columns:
-            if self.write_columns[key] == "uuid":
-                values.append(self.uuid)
-            else:
-                values.append(self.__getattr__(self.write_columns[key]))
-        return sql, values
-
-    # Collection (DatabaseCollection)
     row_class = InspectionRow
+    uuid_field = "id"
+    get_endpoint = config[_config_section]['api_get_random']
+    post_endpoint = config[_config_section]['api_inspections']
 
-    # Init
     def __init__(self, uuid: str, error_queue: queue.Queue, get_response: str, **kwargs):
         super().__init__(uuid, error_queue, get_response, **kwargs)
+        self.app_name = config['DEFAULT']['app_name']
+        self.orig_request = get_response
+        self.registration = get_response['registration'].encode("ascii") # Input for decrypt SMIME
+        self._rsa_decrypted = None # Output of decrypt SMIME
+        self._ec_decrypted = None # Output of decrypy EC
 
-        try:
-            config: dict = self.__class__.config
-            self.allow_plain_text = ("allow_plain_text" in config) and (config['allow_plain_text'] == "1")
-            self.allow_all_registrants = ("allow_all_registrants" in config) and (config['allow_all_registrants'] == "1")
+        _, audit_db_raw_key = RetrieveHSMKey().retrieve_rawkey(filename='audit_db_private_key')
+        self.audit_db_private_key = nacl.public.PrivateKey(audit_db_raw_key, encoder=Base64Encoder)
+        self.audit_box = nacl.public.SealedBox(self.audit_db_private_key)
 
-            for item in self.__class__.get_fields:
-                if not item in get_response: # Check if there are no fields missing from the get response
-                    if item in self.__class__.mandatory_get_fields:
-                        raise Exception("Expected field {} not found in received data".format(item))
-                    self.get_data[item] = None
-                else:
-                    self.get_data[item] = get_response[item]
+        self.errors = []
 
-            if not "request" in get_response:
-                raise Exception("Request object not found in received data")
+    @property
+    def rsa_decrypted(self):
+        return self._rsa_decrypted
 
-            if (not self.allow_plain_text) and (not "public_key" in get_response):
-                raise Exception("Supplying a public key to encrypt against is mandatory")
+    @property
+    def query_args(self):
+        # These filters are used to build the sql query to search in the backend_db.vaccinations table
+        return [{"lot_number": self.lot_number, "year_of_birth": self.date_of_birth}]
 
-            for item in self.get_response["request"]:
-                if (not item in self.request_fields) and (not item == "filters") and (not item == "modifiers"): # Check if there are no unknown fields in the request
-                    raise Exception("Unknown field {} found in request".format(item))
+    @query_args.setter
+    def query_args(self, data):
+        pass
 
-            if "filters" in self.get_response["request"]:
-                self.request_filters = self.get_response["request"]["filters"]
-                if not isinstance(self.request_filters, dict):
-                    raise Exception("Expected the filters parameter of the request to be an object")
+    @property
+    def is_rsa_encrypted(self) -> bool:
+        """Indication if message is still RSA encrypted"""
+        return self.rsa_decrypted is None
 
-            if (not self.allow_all_registrants) and (not "registrant" in self.request_filters):
-                raise Exception("Providing a (list of) registrants as part of the filter is mandatory")
+    @property
+    def is_ec_encrypted(self) -> bool:
+        """Indication if message is still EC encrypted"""
+        return self.ec_decrypted is None
 
-            if "modifiers" in self.get_response["request"]:
-                self.request_modifiers = self.get_response["request"]["modifiers"]
-                if not isinstance(self.request_modifiers, list):
-                    raise Exception("Expected the modifiers parameter of the request to be an array")
+    @rsa_decrypted.setter
+    def rsa_decrypted(self, data):
+        self._rsa_decrypted = data
 
-            self.sql_filters, self.enc_filters = self.__class__.row_class.validate_filters(self.request_filters)
+    @property
+    def ec_decrypted(self):
+        return self._ec_decrypted
 
-            self.query_args = [self.sql_filters]  # (DatabaseQuery, via DatabaseCollection)
+    @ec_decrypted.setter
+    def ec_decrypted(self, data):
+        self._ec_decrypted = data
 
-            keyfile = self.__class__.config['encrypt_key_file']
-            try:
-                with open(keyfile, 'r') as infile:
-                    self.db_key = infile.read().strip()
-            except IOError as error:
-                raise Exception('Fatal: encrypt_key file could not be read. Aborting.') from error
-        except Exception as error:
-            self.error = error
-    # Attributes
-    def __getattr__(self, name: str) -> object:
-        if name == "payload":
-            return self.as_json(include_request = True, public_key = None)
-        if name == "encrypted_payload":
-            return self.as_json(include_request = True, public_key = self.db_key)
-        if name == "list_of_rows":
-            return self.list_of_rows()
-        if name == "failed":
-            return bool(self.error)
-        if name in self.get_data:
-            return self.get_data[name]
-        return super().__getattr__(name)
-
-    # Post result
-    def as_dict(self, *args, **kwargs):
-        output = {"id": self.uuid}
-        if not self.error:
-            export_private = "showprivate" in self.request_modifiers
-            count = 0
-            exported_rows = None
-            if ("show" in self.request_modifiers) or ("showprivate" in self.request_modifiers):
-                exported_rows = {}
-                for row in self.rows:
-                    if row.passes_filter: # Only export rows which pass the filter that checks for the content of the encrypted fields (see filter function in InspectionRow)
-                        exported_rows[getattr(row, "uuid")] = row.as_dict(export_private)
-                        count+=1
-            else:
-                exported_rows = []
-                for row in self.rows:
-                    if row.passes_filter: # Only export rows which pass the filter that checks for the content of the encrypted fields (see filter function in InspectionRow)
-                        exported_rows.append(getattr(row, "uuid"))
-                        count+=1
-            output["payload"] = {"count": count}
-            if exported_rows:
-                output["payload"]["result"] = exported_rows
-            if self.notification:
-                output['notification'] = self.notification
-            if ("include_request" in kwargs) and kwargs["include_request"]: # Only enabled when logging to the harrie-5 database
-                output["request"] = self.get_response
-        else:
-            output["error"] = self.error
-        return output
-
-    def as_json(self, *args, **kwargs):
-        data = self.as_dict(*args, **kwargs)
-        public_key = kwargs["public_key"] if "public_key" in kwargs else (self.get_data["public_key"] if "public_key" in self.get_data else None)
-        if public_key:
-            if "payload" in data:
-                data["payload"] = self._encrypt(jsonexport.dumps(data["payload"]), public_key)
-            if "request" in data:
-                data["request"] = self._encrypt(jsonexport.dumps(data["request"]), public_key)
-        elif self.allow_plain_text:
-            logging.warning("Exported unencrypted response for inspection request %s", self.uuid)
-        return jsonexport.dumps(data)
-
-    def _encrypt(self, payload, key):
-        box = nacl.secret.SecretBox(key.encode("utf-8"), encoder=Base64Encoder)
-        nonce = nacl.utils.random(nacl.secret.SecretBox.NONCE_SIZE)
-        enc_data = box.encrypt(payload.encode("utf-8"), nonce, encoder=Base64Encoder)
-        nonce = enc_data.nonce.decode()
-        ctext = enc_data.ciphertext.decode()
-        return {"nonce": nonce, "ctext": ctext}
-
-    def get_children_of_requester(self, connection):
-        if not self.requester_is_admin:
-            return [] # If the requester isn't an admin then there won't be any children
-        query = "SELECT email FROM public.registrants WHERE created_by = %s AND is_admin = false" # nosec
-        values = [self.requester_uuid]
-        result = []
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(query, values)
-                for record in cursor.fetchall():
-                    result.append(record[0])
-            connection.commit()
-        except Exception as error:
-            connection.rollback()
-            raise Exception('ERROR: failed to get children of requester') from error
-        return result # List of email addresses
-
-    def check_permission_registrant(self, connection, registrant):
-        logging.debug("Permission check for registrant {}".format(registrant))
-        query = "SELECT external_id, is_admin FROM public.registrants WHERE email = %s AND active = true AND permission_inspections = true AND (permission_inspections_until is null OR NOW() < permission_inspections_until)"  # nosec
-        values = [registrant]
+    def check_permission_administrator(self, connection, administrator):
+        logging.debug("Permission check for administrator {}".format(administrator))
+        query = "SELECT id FROM public.administrators WHERE email = %s \
+        AND is_auditor = true"  # nosec
+        values = [administrator]
         try:
             with connection.cursor() as cursor:
                 cursor.execute(query, values)
@@ -203,29 +85,155 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
                 if len(data) != 1:
                     connection.commit()
                     return False
-                self.requester_uuid = data[0][0] # One result (0) column external_id (0)
-                self.requester_is_admin = data[0][1] # One result (0) column is_admin (1)
             connection.commit()
         except Exception as error:
             connection.rollback()
-            raise Exception('ERROR: failed to check permissions for registrant') from error
+            self.errors.append('Failed to check permissions for registrant')
+            raise Exception('ERROR: failed to check permissions for administrator') from error
         return True
 
     def check_permission(self, connection):
-        if self.allow_all_registrants:
-            logging.warning("Permission check bypassed by configuration setting \"allow_all_registrants\"")
-            return True, None
-        if not self.check_permission_registrant(connection, self.requester):
-            return False, "Permission check failed because the registrant isn't permitted to execute inspection requests"
-        registrants = self.request_filters['registrant']
-        if isinstance(registrants, str):
-            registrants = [registrants]
-        if isinstance(registrants, list):
-            children = self.get_children_of_requester(connection)
-            for registrant in registrants:
-                if registrant != self.requester:
-                    if not registrant in children:
-                        return False, "Permission check failed because one of the requested registrants is not a child of the requester"
-        else:
-            raise Exception("Type of registrants filter must be string or list")
+        if not self.check_permission_administrator(connection, self.requester):
+            self.errors.append('Administrator is not allowed to create inspection requests')
+            return False, "Permission check failed because the administrator isn't permitted \
+            to execute inspection requests (is_auditor role is not set)"
         return True, None
+
+    @property
+    def filters(self):
+        # These filters will be used to search in the encrypted payload from each vaccination row
+        return {
+            "bsn": self.bsn
+        }
+
+    def _encrypt(self, payload, key):
+        if not payload:
+            payload = ""
+        box = nacl.public.SealedBox(nacl.public.PublicKey(key, encoder=Base64Encoder))
+        return box.encrypt(payload.encode(), encoder=HexEncoder).decode("utf-8")
+
+    def _encrypt_audit_db(self, value: str, encoder=Base64Encoder):
+        return self.audit_box.encrypt(value.encode(), encoder=encoder).decode()
+
+    def as_dict(self, *args, **kwargs):
+        out = {"id": self.uuid}
+        exported_rows = {}
+        count = 0
+        for row in self.rows:
+            if not row.filter(self.filters):
+                continue
+
+            exported_rows[getattr(row, "uuid")] = row.as_dict()
+            count += 1
+        out["payload"] = {"count": count}
+        if exported_rows:
+            out["payload"]["result"] = exported_rows
+
+        return out
+
+    @property
+    def decrypted_payload(self):
+        payload = self.as_dict()["payload"]
+        if "result" not in payload or payload["count"] == 0:
+            return {}
+
+        result = payload["result"]
+        data = {}
+        for key in result:
+            data = result[key]
+            break
+
+        return data
+
+    @property
+    def personhash(self):
+        data = self.decrypted_payload
+        bsn = data.get("bsn")
+        date_of_birth = data.get("date_of_birth")
+        surname = data.get("surname")
+
+        if (not bsn) or (not date_of_birth) or (not surname):
+            logging.warning("Warning missing results, returning empty hash")
+            return None
+        return compute_identity_hash(bsn, date_of_birth, surname)
+
+    def convert_to_string(self, txt):
+        if isinstance(txt, bytes):
+            return str(txt, "utf-8")
+        return txt
+
+    def write_sql(self):
+        if not self.app_name == 'ZKVI':
+            return "", []
+
+        oid = config['main']['oid']
+        data = self.decrypted_payload
+        bsn = None
+        date_of_birth = None
+        if "bsn" in data:
+            bsn = data["bsn"]
+
+        if "date_of_birth" in data:
+            date_of_birth = data.get("date_of_birth")
+
+        log = {
+            "relation": "dokterassistent",
+            "user": self.convert_to_string(self.requester),
+            "activity_code": "{},Harrie-5,030001,'Inzage eerdere vaccinatie'".format(oid),
+            "user_role": "05",
+            "source": "gebruikersinvoer+prod/harrie-5",
+            "authorization": "uzi-pas/client-cert",
+            "consent_profile": "Geen bijzonderheden",
+            "access_control": "TTTF",
+            "data": {
+                "bsn": self.convert_to_string(bsn),
+                "date_of_birth": self.convert_to_string(date_of_birth),
+                "user_email": self.convert_to_string(self.requester),
+                "user_name": self.convert_to_string(self.registrant_name),
+                "user_role_text": self.convert_to_string(self.user_role),
+                "organisation": self.convert_to_string(self.organisation),
+                "admin_email": self.convert_to_string(self.admin_email),
+                "admin_name": self.convert_to_string(self.admin_name),
+                "activity": 'Inzage eerdere vaccinatie',
+                "reason": self.convert_to_string(self.reason)
+            }
+        }
+        values = {
+            'bsn_external': self.personhash,
+            'user_email': self.convert_to_string(self.requester),
+            'request': self._encrypt_audit_db(json.dumps(log), HexEncoder),
+            'event_code': "030001",
+            'action_code': "READ",
+            'allowed_admin_view': True
+        }
+        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(", ".join(values.keys()), #nosec
+            ", ".join(['%s'] * len(values)))
+        return sql, list(values.values())
+
+    def as_json(self, *args, **kwargs):
+        # This data will be submitted back to harrie-4
+        is_failed = bool(self.errors)
+        data = self.as_dict(*args, **kwargs)
+        public_key = self.public_key
+        if is_failed:
+            data["payload"]["errors"] = self.errors
+        data["payload"] = self._encrypt(jsonexport.dumps(data["payload"]), public_key)
+        data["is_failed"] = is_failed
+
+        return jsonexport.dumps(data)
+
+    def __getattr__(self, name: str) -> object:
+        """Return a message field as property, will automatically get the
+        best result
+        """
+
+        if self.ec_decrypted is not None:
+            # EC decryption was done, look there first
+            if name in self.ec_decrypted:
+                return self.ec_decrypted[name]
+        if self.rsa_decrypted is not None:
+            # Not found in ec_decrypted, check rsa_decrypted
+            if name in self.rsa_decrypted:
+                return self.rsa_decrypted[name].encode()
+
+        return super().__getattr__(name)

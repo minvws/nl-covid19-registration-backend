@@ -1,5 +1,6 @@
 
 from typing import List
+import re
 import logging
 import queue
 import json
@@ -30,6 +31,14 @@ class Notify(HarrieThread):
                 msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
                 raise Exception(msg)
             if message.notification and self.api_notification is not None:
+
+                # The notification might contain a full HTML page. (Coming from external services)
+                # Workaround here is to grab the title with the error information
+                # TODO: Might be better to catch earlier
+                title = re.findall(r'<title>(.*?)</title>', message.notification)
+                if title:
+                    message.notification = title[0]
+
                 notification_content = {
                     'message' : message.notification,
                     'year_of_birth' : message.ec_decrypted['date_of_birth'],

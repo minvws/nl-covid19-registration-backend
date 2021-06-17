@@ -451,8 +451,8 @@ class Exporter: # pylint: disable=too-many-instance-attributes
                     amount += 1
                 except Exception as error:  # pylint: disable=broad-except
                     error_string = str(error)
-                    if len(error_string) > 64:
-                        error_string = error_string[:64] + "..."
+                    if len(error_string) > 512:
+                        error_string = error_string[:512] + "..."
                     logging.warning("could not export vaccination with id %s: %s", row_data[0], error_string)
 
         csvfile.seek(0)

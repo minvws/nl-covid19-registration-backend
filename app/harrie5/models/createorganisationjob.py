@@ -1,22 +1,8 @@
 import json
-import queue
-import logging
 from datetime import datetime
-from nacl.encoding import Base64Encoder
-import nacl.secret
-import nacl.utils
-import nacl.hash
-from .databaserowwithencryptedpayload import DatabaseRowWithEncryptedPayload
-from .apijsonget import ApiJsonGet
-from .apijsonpost import ApiJsonPost
-from .databaselogentry import DatabaseLogEntry
-from .databasecollection import DatabaseCollection
 from app.harrie5.utils import jsonexport
 from app.harrie5.config import config
-from .apijsonget import ApiJsonGet
-from .apijsonpost import ApiJsonPost
-from .databaserow import DatabaseRow
-from app.harrie5.services.hsm import RetrieveHSMKey
+
 from .userjobrow import UserJobRow
 
 
@@ -40,7 +26,7 @@ class CreateOrganisationJob(UserJobRow):
 
     @classmethod
     def sql(cls, *args):
-        sql = ("SELECT {} FROM {} WHERE (resolved_at is null)".format( # nosec
+        sql = ("SELECT {} FROM {} WHERE (resolved_at is null)".format(  # nosec
             ", ".join(cls.table_columns),
             "public.organisations"
         ))
@@ -52,7 +38,28 @@ class CreateOrganisationJob(UserJobRow):
 
     def update_sql(self, record_id):
         return (
-            "UPDATE public.organisations " # nosec
+            "UPDATE public.organisations "
             "SET resolved_at=%s "
+            "where id=%s"), [datetime.now(), record_id]
+
+    def query_log_error(self):
+        frontend_db_error = None
+        backend_db_error = None
+        if self.write_result:
+            backend_db_error = "Exception writing to database"
+        elif self.post_result:
+            frontend_db_error = str(self.post_result)
+
+        error_response = {
+            "frontend_db": frontend_db_error,
+            "backend_db": backend_db_error
+        }
+        return (
+            "UPDATE public.organisations "
+            "SET resolved_at = %s, "
+            "status = 'failed', "
+            "failed_reason = %s "
             "where id=%s"
-            ), [datetime.now(), record_id]
+        ), [datetime.now(),
+            json.dumps(error_response),
+            self.uuid]

@@ -36,7 +36,9 @@ class Post(HarrieThread):  # pylint: disable=R0903
             if hasattr(self.cls, "post_result"):
                 self.cls.post_result = "Unknown error while sending data to harrie-4"
             raise exception
-
         if hasattr(request, "post_result"):
-            request.post_result = json.loads(post_return.decode("utf-8"))
+            try:
+                request.post_result = json.loads(post_return.decode("utf-8"))
+            except ValueError:
+                request.post_result = post_return  # Already decoded in HarrieSession
         logging.debug("Posted %s#%s to endpoint %s", request.__class__.__name__, request.uuid, endpoint)

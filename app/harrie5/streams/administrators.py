@@ -1,5 +1,4 @@
 import queue
-from app.harrie5.models.createorganisationjob import CreateOrganisationJob
 from app.harrie5.config import config
 from app.harrie5.streams.stream import Stream
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
@@ -8,10 +7,12 @@ from app.harrie5.modules.post import Post
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.models.updateadminjob import UpdateAdminJob
 from app.harrie5.models.createadminjob import CreateAdminJob
+from app.harrie5.models.createorganisationjob import CreateOrganisationJob
+from app.harrie5.models.updateorganisationjob import UpdateOrganisationJob
 from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
+from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
 
-
-def start(_stream_args: list = None):
+def create_threads():
     queue_limit = int(config['main']['queuelimit'])
 
     # All jobs with errors
@@ -19,6 +20,9 @@ def start(_stream_args: list = None):
 
     # All create admin jobs
     create_admin_jobs = queue.Queue()
+
+    # Queue containing all filtered admin jobs
+    filtered_create_admin_jobs = queue.Queue()
 
     # All account jobs that contain information from the frontend (harrie-4)
     frontend_processed_jobs = queue.Queue(queue_limit)
@@ -46,47 +50,63 @@ def start(_stream_args: list = None):
 
     frontend_synced_organisation_jobs = queue.Queue(queue_limit)
 
-    threads = [
+    unsynched_update_organisation_jobs = queue.Queue(queue_limit)
+    frontend_updated_organisation_jobs = queue.Queue(queue_limit)
+
+    return [
         # Create administrator path
         # Get 'create' account jobs
-        DatabaseReader   (CreateAdminJob, error_queue, create_admin_jobs),
+        DatabaseReader(CreateAdminJob, error_queue, create_admin_jobs),
+        # Filter out admin Jobs without an existing organistaion, the organisation needs to be created first
+        SqlQueueValidator(CreateAdminJob, create_admin_jobs, filtered_create_admin_jobs),
         # Create admins in harrie-4
-        Post             (CreateAdminJob, error_queue, create_admin_jobs, frontend_processed_jobs),
+        Post(CreateAdminJob, error_queue, filtered_create_admin_jobs, frontend_processed_jobs),
         # Create zeiko administrators
-        DatabaseWriter   (CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs),
+        DatabaseWriter(CreateAdminJob, error_queue, frontend_processed_jobs, create_update_id_jobs),
         # Update user_ids on the jobs, so that keiko can find them
-        DatabaseWriter   (CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs),
+        DatabaseWriter(CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs),
         # Resolve 'create' jobs
-        DatabaseUpdateWriter   (CreateAdminJob, error_queue, create_finalized_jobs),
+        DatabaseUpdateWriter(CreateAdminJob, error_queue, create_finalized_jobs),
 
         # Clean credentials path
         # Get 'clean credentials' account jobs
-        DatabaseReader   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs),
+        DatabaseReader(CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs),
         # Execute clean credentials jobs
-        DatabaseWriter   (CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs),
+        DatabaseWriter(CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs),
         # Resolve 'clean' jobs
-        DatabaseUpdateWriter   (CleanInitialCredentialsJob, error_queue, clean_finalized_jobs),
+        DatabaseUpdateWriter(CleanInitialCredentialsJob, error_queue, clean_finalized_jobs),
 
         # Update administrator path
         # Get 'update details' account jobs
-        DatabaseReader   (UpdateAdminJob, error_queue, update_admin_jobs),
+        DatabaseReader(UpdateAdminJob, error_queue, update_admin_jobs),
         # Execute update details jobs
-        DatabaseWriter   (UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs),
+        DatabaseWriter(UpdateAdminJob, error_queue, update_admin_jobs, update_finalized_jobs),
         # Resolve 'update details' jobs
-        DatabaseUpdateWriter   (UpdateAdminJob, error_queue, update_finalized_jobs),
+        DatabaseUpdateWriter(UpdateAdminJob, error_queue, update_finalized_jobs),
 
-        # Organisations
+        # Create Organisations
         # Read unsynchronized organisations from database
-        DatabaseReader    (CreateOrganisationJob, error_queue, unsynched_organisation_jobs),
+        DatabaseReader(CreateOrganisationJob, error_queue, unsynched_organisation_jobs),
         # Synchronize organisations with harrie-4 / frontend
-        Post              (CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs),
+        Post(CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs),
         # Set synchronized organisations in database
-        DatabaseUpdateWriter          (CreateOrganisationJob, error_queue, frontend_synced_organisation_jobs),
+        DatabaseUpdateWriter(CreateOrganisationJob, error_queue, frontend_synced_organisation_jobs),
+
+        # Update Organisations
+        # Read unsynchronized organisations from database
+        DatabaseReader (UpdateOrganisationJob, error_queue, unsynched_update_organisation_jobs),
+        # Synchronize organisations with harrie-4 / frontend
+        Post (UpdateOrganisationJob, error_queue, unsynched_update_organisation_jobs, frontend_updated_organisation_jobs),
+        # Set synchronized organisations in database
+        DatabaseUpdateWriter (UpdateOrganisationJob, error_queue, frontend_updated_organisation_jobs),
 
         # Mark jobs as failed
-        ErrorHandler         (error_queue)
+        ErrorHandler(error_queue)
     ]
 
+
+def start(stream_args: list = None):  # pylint: disable=unused-argument
+    threads = create_threads()
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member
     stream = Stream(threads)
     stream.run()

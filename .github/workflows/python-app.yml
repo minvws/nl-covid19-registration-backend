@@ -71,6 +71,7 @@ jobs:
                     "app": {
                         "name": "ZKVI",
                         "salt": "XXXX",
+                        "dossier_salt": "aaaaaaaaaaaaaaaa",
                         "dossier_db_key": "secrets/dossier_db_key.pub",
                         "audit_db_key": "secrets/audit_db_key.pub",
                         "audit_db_private_key": "secrets/audit_db_key.priv",

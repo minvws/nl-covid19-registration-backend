@@ -88,6 +88,33 @@ def test_notify_process(mocker, model, harrie4_session):
     assert thread.is_alive()
     thread.stop()
 
+@pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
+def test_notify_process_html(mocker, model, harrie4_session):
+    mocker.patch('app.harrie5.modules.notify.HarrieSession', harrie4_session)
+    thread = Notify(MockModel, [Queue()])
+    assert not thread.api_notification
+    with pytest.raises(Exception) as ex:
+        thread.process(model)
+    assert str(model.uuid) in repr(ex)
+    thread.api_sync = "/echo?key=success&value=True"
+    thread.process(model)
+    thread.api_notification = "/echo"
+    thread.process(model)
+    model.notification = "<html><title>something went wrong</title><body>test</body></html>"
+    model.ec_decrypted = {
+        'date_of_birth': '2020-12-12',
+        'surname': 'test',
+        'note': 'test',
+    }
+    model.registrant = 'test'
+    model.datetime = '2020-12-12T23:59:59'
+    model.source = 'test'
+    model.row_number = 0
+    model.filename = 'test'
+    thread.process(model)
+    assert thread.is_alive()
+    thread.stop()
+
 def test_notify_nosync(mocker, model, harrie4_session):
     mocker.patch('app.harrie5.modules.notify.HarrieSession', harrie4_session)
     thread = Notify(MockModel, [Queue()])

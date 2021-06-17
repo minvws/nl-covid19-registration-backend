@@ -3,6 +3,7 @@ import os
 import queue
 import logging
 import psycopg2.extras
+import psycopg2
 import redis
 from app.harrie5.config import config
 from app.harrie5.models.databaserow import DatabaseRow
@@ -34,10 +35,12 @@ class DatabaseReader(DBThread, SleeperThread):
                         if message not in self.out_queue.queue:
                             self.out_queue.put(message)
                 self.connection.commit()
+            except psycopg2.errors.UndefinedColumn as unrecoverable_error:  # pylint: disable=no-member
+                logging.error("Unrecoverable exception occurred while selecting: %s", unrecoverable_error)
+                os._exit(1)  # pylint: disable=protected-access
             except Exception as error:
                 self.connection.rollback()
                 raise Exception('ERROR: Failed to select') from error
-
             if os.getenv("PYTEST_CURRENT_TEST"):
                 break
             self.sleep(60)
@@ -96,6 +99,7 @@ class DatabaseReaderInput(DBThread):
                 if self.collection_queue:
                     request.rows += rows
                     request.set_finished(self.name)
+                    logging.debug('Adding to collection queue')
                     self.collection_queue.put(request)
             self.connection.commit()
         except Exception as error:
