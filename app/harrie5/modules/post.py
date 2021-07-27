@@ -38,7 +38,9 @@ class Post(HarrieThread):  # pylint: disable=R0903
             raise exception
         if hasattr(request, "post_result"):
             try:
-                request.post_result = json.loads(post_return.decode("utf-8"))
-            except ValueError:
+                if hasattr(post_return, "decode"):
+                    post_return = post_return.decode("utf-8")
+                request.post_result = json.loads(post_return)
+            except (ValueError, TypeError):
                 request.post_result = post_return  # Already decoded in HarrieSession
         logging.debug("Posted %s#%s to endpoint %s", request.__class__.__name__, request.uuid, endpoint)

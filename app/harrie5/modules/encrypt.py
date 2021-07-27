@@ -66,7 +66,7 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
 
         if isinstance(message, Vaccination):
             # This should not be possible.
-            raise ValueError('Type of identification: {} is unknown. Please provide a valid type.')
+            raise ValueError('Type of identification: {} is unknown. Please provide a valid type.'.format(message.type_of_identification)) #pylint: disable=line-too-long
 
         # Default behavior, to make sure all streams work with encrypt_fields config setting.
         return self._create_payload(message, self.encrypted_fields)

@@ -14,6 +14,8 @@ from app.harrie5.modules.thread import DBThread
 from app.harrie5.services.hsm import RetrieveHSMKey
 from app.harrie5.config import config
 from app.harrie5.utils.format import compute_identity_hash
+from app.harrie5.exceptions.duplicatedigest_exception import DuplicateDigestException
+
 
 #pylint: disable=too-many-instance-attributes
 class WriteVaccinations(DBThread):
@@ -47,11 +49,19 @@ class WriteVaccinations(DBThread):
                 ret_func = cursor.fetchone
             sql += ";"
             sql = sql.format(table_name, fieldnames, fieldvalues)
+            if table_name == "vaccinations":
+                digest_sql = "SELECT id, digest FROM public.vaccinations WHERE digest='{}'".format( # nosec
+                    value_map.get("digest")
+                )
+                cursor.execute(digest_sql)
+                if cursor.fetchall():
+                    logging.warning("Duplicate digest, already processed")
+                    raise DuplicateDigestException("Duplicate digest, already processed")
             try:
                 cursor.execute(sql, tuple(value_map.values()))
             except psycopg2.IntegrityError as error:
                 self.connection.rollback()
-                raise Exception('ERROR: Duplicate digest, already processed') from error
+                raise Exception('ERROR: SQL integrity error') from error
             except Exception as error:
                 self.connection.rollback()
                 raise Exception('ERROR: While inserting data in backend_db') from error

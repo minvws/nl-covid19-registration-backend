@@ -1,6 +1,7 @@
 # pylint: skip-file
 
 import os
+import logging
 from flask import Flask, json, request, make_response, jsonify
 
 fake_request_file = 'resources/inspections/fake_inspection_request.json'
@@ -39,8 +40,8 @@ def get_response_code(code):
 
 @api.route('/echo', methods=['GET', 'POST'])
 def get_echo():
-    key = request.args.get('key', default='test', type=str)
-    value = request.args.get('value', default='test', type=str)
+    key = request.args.get('key', default="", type=str)
+    value = request.args.get('value', default="", type=str)
     code = request.args.get('code', default=200, type=int)
     if value.lower() == "false":
         value = False
@@ -56,7 +57,11 @@ def get_echo():
             return data
     else:
         resp = {}
-    resp[key] = value
+    form_data = request.form
+    if form_data and isinstance(form_data, dict):
+        resp.update(form_data)
+    if key != "" and value != "":
+        resp[key] = value
     return jsonify(resp), code
 
 if __name__ == '__main__':

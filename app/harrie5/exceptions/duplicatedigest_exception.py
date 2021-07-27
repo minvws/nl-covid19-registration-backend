@@ -1,0 +1,2 @@
+class DuplicateDigestException(Exception):
+    pass

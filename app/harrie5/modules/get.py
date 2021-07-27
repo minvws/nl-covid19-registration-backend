@@ -67,7 +67,6 @@ class Get(HarrieThread, SleeperThread):  # pylint: disable=R0903
                     _, _, exc_traceback = sys.exc_info()
                     raise Exception(msg).with_traceback(exc_traceback)
 
-
 class SimpleGet(HarrieThread, SleeperThread):  # pylint: disable=R0903
     def __init__(self, cls: ApiJsonGet, error_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
         super().__init__(out_queue=out_queue)

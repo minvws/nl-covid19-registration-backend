@@ -1,19 +1,13 @@
 import json
 import queue
-import logging
 from datetime import datetime
 from nacl.encoding import Base64Encoder
 import nacl.secret
 import nacl.utils
 import nacl.hash
-from .databaserowwithencryptedpayload import DatabaseRowWithEncryptedPayload
-from .apijsonget import ApiJsonGet
 from .apijsonpost import ApiJsonPost
-from .databaselogentry import DatabaseLogEntry
-from .databasecollection import DatabaseCollection
 from app.harrie5.utils import jsonexport
 from app.harrie5.config import config
-from .apijsonget import ApiJsonGet
 from .apijsonpost import ApiJsonPost
 from .databaserow import DatabaseRow
 from app.harrie5.services.hsm import RetrieveHSMKey

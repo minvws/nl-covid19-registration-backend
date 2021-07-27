@@ -83,7 +83,7 @@ class DatabaseUpdateWriter(DBThread):
                     cursor.execute(query, values)
                     logging.debug('Updated record #%s with new values from %s#%s', record_id, self.cls.__name__, message.uuid)
         except Exception as error:
-            print(error)
+            logging.error(error)
             self.connection.rollback()
             raise Exception('Creating/updating database record') from error
         else:

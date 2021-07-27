@@ -100,11 +100,14 @@ pytest-cov==2.11.1
     # via -r requirements-dev.in
 pytest-mock==3.5.1
     # via -r requirements-dev.in
+pytest-subtests==0.5.0
+    # via -r requirements-dev.in
 pytest==6.2.3
     # via
     #   -r requirements-dev.in
     #   pytest-cov
     #   pytest-mock
+    #   pytest-subtests
 pytz==2021.1
     # via
     #   -c requirements.txt
@@ -119,7 +122,7 @@ requests==2.25.1
     #   docker
 rope==0.19.0
     # via -r requirements-dev.in
-six==1.15.0
+six==1.16.0
     # via
     #   -c requirements.txt
     #   bandit
@@ -150,7 +153,7 @@ typing-extensions==3.7.4.3
     # via
     #   black
     #   mypy
-urllib3==1.26.4
+urllib3==1.26.5
     # via
     #   -c requirements.txt
     #   requests

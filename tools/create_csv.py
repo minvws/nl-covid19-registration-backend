@@ -102,6 +102,7 @@ class ChargeNumberService:
 
         lot_number = lot_number.upper()
         lot_number = lot_number.replace(" ", "")
+        lot_number = lot_number.replace("EMO477", "EM0477")
 
         valid_alternatives = []
         for res in self.charge_numbers:

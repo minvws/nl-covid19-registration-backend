@@ -55,12 +55,12 @@ def client_key():
         'keyid': keyid,
     }
 
-@pytest.fixture(autouse=True)
-def setup_config(mocker, harrie4_session):
-    mocker.patch.object(AuditRequest, 'get_endpoint', "echo")
-    mocker.patch.object(AuditRequest, 'post_endpoint', "echo")
-    mocker.patch('app.harrie5.modules.get.HarrieSession', harrie4_session)
-    mocker.patch('app.harrie5.modules.post.HarrieSession', harrie4_session)
+@pytest.fixture(autouse=True, scope='module')
+def setup_config(module_mocker, harrie4_session):
+    module_mocker.patch.object(AuditRequest, 'get_endpoint', "echo")
+    module_mocker.patch.object(AuditRequest, 'post_endpoint', "echo")
+    module_mocker.patch('app.harrie5.modules.get.HarrieSession', harrie4_session)
+    module_mocker.patch('app.harrie5.modules.post.HarrieSession', harrie4_session)
     orig_get = config['Audits']['api_get_request']
     orig_post = config['Audits']['api_post_response']
     config['Audits']['api_get_request'] = 'echo'
@@ -106,7 +106,7 @@ def setup_users(backend_db):
         curr.execute(sql, [admin_id+2, admin_id+2, user2, False, admin_id, True, False])
         curr.execute(sql, [admin_id+3, admin_id+3, user3, False, None, True, False])
     backend_db.commit()
-    return {
+    yield {
         "org_id": org_id,
         "admin_id": admin_id,
         "admin_email": email,
@@ -114,6 +114,9 @@ def setup_users(backend_db):
         "user2": user2,
         "user3": user3
     }
+    with backend_db.cursor() as curr:
+        curr.execute("DELETE FROM administrators; DELETE FROM registrants; DELETE FROM organisations;")
+    backend_db.commit()
 
 @pytest.fixture(autouse=True, scope='module')
 def expected_body(backend_db, ec_keys, bsn_external): #pylint: disable=redefined-outer-name
@@ -164,7 +167,10 @@ def expected_body(backend_db, ec_keys, bsn_external): #pylint: disable=redefined
         "created_at": date.today().isoformat(),
         "failed": False
     }
-    return expected
+    yield expected
+    with backend_db.cursor() as curr:
+        curr.execute("DELETE FROM audit_trails;")
+    backend_db.commit()
 
 def read_audit_trails(backend_db, email):
     sql = "SELECT * FROM audit_trails WHERE user_email = %s ORDER BY created_at DESC;"
@@ -188,7 +194,7 @@ def decrypt_ec(data, key):
     return box.decrypt(data.encode(), encoder=HexEncoder).decode()
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
-def test_nivo_1(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, caplog, setup_users):
+def test_nivo_1(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -211,7 +217,7 @@ def test_nivo_1(mocker, harrie4_session, backend_db, ec_keys, wait, expected_bod
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -330,7 +336,7 @@ def test_nivo_1(mocker, harrie4_session, backend_db, ec_keys, wait, expected_bod
     t.stop()
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
-def test_nivo_2(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, caplog, setup_users):
+def test_nivo_2(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "registrant": encrypt_ec("test@test.com", client_key['pubkey']),
@@ -351,7 +357,7 @@ def test_nivo_2(mocker, harrie4_session, backend_db, ec_keys, wait, expected_bod
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -485,7 +491,7 @@ def test_nivo_2(mocker, harrie4_session, backend_db, ec_keys, wait, expected_bod
     t.stop()
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
-def test_nivo_3(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, caplog, setup_users):
+def test_nivo_3(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "registrant": encrypt_ec("test@test.com", client_key['pubkey']),
@@ -506,7 +512,7 @@ def test_nivo_3(mocker, harrie4_session, backend_db, ec_keys, wait, expected_bod
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -645,7 +651,7 @@ def test_nivo_3(mocker, harrie4_session, backend_db, ec_keys, wait, expected_bod
     assert row_error_queue.empty()
     t.stop()
 
-def test_organisation_flow(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
+def test_organisation_flow(harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "organisation": setup_users["org_id"],
@@ -665,7 +671,7 @@ def test_organisation_flow(mocker, harrie4_session, backend_db, ec_keys, wait, c
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -795,7 +801,7 @@ def test_organisation_flow(mocker, harrie4_session, backend_db, ec_keys, wait, c
     assert row_error_queue.empty()
     t.stop()
 
-def test_aggregate_flow(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
+def test_aggregate_flow(harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "registrant": encrypt_ec("test@test.com", client_key['pubkey']),
@@ -817,7 +823,7 @@ def test_aggregate_flow(mocker, harrie4_session, backend_db, ec_keys, wait, clie
         "response": None,
         "is_aggregate": True
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -940,7 +946,7 @@ def test_aggregate_flow(mocker, harrie4_session, backend_db, ec_keys, wait, clie
     t.stop()
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_date_start(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
+def test_date_start(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
     curr_date = date.today()
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -964,7 +970,7 @@ def test_date_start(mocker, harrie4_session, backend_db, ec_keys, wait, expected
         "response": None,
         "start_date": curr_date.isoformat(),
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1044,7 +1050,7 @@ def test_date_start(mocker, harrie4_session, backend_db, ec_keys, wait, expected
     assert body["aggregate"] == expected_aggr
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_date_end(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
+def test_date_end(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
     curr_date = date.today()
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -1068,7 +1074,7 @@ def test_date_end(mocker, harrie4_session, backend_db, ec_keys, wait, expected_b
         "response": None,
         "end_date": (curr_date + timedelta(days=1)).isoformat(),
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1148,7 +1154,7 @@ def test_date_end(mocker, harrie4_session, backend_db, ec_keys, wait, expected_b
     assert body["aggregate"] == expected_aggr
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_date_start_and_end(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
+def test_date_start_and_end(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
     curr_date = date.today()
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -1173,7 +1179,7 @@ def test_date_start_and_end(mocker, harrie4_session, backend_db, ec_keys, wait, 
         "start_date": curr_date.isoformat(),
         "end_date": (curr_date + timedelta(days=1)).isoformat()
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1253,7 +1259,7 @@ def test_date_start_and_end(mocker, harrie4_session, backend_db, ec_keys, wait, 
     assert body["aggregate"] == expected_aggr
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_date_start_bad(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, setup_users):
+def test_date_start_bad(harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, setup_users):
     curr_date = date.today()
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -1277,7 +1283,7 @@ def test_date_start_bad(mocker, harrie4_session, backend_db, ec_keys, wait, clie
         "response": None,
         "start_date": (curr_date + timedelta(days=1)).isoformat(),
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1340,7 +1346,7 @@ def test_date_start_bad(mocker, harrie4_session, backend_db, ec_keys, wait, clie
     assert body["count"] == 0
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_date_end_bad(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, setup_users):
+def test_date_end_bad(harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, setup_users):
     curr_date = date.today()
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -1364,7 +1370,7 @@ def test_date_end_bad(mocker, harrie4_session, backend_db, ec_keys, wait, client
         "response": None,
         "end_date": (curr_date - timedelta(days=1)).isoformat(),
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1427,7 +1433,7 @@ def test_date_end_bad(mocker, harrie4_session, backend_db, ec_keys, wait, client
     assert body["count"] == 0
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_pagination(mocker, harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
+def test_pagination(harrie4_session, backend_db, ec_keys, wait, expected_body, client_key, bsn_external, setup_users):
     orig_limit = config['Audits']['pagination_limit']
     config['Audits']['pagination_limit'] = "1"
 
@@ -1452,7 +1458,7 @@ def test_pagination(mocker, harrie4_session, backend_db, ec_keys, wait, expected
         "keyid_server": ec_keys["keyid"],
         "response": None,
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1541,7 +1547,7 @@ def test_pagination(mocker, harrie4_session, backend_db, ec_keys, wait, expected
         "response": None,
         "request_offset": uid
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     t = SimpleGet(AuditRequest, error_queue, received_queue)
     t.wake()
@@ -1564,7 +1570,7 @@ def test_pagination(mocker, harrie4_session, backend_db, ec_keys, wait, expected
     config['Audits']['pagination_limit'] = orig_limit
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
-def test_no_logs_person(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
+def test_no_logs_person(harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     bsn = "000000000"
     surname = "fake"
@@ -1591,7 +1597,7 @@ def test_no_logs_person(mocker, harrie4_session, backend_db, ec_keys, wait, clie
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1695,7 +1701,7 @@ def test_no_logs_person(mocker, harrie4_session, backend_db, ec_keys, wait, clie
     t.stop()
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
-def test_no_logs_registrant(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
+def test_no_logs_registrant(harrie4_session, backend_db, ec_keys, wait, client_key, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "registrant": encrypt_ec("other@test.com", client_key['pubkey']),
@@ -1716,7 +1722,7 @@ def test_no_logs_registrant(mocker, harrie4_session, backend_db, ec_keys, wait, 
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1821,7 +1827,7 @@ def test_no_logs_registrant(mocker, harrie4_session, backend_db, ec_keys, wait, 
 
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_wrong_organisation(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, caplog):
+def test_wrong_organisation(harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, caplog):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "bsn": encrypt_ec(bsn_external['bsn'], client_key['pubkey']),
@@ -1844,7 +1850,7 @@ def test_wrong_organisation(mocker, harrie4_session, backend_db, ec_keys, wait, 
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -1932,7 +1938,7 @@ def test_wrong_organisation(mocker, harrie4_session, backend_db, ec_keys, wait, 
 
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_wrong_admin(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, caplog, setup_users):
+def test_wrong_admin(harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "registrant": encrypt_ec("noadmin@test.com", client_key['pubkey']),
@@ -1953,7 +1959,7 @@ def test_wrong_admin(mocker, harrie4_session, backend_db, ec_keys, wait, client_
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()
@@ -2040,7 +2046,7 @@ def test_wrong_admin(mocker, harrie4_session, backend_db, ec_keys, wait, client_
     t.stop()
 
 #pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
-def test_unimplemented_flow(mocker, harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, caplog, setup_users):
+def test_unimplemented_flow(harrie4_session, backend_db, ec_keys, wait, client_key, bsn_external, caplog, setup_users):
     caplog.set_level(logging.DEBUG)
     orig_registration = {
         "oh": "no"
@@ -2059,7 +2065,7 @@ def test_unimplemented_flow(mocker, harrie4_session, backend_db, ec_keys, wait, 
         "keyid_server": ec_keys["keyid"],
         "response": None
     }
-    mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
+    harrie4_session.json = request
 
     error_queue = Queue()
     received_queue = Queue()

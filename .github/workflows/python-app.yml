@@ -167,6 +167,7 @@ jobs:
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_events.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_events.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_export_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_export_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+          php -r '$key = base64_encode(random_bytes(32)); file_put_contents("secrets/db.key", $key);'
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
       - name: Make Coverage Badge

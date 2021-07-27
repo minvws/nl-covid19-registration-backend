@@ -5,6 +5,8 @@ import traceback
 import psycopg2
 
 from app.harrie5.config import config
+from app.harrie5.exceptions.duplicatedigest_exception import DuplicateDigestException
+
 
 # pylint: disable=bad-option-value, too-many-instance-attributes
 class HarrieThread(threading.Thread):
@@ -38,6 +40,14 @@ class HarrieThread(threading.Thread):
     def process(self, message):
         pass
 
+    def generate_notification(self, exception, message):
+        message.error = exception
+        message.notification = str(exception)
+        if self.error_queue:
+            self.error_queue.put(message)
+        elif message.error_queue:
+            message.error_queue.put(message) # backwards-compatible
+
     def run(self):
         while not self.stop_event.is_set():
             try:
@@ -54,17 +64,15 @@ class HarrieThread(threading.Thread):
                         message.set_finished(self.name)
                     message.module_stop(self.name)
                     self.put_on_out_queue(message)
+                except DuplicateDigestException as exception:
+                    logging.debug("Creating duplicate digest notification")
+                    self.generate_notification(exception, message)
                 except Exception as exception: #pylint: disable=broad-except
                     # This catches almost any thread, when we're debugging, print the stacktrace
                     logging.debug(traceback.format_exc())
                     # pylint: disable=line-too-long
                     self.logging.error("An exception occured while processing %s#%s': %s", message.__class__.__name__, message.uuid, str(exception))
-                    message.error = exception
-                    message.notification = str(exception)
-                    if self.error_queue:
-                        self.error_queue.put(message)
-                    elif message.error_queue:
-                        message.error_queue.put(message) # backwards-compatible
+                    self.generate_notification(exception, message)
                 finally:
                     self.in_queue.task_done()
             except queue.Empty:

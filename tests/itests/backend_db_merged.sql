@@ -7479,3 +7479,29 @@ ALTER TABLE  public.organisations DROP COLUMN failed;
 ALTER TABLE  public.organisations ADD COLUMN status organisation_status default 'created' NOT NULL;
 
 UPDATE public.organisations set status = 'ready';
+
+alter table public.account_jobs add column email varchar(120);
+
+CREATE TABLE public.account_job_requests (
+	id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	user_id int8 NULL,
+	external_id int8 NULL,
+	fields_data json NOT NULL,
+	user_table varchar(20) NOT NULL,
+	response_data json NOT NULL,
+	job_type type_job_type NULL,
+	failed bool NOT NULL DEFAULT false,
+	resolved_at timestamp(0) NULL,
+	created_at timestamp(0) NULL,
+	updated_at timestamp(0) NULL,
+	email varchar(120) NULL,
+	rejected_at date NULL
+);
+
+-- Permissions
+
+ALTER TABLE public.account_job_requests OWNER TO postgres;
+GRANT ALL ON TABLE public.account_job_requests TO postgres;
+GRANT ALL ON TABLE public.account_job_requests TO keiko_2;
+GRANT ALL ON TABLE public.account_job_requests TO backend_dba;
+GRANT ALL ON TABLE public.account_job_requests TO zeiko;

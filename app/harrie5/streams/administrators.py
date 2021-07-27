@@ -4,15 +4,18 @@ from app.harrie5.streams.stream import Stream
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
 from app.harrie5.modules.dbreader import DatabaseReader
 from app.harrie5.modules.post import Post
+from app.harrie5.modules.get import SimpleGet
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.models.updateadminjob import UpdateAdminJob
 from app.harrie5.models.createadminjob import CreateAdminJob
+from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
 from app.harrie5.models.createorganisationjob import CreateOrganisationJob
 from app.harrie5.models.updateorganisationjob import UpdateOrganisationJob
+from app.harrie5.models.accountjobsyncrequest import AccountJobSyncRequest
+from app.harrie5.models.resetcredentialsadminjob import ResetCredentialsAdminJob
 from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
-from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
 
-def create_threads():
+def create_threads(): # pylint: disable=too-many-locals
     queue_limit = int(config['main']['queuelimit'])
 
     # All jobs with errors
@@ -42,6 +45,11 @@ def create_threads():
     # All 'update details' jobs
     update_admin_jobs = queue.Queue()
 
+    # Reset credentials jobs
+    reset_credentials_jobs = queue.Queue()
+    reset_frontend_processed_jobs = queue.Queue(queue_limit)
+    reset_written_jobs = queue.Queue(queue_limit)
+
     # All 'update details' jobs that have been resolved
     update_finalized_jobs = queue.Queue(queue_limit)
 
@@ -53,11 +61,15 @@ def create_threads():
     unsynched_update_organisation_jobs = queue.Queue(queue_limit)
     frontend_updated_organisation_jobs = queue.Queue(queue_limit)
 
+    # Syncing account jobs from frontend_db to backend_db
+    unsynced_account_jobs = queue.Queue(queue_limit)
+    written_account_jobs = queue.Queue(queue_limit)
+
     return [
         # Create administrator path
         # Get 'create' account jobs
         DatabaseReader(CreateAdminJob, error_queue, create_admin_jobs),
-        # Filter out admin Jobs without an existing organistaion, the organisation needs to be created first
+        # Filter out admin Jobs without an existing organisation, the organisation needs to be created first
         SqlQueueValidator(CreateAdminJob, create_admin_jobs, filtered_create_admin_jobs),
         # Create admins in harrie-4
         Post(CreateAdminJob, error_queue, filtered_create_admin_jobs, frontend_processed_jobs),
@@ -84,6 +96,17 @@ def create_threads():
         # Resolve 'update details' jobs
         DatabaseUpdateWriter(UpdateAdminJob, error_queue, update_finalized_jobs),
 
+        # Reset credentials path
+        # Get 'reset credentials' account jobs
+        DatabaseReader(ResetCredentialsAdminJob, error_queue, reset_credentials_jobs),
+        # Update admins in harrie-4
+        Post(ResetCredentialsAdminJob, error_queue, reset_credentials_jobs, reset_frontend_processed_jobs),
+
+        DatabaseWriter(ResetCredentialsAdminJob, error_queue, reset_frontend_processed_jobs, reset_written_jobs),
+
+        # Update admins in backend db
+        DatabaseUpdateWriter(ResetCredentialsAdminJob, error_queue, reset_written_jobs),
+
         # Create Organisations
         # Read unsynchronized organisations from database
         DatabaseReader(CreateOrganisationJob, error_queue, unsynched_organisation_jobs),
@@ -99,6 +122,11 @@ def create_threads():
         Post (UpdateOrganisationJob, error_queue, unsynched_update_organisation_jobs, frontend_updated_organisation_jobs),
         # Set synchronized organisations in database
         DatabaseUpdateWriter (UpdateOrganisationJob, error_queue, frontend_updated_organisation_jobs),
+
+        # Sync frontend account jobs
+        SimpleGet(AccountJobSyncRequest, error_queue, unsynced_account_jobs),
+        DatabaseWriter(AccountJobSyncRequest, error_queue, unsynced_account_jobs, written_account_jobs),
+        Post(AccountJobSyncRequest, error_queue, written_account_jobs),
 
         # Mark jobs as failed
         ErrorHandler(error_queue)

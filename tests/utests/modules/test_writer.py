@@ -44,6 +44,7 @@ def dossier_vaccination():
 def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
+    cursor.fetchall.return_value = []
     monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "BRBA")
 
@@ -63,7 +64,6 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
     wait()
     if message.error:
         print(message.exception)
-    cursor.execute.assert_called_once()
 
     found_regex = cursor.execute.call_args[0][0] == RegexMatcher(r'^INSERT')
     assert found_regex, 'Expected an insert on cursor'
@@ -78,6 +78,7 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
 def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
+    cursor.fetchall.return_value = []
     monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
     monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
@@ -92,7 +93,6 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
         'bsn': '000009933',
         'surname': 'TestUserSurname',
         'date_of_birth': '2000-05-06',
-
         'vaccine_name': 'COVID-19 VACCIN PFIZER INJVLST 0,3ML',
         'lot_number': 'EJ6788',
         'first_vaccination': '2021-04-20',
@@ -115,13 +115,16 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
 
     cursor.execute.assert_called()
 
-    found_regex = cursor.execute.call_args_list[0][0][0] == RegexMatcher(r'^INSERT INTO vaccinations')
+    found_regex = cursor.execute.call_args_list[0][0][0] == RegexMatcher(r'^SELECT id, digest FROM public.vaccinations')
+    assert found_regex, 'Expected duplicated digest check on vaccinations table'
+
+    found_regex = cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^INSERT INTO vaccinations')
     assert found_regex, 'Expected an insert on cursor for vaccinations table'
 
-    found_dossiers_insert = cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^INSERT INTO dossiers')
+    found_dossiers_insert = cursor.execute.call_args_list[2][0][0] == RegexMatcher(r'^INSERT INTO dossiers')
     assert found_dossiers_insert, 'Expected an insert on cursor for dossiers table'
 
-    found_log_insert = cursor.execute.call_args_list[2][0][0] == RegexMatcher(r'^INSERT INTO audit_trails')
+    found_log_insert = cursor.execute.call_args_list[3][0][0] == RegexMatcher(r'^INSERT INTO audit_trails')
     assert found_log_insert, 'Expected an insert on cursor for audit_trails table'
 
     no_errors = cursor.execute.call_args[0][0] != RegexMatcher(r'^insert into errors ')
@@ -134,19 +137,23 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
 def test_write_message_zkvi_full_data(mock_conn, write_vaccinations, monkeypatch, dossier_vaccination):
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
+    cursor.fetchall.return_value = []
     monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
     monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
     write_vaccinations.process(dossier_vaccination)
 
-    found_regex = cursor.execute.call_args_list[0][0][0] == RegexMatcher(r'^INSERT INTO vaccinations')
+    found_regex = cursor.execute.call_args_list[0][0][0] == RegexMatcher(r'^SELECT id, digest FROM public.vaccinations')
+    assert found_regex, 'Expected duplicated digest check on vaccinations table'
+
+    found_regex = cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^INSERT INTO vaccinations')
     assert found_regex, 'Expected an insert on cursor for vaccinations table'
 
-    found_dossiers_insert = cursor.execute.call_args_list[1][0][0] == RegexMatcher(r'^INSERT INTO dossiers')
+    found_dossiers_insert = cursor.execute.call_args_list[2][0][0] == RegexMatcher(r'^INSERT INTO dossiers')
     assert found_dossiers_insert, 'Expected an insert on cursor for dossiers table'
 
-    found_log_insert = cursor.execute.call_args_list[2][0][0] == RegexMatcher(r'^INSERT INTO audit_trails')
+    found_log_insert = cursor.execute.call_args_list[3][0][0] == RegexMatcher(r'^INSERT INTO audit_trails')
     assert found_log_insert, 'Expected an insert on cursor for audit_trails table'
 
     no_errors = cursor.execute.call_args[0][0] != RegexMatcher(r'^insert into errors ')

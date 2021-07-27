@@ -162,7 +162,7 @@ def composer():
 
     compose.stop()
 
-@pytest.fixture
+@pytest.fixture(scope='session')
 def harrie4_config(composer):
     original = config['DEFAULT']['harrie4_host']
     url = "https://127.0.0.1:" + composer.get_service_port("mock-harrie4", 8000) + "/"
@@ -170,13 +170,28 @@ def harrie4_config(composer):
     yield config
     config['DEFAULT']['harrie4_host'] = original
 
-@pytest.fixture
+@pytest.fixture(scope='module')
 def harrie4_session(harrie4_config): # pylint: disable=unused-argument
     class InsecureSession(HarrieSession):
+
+        json = None
+        data = None
 
         def __init__(self):
             super().__init__()
             self.verify = False
+
+        def get(self, url, **kwargs):
+            if self.json:
+                kwargs['json'] = self.json
+            return super().get(url, **kwargs)
+
+        def post(self, url, data=None, json=None, **kwargs):
+            if self.json:
+                json = self.json
+            if self.data:
+                data = self.data
+            return super().post(url, data=data, json=json, **kwargs)
 
     session = InsecureSession
     yield session
