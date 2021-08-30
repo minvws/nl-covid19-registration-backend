@@ -30,6 +30,7 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         "resolved_at",
         "user_table",
         "job_type",
+        "email",
         "failed",
     ]
 

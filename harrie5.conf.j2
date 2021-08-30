@@ -82,6 +82,8 @@ api_post_create_user = user
 api_post_reset_user = user/reset
 api_get_unsynced_account_jobs = user/account_jobs
 api_post_sync_account_job = user/account_jobs
+api_post_activate_user = user/activate
+api_post_deactivate_user = user/deactivate
 
 [Audits]
 # Path to get a random audit request
@@ -281,3 +283,6 @@ export_initiator = {{ app.export_to_brba_job.export_initiator }}
 upload_endpoint = {{ app.export_to_brba_job.upload_endpoint}}
 client_certificate = {{ app.export_to_brba_job.client_certificate }}
 client_key = {{ app.export_to_brba_job.client_key }}
+
+[VaccineBatchSync]
+api_post_sync_vaccine_batch = /vaccine-batches

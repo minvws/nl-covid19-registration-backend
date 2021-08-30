@@ -8,12 +8,14 @@ from app.harrie5.modules.get import SimpleGet
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.models.updateadminjob import UpdateAdminJob
 from app.harrie5.models.createadminjob import CreateAdminJob
+from app.harrie5.models.activateadminjob import ActivateAdminJob
 from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
 from app.harrie5.models.createorganisationjob import CreateOrganisationJob
 from app.harrie5.models.updateorganisationjob import UpdateOrganisationJob
 from app.harrie5.models.accountjobsyncrequest import AccountJobSyncRequest
 from app.harrie5.models.resetcredentialsadminjob import ResetCredentialsAdminJob
 from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
+from app.harrie5.models.deactivateadminjob import DeactivateAdminJob
 
 def create_threads(): # pylint: disable=too-many-locals
     queue_limit = int(config['main']['queuelimit'])
@@ -64,6 +66,13 @@ def create_threads(): # pylint: disable=too-many-locals
     # Syncing account jobs from frontend_db to backend_db
     unsynced_account_jobs = queue.Queue(queue_limit)
     written_account_jobs = queue.Queue(queue_limit)
+
+    activate_admin_jobs = queue.Queue()
+    deactivate_admin_jobs = queue.Queue()
+    frontend_activate_admin_jobs = queue.Queue(queue_limit)
+    resolved_activate_admin_jobs = queue.Queue(queue_limit)
+    frontend_deactivate_admin_jobs = queue.Queue(queue_limit)
+    resolved_deactivate_admin_jobs = queue.Queue(queue_limit)
 
     return [
         # Create administrator path
@@ -122,6 +131,17 @@ def create_threads(): # pylint: disable=too-many-locals
         Post (UpdateOrganisationJob, error_queue, unsynched_update_organisation_jobs, frontend_updated_organisation_jobs),
         # Set synchronized organisations in database
         DatabaseUpdateWriter (UpdateOrganisationJob, error_queue, frontend_updated_organisation_jobs),
+
+        # Activate / Deactivate administrators jobs
+        DatabaseReader(ActivateAdminJob, error_queue, activate_admin_jobs),
+        Post(ActivateAdminJob, error_queue, activate_admin_jobs, frontend_activate_admin_jobs),
+        DatabaseWriter(ActivateAdminJob, error_queue, frontend_activate_admin_jobs, resolved_activate_admin_jobs),
+        DatabaseUpdateWriter(ActivateAdminJob, error_queue, resolved_activate_admin_jobs),
+
+        DatabaseReader(DeactivateAdminJob, error_queue, deactivate_admin_jobs),
+        Post(DeactivateAdminJob, error_queue, deactivate_admin_jobs, frontend_deactivate_admin_jobs),
+        DatabaseWriter(DeactivateAdminJob, error_queue, frontend_deactivate_admin_jobs, resolved_deactivate_admin_jobs),
+        DatabaseUpdateWriter(DeactivateAdminJob, error_queue, resolved_deactivate_admin_jobs),
 
         # Sync frontend account jobs
         SimpleGet(AccountJobSyncRequest, error_queue, unsynced_account_jobs),

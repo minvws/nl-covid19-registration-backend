@@ -7505,3 +7505,15 @@ GRANT ALL ON TABLE public.account_job_requests TO postgres;
 GRANT ALL ON TABLE public.account_job_requests TO keiko_2;
 GRANT ALL ON TABLE public.account_job_requests TO backend_dba;
 GRANT ALL ON TABLE public.account_job_requests TO zeiko;
+
+-- Datum: 27-07-2021
+-- Waarom: Administrators uitschakelen / inschakelen feature vanuit Keiko
+-- Wie: Yvo von Berg
+
+alter table public.administrators add column active boolean default true;
+
+-- Waarom: Batch codes kunnen worden ingevoerd via Keiko in backend_db en worden door harrie-5 gesynced naar harrie-4 / frontend-db.
+-- Wie: Yvo von Berg
+
+alter table public.vaccine_batches add column synced boolean default false;
+GRANT UPDATE, SELECT ON TABLE public.vaccine_batches TO zeiko;

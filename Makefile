@@ -116,3 +116,5 @@ run: venv config
 
 run-vaccinations: venv
 	@. .venv/bin/activate; . .env; python3 -m app.harrie5 vaccinations
+
+valid: lint audit

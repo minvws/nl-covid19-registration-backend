@@ -11,6 +11,12 @@ class MockValidateClass():
     def validate(self, message):  # pylint: disable=unused-argument
         return True
 
+    @property
+    def fields_data(self):
+        return {
+            "organisation": "some-uuid"
+        }
+
 
 @patch('psycopg2.connect')
 def test_pass_validate(mock_conn):

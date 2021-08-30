@@ -53,16 +53,17 @@ class AccountJobSyncRequest(Message):
         keys = list(self.write_columns.keys())
         user_id = None
         email = self.orig_request.get("email")
+        user_table = "registrants" if self.orig_request.get("user_table") == "registrants" else "administrators"
 
         with self.connection.cursor(cursor_factory = psycopg2.extras.DictCursor) as cursor:
             find_sql = (
-                "SELECT id FROM public.administrators where email='{}'".format(email) # nosec
+                "SELECT id FROM public.{} where email='{}'".format(user_table, email) # nosec
             )
             cursor.execute(find_sql)
             user_id = cursor.fetchone()
 
         if not user_id:
-            raise Exception("Unable to find {}".format(email))
+            raise Exception("Unable to find {} in table: {}".format(email, user_table))
 
         sql = (
             "INSERT INTO public.account_job_requests " # nosec
@@ -82,11 +83,11 @@ class AccountJobSyncRequest(Message):
                 "email": email
             }),
             # user table
-            "administrator",
+            user_table,
             # response_data
             json.dumps({}),
             # job_type
-            "reset_credentials",
+            self.orig_request.get("job_type"),
             # failed
             False,
             # resolved_at

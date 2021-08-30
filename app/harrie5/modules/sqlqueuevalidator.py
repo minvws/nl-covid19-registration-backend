@@ -17,9 +17,15 @@ class SqlQueueValidator(DBThread):
         self.start()
 
     def put_on_out_queue(self, message: Model):
+        # Organisation could be null / optional
+        if not message.fields_data.get("organisation"):
+            self.out_queue.put(message)
+            return
+
         with self.connection.cursor(cursor_factory=psycopg2.extras.DictCursor) as cursor:
             sql, values = message.validate_sql()
             cursor.execute(sql, values)
+
             validate_result = message.validate(cursor.fetchall())
             if validate_result:
                 self.out_queue.put(message)
