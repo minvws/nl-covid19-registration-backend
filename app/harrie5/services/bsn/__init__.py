@@ -1,11 +1,12 @@
 from typing import Tuple, Union, List, Dict
 from functools import lru_cache
-import logging
 
 from zeep.xsd import ComplexType
 
 from app.harrie5.services import AbstractSecureSOAPService
 from app.harrie5.services.bsn.models import Persoon, Adres, Resultaat, Melding, validate_bsn
+from app.harrie5.config import config
+from app.harrie5.exceptions.nosyncexception import NoSyncException
 
 _WSDL_DIRECTORY = 'resources/wsdl'
 _OPVRAGENVERIFIEREN_WSDL = 'opvragenverifieren.wsdl'
@@ -17,6 +18,18 @@ _ZOEKPADEN = [
 ]
 
 _NAMESPACE = 'ns0'
+
+_RECOVERABLE_CODES = {
+    "OR01": "Er is een fout opgetreden en deze is \
+            opgepakt door SBV-Z. Probeer het later nog \
+            eens.",
+    "MD01": "De zorgadministratie stelt \
+            meer dan het maximum \
+            aantal vragen per dag aan \
+            een webservice.",
+    "MD02": "De zorgadministratie stelt \
+            vragen te snel achter elkaar"
+}
 
 
 def _has_all_in_paths(paths: List[str], vraag: ComplexType) -> bool:
@@ -120,12 +133,17 @@ def _extract_afwijkingen(
         # fmt: on
     return result
 
+
 def _check_error_messages(response: ComplexType) -> None:
     if response.Resultaat == 'G':
         return
-
     messages: List[Melding] = []
     for melding in response.Melding:
+        # https://www.sbv-z.nl/documenten/publicaties/2019/10/22/interfacebeschrijving-initiele-vulling
+        # Page 27
+        if melding.Soort == 'F' and \
+                melding.Code in _RECOVERABLE_CODES.keys():
+            raise NoSyncException(_RECOVERABLE_CODES[melding.Code])
         # fmt: off
         # formatted on request
         messages.append(

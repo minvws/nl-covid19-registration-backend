@@ -56,7 +56,9 @@ class WriteVaccinations(DBThread):
                 cursor.execute(digest_sql)
                 if cursor.fetchall():
                     logging.warning("Duplicate digest, already processed")
+                    self.connection.rollback()
                     raise DuplicateDigestException("Duplicate digest, already processed")
+                self.connection.commit()
             try:
                 cursor.execute(sql, tuple(value_map.values()))
             except psycopg2.IntegrityError as error:

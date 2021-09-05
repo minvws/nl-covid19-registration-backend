@@ -59,7 +59,7 @@ def test_validate_args():
 
 def test_failed_request(mocker):
     def fun(_):
-        raise ValueError
+        raise NoSyncException
     mocker.patch('app.harrie5.plugins.bsn._BSN_SERVICE.request', fun)
     with pytest.raises(NoSyncException) as ex:
         validate('123456782', 'Test_Geslachtsnaam', '2000', 'bsn')

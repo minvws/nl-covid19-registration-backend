@@ -3,7 +3,6 @@ from unidecode import unidecode
 from app.harrie5.utils import format as hformat
 
 from app.harrie5.services.bsn import BSNOpvragenService
-from app.harrie5.exceptions.nosyncexception import NoSyncException
 import app.harrie5.utils.fuzzy as fuzzy
 
 regex_digits = re.compile(r'\d+$')
@@ -59,10 +58,12 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
     year_of_birth = hformat.year_of_birth(year_of_birth)
     bsn = hformat.bsn(bsn)
 
-    try:
-        bsnresult = _BSN_SERVICE.request(bsn)
-    except ValueError as error:
-        raise NoSyncException('BSN: Failed to retrieve persoon data from BSN.') from error
+    # Throws NoSyncException when SBV-Z returns a recoverable error
+    # Throws ValueError with code from SBV-Z
+    # https://www.sbv-z.nl/documenten/publicaties/2019/10/22/interfacebeschrijving-initiele-vulling
+    # Page 27
+    # Those exceptions should not happen as the can be detected before sending the request.
+    bsnresult = _BSN_SERVICE.request(bsn)
 
     if bsnresult['Geboortedatum'].Werkelijk[:4] != year_of_birth:
         raise Exception('BSN: Failed because year of birth not identical.')
