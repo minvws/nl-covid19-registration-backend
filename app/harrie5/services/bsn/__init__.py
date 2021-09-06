@@ -139,7 +139,7 @@ def _check_error_messages(response: ComplexType) -> None:
         return
     messages: List[Melding] = []
     for melding in response.Melding:
-        # https://www.sbv-z.nl/documenten/publicaties/2019/10/22/interfacebeschrijving-initiele-vulling
+        # https://www.sbv-z.nl/binaries/sbv-z/documenten/publicaties/2017/11/6/interfacebeschrijving-sbv-z/Interfacebeschrijving+SBV-Z+XIS+versie+9.pdf
         # Page 27
         if melding.Soort == 'F' and \
                 melding.Code in _RECOVERABLE_CODES.keys():

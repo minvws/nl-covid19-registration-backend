@@ -186,7 +186,7 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         self.key_file.write(key)
         self.key_file.flush()
 
-        self.exporter = dut.Exporter("ZHVtbXk=", mock_box, self.mock_conn,
+        self.exporter = dut.Exporter(mock_box, self.mock_conn,
                                      datetime.strptime("2020-01-01", "%Y-%m-%d").date(),
                                      mock_bsn, mock_charge, mock_postcode)
 

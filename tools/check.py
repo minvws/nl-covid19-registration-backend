@@ -1,6 +1,5 @@
 #!/bin/env python3
 
-import base64
 import copy
 import json
 import argparse
@@ -81,18 +80,14 @@ class Row:
                                                    "WHERE " if wheres else "", " AND ".join(wheres), myamount),
                 mysearch)
 
-    def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox, mybsn_service: BSNOpvragenService, row_data):
+    def __init__(self, mybox: nacl.secret.SecretBox, mybsn_service: BSNOpvragenService, row_data):
         self._bsn_service = mybsn_service
         self.row = dict(zip(Row.table_columns, row_data))
-        self.decrypted = self._decrypt(mykeyid, mybox)
+        self.decrypted = self._decrypt(mybox)
 
-    def _decrypt(self, mykeyid, mybox) -> dict:
+    def _decrypt(self, mybox) -> dict:
         payload = self.row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
-        myhexkeyid = "".join(format(x, '02x') for x in base64.b64decode(mykeyid))
-        if payload['keyid'] != mykeyid and payload['keyid'] != myhexkeyid:
-            print('payload keyid: {}'.format(payload['keyid']))
-            raise ValueError('cannot decrypt; mismatching keyid')
         decrypted_json = mybox.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
 
@@ -132,7 +127,7 @@ class Query:
             cursor.execute(mysql, values)
             for row_data in cursor.fetchall():
                 try:
-                    rows.append(Row(self.keyid, self.box, self.bsn_service, row_data))
+                    rows.append(Row(self.box, self.bsn_service, row_data))
                 except Exception as error:  # pylint: disable=broad-except
                     logging.warning("could not process vaccination with id %s: %s",row_data[0],
                         str(error))

@@ -1,5 +1,4 @@
 #!/bin/env python3
-import base64
 import json
 import argparse
 import csv
@@ -169,11 +168,11 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
                 " WHERE type_of_identification IN ({})"
                 " AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id AND dpv210 = {})"
                 " AND validated = TRUE;".format(", ".join(cls.table_columns),
-                "'no-opt-in','bescas','sedula','bsn','zorgnummer'" if dpv210 else
+                "'no-opt-in','bescas','sedula','zorgnummer'" if dpv210 else
                 ("'dossier_vaccination'" if zkvi_dossier else "'bsn'"),
                 "true" if dpv210 else "false"))
 
-    def __init__(self, mykeyid: str, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
+    def __init__(self, mybox: nacl.secret.SecretBox,  # pylint: disable=too-many-arguments
                  mybsn_service: BSNOpvragenService, mycharge_number_service: ChargeNumberService,
                  mypostcode2_service: Postcode2Service, row_data, first_ever):
         self._bsn_service = mybsn_service
@@ -182,17 +181,14 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
 
         self._row = dict(zip(ExportRow.table_columns, row_data))
         self._box = mybox
-        self._decrypted = self._decrypt(mykeyid)
+        self._decrypted = self._decrypt()
 
         self.first_ever = first_ever
         self.failed = False
 
-    def _decrypt(self, mykeyid) -> dict:
+    def _decrypt(self) -> dict:
         payload = self._row['payload']
         nonce = Base64Encoder.decode(payload['nonce'])
-        myhexkeyid = "".join(format(x, '02x') for x in base64.b64decode(mykeyid))
-        if payload['keyid'] != mykeyid and payload['keyid'] != myhexkeyid:
-            raise ValueError('cannot decrypt; mismatching keyid')
         decrypted_json = self._box.decrypt(payload['ctext'], nonce, encoder=Base64Encoder).decode()
         return json.loads(decrypted_json)
 
@@ -408,11 +404,10 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
 
 
 class Exporter: # pylint: disable=too-many-instance-attributes
-    def __init__(self, mykeyid, mybox, myconn,   # pylint: disable=too-many-arguments
+    def __init__(self, mybox, myconn,   # pylint: disable=too-many-arguments
                  first_ever, mybsn_service: BSNOpvragenService,
                  mycharge_number_service: ChargeNumberService,
                  mypostcode2_service: Postcode2Service):
-        self.keyid = mykeyid
         self.box = mybox
         self.conn = myconn
         self.first_ever = first_ever
@@ -439,7 +434,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
             self.conn.commit()
             for row_data in rows:
                 try:
-                    row = ExportRow(self.keyid, self.box, self.bsn_service, self.charge_number_service,
+                    row = ExportRow(self.box, self.bsn_service, self.charge_number_service,
                                     self.postcode2_service, row_data, self.first_ever)
                     row.validate()
                     if zkvi_dossier and not row.rivm_opt_in():
@@ -572,7 +567,7 @@ def main():
         sys.exit(1)
 
     # Load keys
-    keyid, key = RetrieveHSMKey().rawkey_from_file(filename_ini_value='encrypt_key_file')
+    _, key = RetrieveHSMKey().rawkey_from_file(filename_ini_value='encrypt_key_file')
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
     conn = psycopg2.connect(**{
@@ -582,7 +577,7 @@ def main():
         if k not in config.defaults()
     })
 
-    exporter = Exporter(keyid, box, conn, first_ever, BSNOpvragenService(), ChargeNumberService(conn), Postcode2Service(conn))
+    exporter = Exporter(box, conn, first_ever, BSNOpvragenService(), ChargeNumberService(conn), Postcode2Service(conn))
     exported_at = datetime.now().replace(tzinfo=datetime.now().astimezone().tzinfo)
     exported_res = exporter.export(exported_at, args.dpv210, args.dossier)
     data, ids, total_vaccinations = exported_res['data'], exported_res['ids'], exported_res['total_rows']

@@ -60,10 +60,12 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
 
     # Throws NoSyncException when SBV-Z returns a recoverable error
     # Throws ValueError with code from SBV-Z
-    # https://www.sbv-z.nl/documenten/publicaties/2019/10/22/interfacebeschrijving-initiele-vulling
+    # https://www.sbv-z.nl/binaries/sbv-z/documenten/publicaties/2017/11/6/interfacebeschrijving-sbv-z/Interfacebeschrijving+SBV-Z+XIS+versie+9.pdf
     # Page 27
-    # Those exceptions should not happen as the can be detected before sending the request.
-    bsnresult = _BSN_SERVICE.request(bsn)
+    try:
+        bsnresult = _BSN_SERVICE.request(bsn)
+    except ValueError as value_error:
+        raise Exception("Unable to validate against given bsn.") from value_error
 
     if bsnresult['Geboortedatum'].Werkelijk[:4] != year_of_birth:
         raise Exception('BSN: Failed because year of birth not identical.')
