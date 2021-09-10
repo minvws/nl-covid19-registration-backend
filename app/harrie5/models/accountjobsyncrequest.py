@@ -65,7 +65,7 @@ class AccountJobSyncRequest(Message):
             if not user_id:
                 self.connection.rollback()
                 raise Exception("Unable to find {} in table: {}".format(email, user_table))
-
+            self.connection.commit()
 
         sql = (
             "INSERT INTO public.account_job_requests " # nosec

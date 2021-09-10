@@ -3,7 +3,7 @@ SHELL = bash
 
 pysrcdirs = app/ tests/
 bin = .venv/bin
-env = env PATH=${bin}:$$PATH
+env = env PATH="${bin}:$$PATH"
 
 help: ## Show this help.
 	@# Create a simple helptext for make targets.
@@ -16,7 +16,6 @@ help: ## Show this help.
 
 venv: .venv/make_venv_complete ## Create virtual environment
 .venv/make_venv_complete:
-	${MAKE} clean
 	python3 -m venv .venv
 	. .venv/bin/activate && ${env} pip install -U pip
 	. .venv/bin/activate && ${env} pip install -Ur requirements.txt

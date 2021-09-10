@@ -1,7 +1,7 @@
 name: Rebuild python virtual env
 
 on:
-  create:
+  push:
     tags:
       - v*
   push:

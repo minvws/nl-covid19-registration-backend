@@ -45,7 +45,6 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
     cursor.fetchall.return_value = []
-    monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "BRBA")
 
     error_queue = queue.Queue()
@@ -79,7 +78,6 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
     cursor.fetchall.return_value = []
-    monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
     monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
@@ -138,7 +136,6 @@ def test_write_message_zkvi_full_data(mock_conn, write_vaccinations, monkeypatch
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
     cursor.fetchall.return_value = []
-    monkeypatch.setattr(WriteVaccinations, "connection", mock_conn)
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
     monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
