@@ -1,9 +1,11 @@
+---
+
 name: Notify RDObeheer on config-changes
 
 on:
   push:
-    branches: [ main, master ]
-    paths: [ 'harrie5.conf.j2', ]
+    branches: [main, master, develop]
+    paths: ['harrie5.conf.j2']
 
 jobs:
   build:
