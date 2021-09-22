@@ -13,7 +13,7 @@ source .venv/bin/activate
 # Created files only have to be readable by the owner.
 umask 077
 
-FILENAME=$CSV_DIR/AD-B0001-$(date +%Y%m%d%H%M).csv.smime
+FILENAME=$CSV_DIR/AD_B0001-$(date +%Y%m%d%H%M).csv.smime
 
 # Generate the export file.
 python -m tools.create_csv --dpv210 --encrypt --output $FILENAME

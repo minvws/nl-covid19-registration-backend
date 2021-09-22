@@ -61,10 +61,13 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
     write_vaccinations.process(message)
 
     wait()
+
     if message.error:
         print(message.exception)
 
     found_regex = cursor.execute.call_args[0][0] == RegexMatcher(r'^INSERT')
+    if not found_regex:
+        print(cursor.execute.call_args[0])
     assert found_regex, 'Expected an insert on cursor'
 
     no_errors = cursor.execute.call_args[0][0] != RegexMatcher(r'^insert into errors ')

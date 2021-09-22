@@ -1039,7 +1039,6 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
     assert error_queue.empty()
     assert not unsynced_account_jobs.empty()
     thread.stop()
-    thread.wake()
 
     thread = DatabaseWriter(AccountJobSyncRequest, error_queue, unsynced_account_jobs, written_account_jobs)
     wait(2)
