@@ -27,7 +27,7 @@ class VaccinationNumberTest(TestCase):
         with self.assertRaises(ValueError):
             transform('pipo', 'clown')
         with self.assertRaises(ValueError):
-            transform('pipo', 3)
+            transform('pipo', 0)
 
     def runTest(self):  # pylint: disable=invalid-name
         """Required, makes that every test is run"""

@@ -147,7 +147,8 @@ class ChargeNumberService:
 
 class ExportRow: #pylint: disable=too-many-instance-attributes
     table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth",
-                     "selection_criterion", "first_vaccination", "second_vaccination", "type_of_identification"]
+                     "selection_criterion", "first_vaccination", "second_vaccination", "additional_vaccination",
+                     "type_of_identification"]
     csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
                        "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
                        "selectie_criterium"]
@@ -296,9 +297,18 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
     def _get_second_vaccination(self):
         return self._row["second_vaccination"]
 
+    def _get_additional_vaccination(self):
+        return self._row["additional_vaccination"]
+
+    def _get_vaccination_number(self):
+        return self._row["vaccination_number"]
+
     def _get_vaccination_number(self):
         first = self._get_first_vaccination()
         second = self._get_second_vaccination()
+        additional = self._get_additional_vaccination()
+        if additional:
+            return self._get_vaccination_number()
         if first and (not second):
             return 1
         if (not first) and second:

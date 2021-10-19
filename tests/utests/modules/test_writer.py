@@ -105,7 +105,8 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
         'user_role': 'admin',
         'organisation': 'BRBA',
         'admin_email': 'testadmin@test.test',
-        'admin_name': 'test admin'
+        'admin_name': 'test admin',
+        'additional_vaccination': ''
     }
 
     write_vaccinations.process(message)

@@ -7517,3 +7517,10 @@ alter table public.administrators add column active boolean default true;
 
 alter table public.vaccine_batches add column synced boolean default false;
 GRANT UPDATE, SELECT ON TABLE public.vaccine_batches TO zeiko;
+
+-- Datum: 19-10-2021
+-- Waarom: Meerdere vaccinaties (derde prik en meer)
+-- Wie: Yvo von Berg
+alter table public.vaccinations add column vaccination_number int NULL DEFAULT 0;
+alter table public.vaccinations add column additional_vaccination date null;
+alter table public.vaccinations add column booster bool DEFAULT false;

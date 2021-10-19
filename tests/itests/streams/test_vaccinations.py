@@ -115,6 +115,7 @@ def vaccination_requests(bsn, admin, backend_db):
         "admin_email": admin['email'],
         "admin_name": "admin",
         "registrant_name": "admin",
+        "vaccination_number_3_booster": ""
     }
 
     no_opt_in = copy.deepcopy(base_data)
@@ -132,7 +133,10 @@ def vaccination_requests(bsn, admin, backend_db):
     sedula["type"] = "sedula"
     sedula["zorgnummer"] = "1234"
 
-    requests = [base_data, no_opt_in, bescas, sedula]
+    third_vaccination = copy.deepcopy(base_data)
+    third_vaccination["vaccination_number"] = "3"
+
+    requests = [base_data, no_opt_in, bescas, sedula, third_vaccination]
 
     for i, request in enumerate(requests):
         now = datetime.now()

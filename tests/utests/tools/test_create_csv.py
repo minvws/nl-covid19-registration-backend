@@ -96,6 +96,7 @@ class TestCreateCsv(unittest.TestCase):
                 1,
                 datetime.strptime("2021-02-01", "%Y-%m-%d").date(),
                 None,
+                None,
                 "bsn"
             ],
             [
@@ -119,6 +120,7 @@ class TestCreateCsv(unittest.TestCase):
                 2021,
                 2,
                 datetime.strptime("2021-01-02", "%Y-%m-%d").date(),
+                None,
                 None,
                 "bsn"
             ]

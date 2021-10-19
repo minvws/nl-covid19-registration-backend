@@ -222,6 +222,9 @@ if __name__ == '__main__':
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
     parser.add_argument('-1', '--first', help='First vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
     parser.add_argument('-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
+    parser.add_argument('-ad', '--additional', help='Additional vaccination (YYYY-MM-DD)', default=None, type=str,
+                        required=False)
+    parser.add_argument('-nu', '--number', help='Vaccination number', default=None, type=str, required=False)
     parser.add_argument('-g', '--gender', help='Gender', default=None, type=str, required=False)
     parser.add_argument('-P', '--locationpostal', help='Postal code digits of vaccination location',
                         default=None, type=int, required=False)
@@ -262,6 +265,7 @@ if __name__ == '__main__':
                   "year_of_birth": "year",
                   "first_vaccination": "first",
                   "second_vaccination": "second",
+                  "vaccination_number": "number",
                   "gender": "gender",
                   "postal_code_digits": "postal",
                   "vaccination_location_postal_code_digits": "locationpostal",
@@ -269,6 +273,7 @@ if __name__ == '__main__':
                   "region": "region",
                   "type_of_identification": "identification",
                   "validated": "uncheckedrecords",
+                  "additional_vaccination": "additional",
                   }
     decsearchlist = {"date_of_vaccination": "dateofvaccination",
                      "date_of_birth": "dateofbirth",
