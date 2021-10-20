@@ -15,6 +15,7 @@ class AccountJobSyncRequest(Message):
     post_endpoint = config[_config_section]['api_post_sync_account_job']
     uuid_field = "id"
     query_args = []
+    failed = False
 
     write_columns = {
         "id": "id",
@@ -46,8 +47,16 @@ class AccountJobSyncRequest(Message):
 
     def as_json(self, *args):
         return jsonexport.dumps({
-            "id": self.uuid
+            "id": self.uuid,
+            "failed": self.failed
         })
+
+    def query_log_error(self):
+        return (
+            "UPDATE public.account_job_requests "
+            "SET rejected_at=%s "
+            "where id=%s"
+        ), [datetime.now(), self.uuid]
 
     def write_sql(self):
         keys = list(self.write_columns.keys())
@@ -64,7 +73,9 @@ class AccountJobSyncRequest(Message):
 
             if not user_id:
                 self.connection.rollback()
-                raise Exception("Unable to find {} in table: {}".format(email, user_table))
+                self.failed = True
+                logging.error("Unable to find {} in table: {}".format(email, user_table))
+                return "", []
             self.connection.commit()
 
         sql = (
