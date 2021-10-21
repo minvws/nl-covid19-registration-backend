@@ -49,11 +49,12 @@ class ChargeNumberService:
             for row in self.charge_numbers
         }
 
-    def to_valid_lot_number(self, lot_number: str) -> str:
+    def to_valid_lot_number(self, lot_number: str, case_insensitive: bool = False) -> str:
         if not lot_number:
             raise ValueError('cannot convert empty batch number to valid batch number')
 
-        lot_number = lot_number.upper()
+        if case_insensitive:
+            lot_number = lot_number.upper()
         lot_number = lot_number.replace(" ", "")
         lot_number = lot_number.replace("EMO0", "EM0")
         lot_number = lot_number.replace("EMO", "EM0")
