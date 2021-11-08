@@ -99,7 +99,6 @@ class ChargeNumberService:
         if not lot_number:
             raise ValueError('cannot convert empty batch number to valid batch number')
 
-        lot_number = lot_number.upper()
         lot_number = lot_number.replace(" ", "")
         lot_number = lot_number.replace("EMO477", "EM0477")
 
