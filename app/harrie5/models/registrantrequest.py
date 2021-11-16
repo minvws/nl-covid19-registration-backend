@@ -12,10 +12,10 @@ class RegistrantRequest(ApiJsonGet, ApiJsonPost):
 
     # Get request (ApiJsonGet)
     uuid_field = "id" # This field must be in the JSON data returned by harrie-4
-    get_endpoint = config[_config_section]['api_registrants']
+    get_endpoint = config[_config_section]['api_registrants_get']
 
     # Post request (ApiJsonPost)
-    post_endpoint = config[_config_section]['api_registrants'] + "/{}"
+    post_endpoint = config[_config_section]['api_registrants_post_sync']
 
     # Database
     table = "public.registrants"

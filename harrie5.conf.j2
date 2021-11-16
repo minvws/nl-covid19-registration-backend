@@ -246,7 +246,8 @@ decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
 enrich_plugins =
 
 [Registrants]
-api_registrants = registrants
+api_registrants_get = registrants/random
+api_registrants_post_sync = registrants/entry/{}/mark
 
 [Organisations]
 api_post_create_organisation = /organisation
