@@ -75,6 +75,32 @@ class TestCreateCsv(unittest.TestCase):
         })
         self.mock_conn = MockDatabaseConnection([
             [
+                9997,
+                "mockUUID#1",
+                "mockLotNumber#1",
+                "123456789",
+                {
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-02-01",
+                            "bsn": "123456789",
+                            "surname": "de Vries",
+                            "date_of_birth": "2021",
+                            "location": "Duckstad"
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk="
+                },
+                2021,
+                1,
+                datetime.strptime("2021-02-01", "%Y-%m-%d").date(),
+                None,
+                None,
+                "bsn",
+                1
+            ],
+            [
                 9998,
                 "mockUUID#1",
                 "mockLotNumber#1",
@@ -97,7 +123,8 @@ class TestCreateCsv(unittest.TestCase):
                 datetime.strptime("2021-02-01", "%Y-%m-%d").date(),
                 None,
                 None,
-                "bsn"
+                "bsn",
+                None
             ],
             [
                 9999,
@@ -122,7 +149,8 @@ class TestCreateCsv(unittest.TestCase):
                 datetime.strptime("2021-01-02", "%Y-%m-%d").date(),
                 None,
                 None,
-                "bsn"
+                "bsn",
+                None
             ]
         ])
         mock_box = MockBox()
@@ -203,7 +231,7 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         )
         self.assertEqual(data, expected_data)
         self.assertEqual(ids, [9998,9999])
-        self.assertEqual(total_rows, 2)
+        self.assertEqual(total_rows, 3)
         self.exporter.mark([], 0, "", "", False) # Dummy mark to write the audit trails
         self.assertTrue(self.mock_conn.history[-1][0] == RegexMatcher(r'^INSERT INTO audit_trails'))
 
@@ -218,7 +246,7 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         )
         self.assertEqual(data, expected_data)
         self.assertEqual(ids, [9998,9999])
-        self.assertEqual(total_rows, 2)
+        self.assertEqual(total_rows, 3)
 
     def test_mark(self):
         self.mock_conn.history = []

@@ -147,7 +147,7 @@ class ChargeNumberService:
 class ExportRow: #pylint: disable=too-many-instance-attributes
     table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth",
                      "selection_criterion", "first_vaccination", "second_vaccination", "additional_vaccination",
-                     "type_of_identification"]
+                     "type_of_identification", "booster"]
     csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
                        "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
                        "selectie_criterium"]
@@ -368,6 +368,9 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
             return 1 # Vaccinatieschema afgerond
         raise ValueError("Invalid vaccination number (" + str(vaccination_number) + ")," +
                          "last vaccination for lot is " + str(last_vaccination_number))
+
+    def _validate_no_booster(self):
+        assert self._row["booster"] != 1  # nosec: assert_used
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
