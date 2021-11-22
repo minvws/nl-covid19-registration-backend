@@ -74,12 +74,13 @@ class TestCreateCsv(unittest.TestCase):
             })
         })
         self.mock_conn = MockDatabaseConnection([
+            # First vaccination (vaccination number 1)
             [
-                9997,
-                "mockUUID#1",
-                "mockLotNumber#1",
-                "123456789",
-                {
+                9998, # id
+                "mockUUID#1", # external_id
+                "mockLotNumber#1", # lot_number
+                "123456789", # agb_code
+                { # payload
                     "ctext": json.dumps(
                         {
                             "date_of_vaccination": "2021-02-01",
@@ -92,46 +93,22 @@ class TestCreateCsv(unittest.TestCase):
                     "nonce": "bW9jawo=",
                     "keyid": "ZHVtbXk="
                 },
-                2021,
-                1,
-                datetime.strptime("2021-02-01", "%Y-%m-%d").date(),
-                None,
-                None,
-                "bsn",
-                1
-            ],
-            [
-                9998,
-                "mockUUID#1",
-                "mockLotNumber#1",
-                "123456789",
-                {
-                    "ctext": json.dumps(
-                        {
-                            "date_of_vaccination": "2021-02-01",
-                            "bsn": "123456789",
-                            "surname": "de Vries",
-                            "date_of_birth": "2021",
-                            "location": "Duckstad"
-                        }
-                    ),
-                    "nonce": "bW9jawo=",
-                    "keyid": "ZHVtbXk="
-                },
-                2021,
-                1,
-                datetime.strptime("2021-02-01", "%Y-%m-%d").date(),
-                None,
-                None,
-                "bsn",
+                2021, # year_of_birth
+                1, # selection_criterion
+                datetime.strptime("2021-02-01", "%Y-%m-%d").date(), # first_vaccination
+                None, # second_vaccination
+                None, # additional vaccination
+                1, # vaccination number
+                "bsn", # type_of_identification
                 None
             ],
+            # Second vaccination (vaccination number 2)
             [
-                9999,
-                "mockUUID#2",
-                "mockLotNumber#2",
-                "987654321",
-                {
+                9999, # id
+                "mockUUID#2", # external_id
+                "mockLotNumber#2", # lot_number
+                "987654321", # agb_code
+                { # payload
                     "ctext": json.dumps(
                         {
                             "date_of_vaccination": "2021-01-02",
@@ -144,14 +121,99 @@ class TestCreateCsv(unittest.TestCase):
                     "nonce": "bW9jawo=",
                     "keyid": "ZHVtbXk="
                 },
-                2021,
-                2,
-                datetime.strptime("2021-01-02", "%Y-%m-%d").date(),
-                None,
-                None,
-                "bsn",
+                2021, # year_of_birth
+                2, # selection_criterion
+                None, # first_vaccination
+                datetime.strptime("2021-01-02", "%Y-%m-%d").date(), # second_vaccination
+                None, # additional vaccination
+                2, # vaccination_number
+                "bsn", # type_of_identification
                 None
-            ]
+            ],
+            # Additional vaccination (vaccination number 3 or more)
+            [
+                9299, # id
+                "mockUUID#3", # external_id
+                "mockLotNumber#3", # lot_number
+                "987654321", # agb_code
+                { # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-02",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael"
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk="
+                },
+                2021, # year_of_birth
+                2, # selection_criterion
+                None, # first_vaccination
+                None, # second_vaccination
+                datetime.strptime("2021-01-02", "%Y-%m-%d").date(), # additional vaccination
+                3, # vaccination_number
+                "bsn", # type_of_identification
+                None
+            ],
+            # Additional vaccination with booster
+            [
+                9399,  # id
+                "mockUUID#3",  # external_id
+                "mockLotNumber#3",  # lot_number
+                "987654321",  # agb_code
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-02",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael"
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk="
+                },
+                2021,  # year_of_birth
+                2,  # selection_criterion
+                None,  # first_vaccination
+                None,  # second_vaccination
+                datetime.strptime("2021-01-02", "%Y-%m-%d").date(),  # additional vaccination
+                3,  # vaccination_number
+                "bsn",  # type_of_identification
+                True # with booster
+            ],
+            # Broken vaccination entry:
+            [
+                9199, # id
+                "mockUUID#4", # external_id
+                "mockLotNumber#4", # lot_number
+                "987654321", # agb_code
+                { # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-02",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael"
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk="
+                },
+                2021, # year_of_birth
+                2, # selection_criterion
+                None, # first_vaccination
+                None, # second_vaccination
+                None, # additional vaccination
+                0, # vaccination_number
+                "bsn", # type_of_identification
+                None
+            ],
         ])
         mock_box = MockBox()
         mock_bsn = MockBSNOpvragenService()
@@ -225,13 +287,16 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         data, ids, total_rows = exported_res['data'], exported_res['ids'], exported_res['total_rows']
 
         expected_data = (
-            "Header;CIMS-1.0;B0001;197001010000;2\n"
-            "123456789;;01-01-1970;;;de Vries;;;;01-02-2021;2924528;mockLotNumber#1;123456789;1\n"
-            "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#2;987654321;2\n"
+            "Header;CIMS-2.0;B0001;197001010000;4\n"
+            "123456789;;01-01-1970;;;de Vries;;;;01-02-2021;2924528;mockLotNumber#1;123456789;1;\n"
+            "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#2;987654321;2;\n"
+            "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#3;987654321;2;\n"
+            "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#3;987654321;2;BS01\n"
         )
+
         self.assertEqual(data, expected_data)
-        self.assertEqual(ids, [9998,9999])
-        self.assertEqual(total_rows, 3)
+        self.assertEqual(ids, [9998,9999, 9299, 9399])
+        self.assertEqual(total_rows, 5)
         self.exporter.mark([], 0, "", "", False) # Dummy mark to write the audit trails
         self.assertTrue(self.mock_conn.history[-1][0] == RegexMatcher(r'^INSERT INTO audit_trails'))
 
@@ -240,22 +305,26 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
         data, ids, total_rows = exported_res['data'], exported_res['ids'], exported_res['total_rows']
 
         expected_data = (
-            "Header;CIMS210-1.0;B0001;197001010000;2\n"
-            "1;NL;01-02-2021;2924528;mockLotNumber#1;1;\n"
-            "1;NL;02-01-2021;2924528;mockLotNumber#2;1;\n"
+            "Header;CIMS210-1.0;B0001;197001010000;4\n"
+            "1;NL;01-02-2021;2924528;mockLotNumber#1;1\n"
+            "1;NL;02-01-2021;2924528;mockLotNumber#2;2\n"
+            ";NL;02-01-2021;2924528;mockLotNumber#3;3\n"
+            ";NL;02-01-2021;2924528;mockLotNumber#3;BS01\n"
         )
+
         self.assertEqual(data, expected_data)
-        self.assertEqual(ids, [9998,9999])
-        self.assertEqual(total_rows, 3)
+        self.assertEqual(ids, [9998,9999, 9299, 9399])
+        self.assertEqual(total_rows, 5)
 
     def test_mark(self):
         self.mock_conn.history = []
-        self.exporter.mark([1,2,3], datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), "testRecipient", "testInitiator", False)  # pylint: disable=line-too-long
+        self.exporter.mark([1,2,3,4], datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), "testRecipient", "testInitiator", False)  # pylint: disable=line-too-long
         _ = self.mock_conn.history.pop(0) # Ignore query
         self.assertEqual(self.mock_conn.history, [
             ('execute insertexport (%s, %s, %s, %s, %s);', (1, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false')),  # pylint: disable=line-too-long
             ('execute insertexport (%s, %s, %s, %s, %s);', (2, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false')),  # pylint: disable=line-too-long
-            ('execute insertexport (%s, %s, %s, %s, %s);', (3, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false'))   # pylint: disable=line-too-long
+            ('execute insertexport (%s, %s, %s, %s, %s);', (3, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false')),   # pylint: disable=line-too-long
+            ('execute insertexport (%s, %s, %s, %s, %s);', (4, datetime(1970, 1, 1, 0, 0, tzinfo=pytz.timezone("UTC")), 'testRecipient', 'testInitiator', 'false'))   # pylint: disable=line-too-long
         ])
 
     def test_encrypt(self):

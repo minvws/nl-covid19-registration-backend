@@ -145,20 +145,45 @@ class ChargeNumberService:
 
 
 class ExportRow: #pylint: disable=too-many-instance-attributes
-    table_columns = ["id", "external_id", "lot_number", "agb_code", "payload", "year_of_birth",
-                     "selection_criterion", "first_vaccination", "second_vaccination", "additional_vaccination",
-                     "type_of_identification", "booster"]
-    csv_columns_161 = ["bsn", "zorgnummer", "geboortedatum", "voornaam", "voorvoegsel", "geslachtsnaam", "postcode",
-                       "huisnummer", "toevoeging", "datum_toediening", "vaccinnaam", "batchnummer", "agb_code",
-                       "selectie_criterium"]
+    table_columns = [
+        "id",
+        "external_id",
+        "lot_number",
+        "agb_code",
+        "payload",
+        "year_of_birth",
+        "selection_criterion",
+        "first_vaccination",
+        "second_vaccination",
+        "additional_vaccination",
+        "vaccination_number",
+        "type_of_identification",
+        "booster"
+    ]
+    csv_columns_161 = [
+        "bsn",
+        "zorgnummer",
+        "geboortedatum",
+        "voornaam",
+        "voorvoegsel",
+        "geslachtsnaam",
+        "postcode",
+        "huisnummer",
+        "toevoeging",
+        "datum_toediening",
+        "vaccinnaam",
+        "batchnummer",
+        "agb_code",
+        "selectie_criterium",
+        "boostercode"
+    ]
     csv_columns_210 = [
         "cohort",
         "herkomst",
         "datum_toediening",
         "vaccinnaam",
         "batchnummer",
-        "vaccination_number",
-        "vaccination_status"
+        "vaccination_number"
     ]
 
     @classmethod
@@ -218,7 +243,7 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
     def rivm_opt_in(self):
         return self._get_rivm_opt_in()
 
-    def get_log_values(self, document_version="CIMS-1.0"):
+    def get_log_values(self, document_version="CIMS-2.0"):
         oid = config['main']['oid']
         id_hash = compute_identity_hash(self.get_csv_column("bsn"),
             self.get_csv_column("geboortedatum"),
@@ -300,19 +325,9 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
         return self._row["additional_vaccination"]
 
     def _get_vaccination_number(self):
+        if self._row["booster"]:
+            return "BS01"
         return self._row["vaccination_number"]
-
-    def _get_vaccination_number(self):
-        first = self._get_first_vaccination()
-        second = self._get_second_vaccination()
-        additional = self._get_additional_vaccination()
-        if additional:
-            return self._get_vaccination_number()
-        if first and (not second):
-            return 1
-        if (not first) and second:
-            return 2
-        raise Exception("Record is both first and second vaccination, database error?!")
 
     def _get_cohort(self):
         # Cohort 0: NULL value in geboortejaar
@@ -358,19 +373,10 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
             raise ValueError("Invalid bescas location " + vaccination_location)
         raise ValueError("Unsupported vaccination type " + vaccination_type)
 
-    def _get_vaccination_status(self):
-        lot_number = self._get_batchnummer()
-        last_vaccination_number = self._charge_number_service.get_last_vaccination_number(lot_number)
-        vaccination_number = self._get_vaccination_number()
-        if vaccination_number < last_vaccination_number:
-            return 0 # Vaccinatieschema niet afgerond
-        if vaccination_number == last_vaccination_number:
-            return 1 # Vaccinatieschema afgerond
-        raise ValueError("Invalid vaccination number (" + str(vaccination_number) + ")," +
-                         "last vaccination for lot is " + str(last_vaccination_number))
-
-    def _validate_no_booster(self):
-        assert self._row["booster"] != 1  # nosec: assert_used
+    def _get_boostercode(self):
+        if self._row["booster"]:
+            return "BS01"
+        return None
 
     def _validate_jab_after_delivery(self):
         lot_number = self._get_batchnummer()
@@ -404,15 +410,28 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
     def _validate_vaccination_date_equal_to_encrypted_vaccination_date(self):
         first = self._get_first_vaccination()
         second = self._get_second_vaccination()
+        additional = self._get_additional_vaccination()
         check = self._get_jab_date()
-        if first:
-            if first != check:
-                raise Exception("First vaccination date doesn't match the encrypted vaccination date")
-        elif second:
-            if second != check:
-                raise Exception("Second vaccination date doesn't match the encrypted vaccination date")
-        else:
-            raise Exception("Can not verify vaccination date: date of first and second vaccination both NULL!")
+
+        fields = {
+            "first": first,
+            "second": second,
+            "additional": additional
+        }
+
+        checked = 0
+        for field in fields:
+            value = fields[field]
+            if not value:
+                continue
+
+            if value != check:
+                raise Exception(f"{field} vaccination date doesn't match the encrypted vaccination date")
+
+            checked+=1
+
+        if checked == 0:
+            raise Exception("Can not verify vaccination date: date of first, second and additional vaccination are all NULL!")
 
 
 class Exporter: # pylint: disable=too-many-instance-attributes
@@ -467,7 +486,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
         if dpv210:
             output = "Header;CIMS210-1.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
         else:
-            output = "Header;CIMS-1.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
+            output = "Header;CIMS-2.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
         for line in csvfile:
             output += line.strip() + "\n"
 
