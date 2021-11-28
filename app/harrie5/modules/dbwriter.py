@@ -97,12 +97,12 @@ class RedisDelete(HarrieThread):
         super().__init__(in_queue=in_queue, out_queue=out_queue, error_queue=error_queue)
         self.cls = cls
 
-        if config['Redis']['ssl_enabled'] is True:
-            self.redis_connection = redis.StrictRedis(
+        if config['Redis'].getboolean('ssl_enabled') is True:
+            self.redis_connection = redis.Redis(
                 decode_responses=True,
                 host=config['Redis']['host'],
                 port=config['Redis']['port'],
-                ssl=config['Redis']['ssl_enabled'],
+                ssl=True,
                 ssl_keyfile=config['Redis']['ssl_keyfile'],
                 ssl_certfile=config['Redis']['ssl_certfile'],
                 ssl_cert_reqs=config['Redis']['ssl_cert_reqs'],

@@ -65,7 +65,6 @@ class RetrieveMedicalDossier:
         keyid_client = resp['keyid_client']
 
         unpacked = DecryptSMIME.smime_decrypt(dossier_id, payload, self.hsm)
-        unpacked = unpacked['0']
 
         decrypt_boxes = self._get_hsm_decrypt_boxes()
 

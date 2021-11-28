@@ -26,12 +26,12 @@ class RedisExport(DBThread):
         self.encryption_service = EncryptionService()
         self.key_id, self.pub_key = RetrieveHSMKey().retrieve_rawkey(filename="redis_export_public_key")
 
-        if config['Redis']['ssl_enabled'] is True:
-            self.redis_connection = redis.StrictRedis(
+        if config['Redis'].getboolean('ssl_enabled') is True:
+            self.redis_connection = redis.Redis(
                 decode_responses=True,
                 host=config['Redis']['host'],
                 port=config['Redis']['port'],
-                ssl=config['Redis']['ssl_enabled'],
+                ssl=True,
                 ssl_keyfile=config['Redis']['ssl_keyfile'],
                 ssl_certfile=config['Redis']['ssl_certfile'],
                 ssl_cert_reqs=config['Redis']['ssl_cert_reqs'],
