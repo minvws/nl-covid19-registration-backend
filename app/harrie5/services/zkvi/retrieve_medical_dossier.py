@@ -27,6 +27,7 @@ class RetrieveMedicalDossier:
         'vaccine_name',
         'lot_number',
         'vaccination_number',
+        'vaccination_booster',
         'selection_criterion',
         'allow_agb_code',
         'rivm_opt_in',
