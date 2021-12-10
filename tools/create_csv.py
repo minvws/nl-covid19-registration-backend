@@ -484,9 +484,15 @@ class Exporter: # pylint: disable=too-many-instance-attributes
 
         csvfile.seek(0)
         if dpv210:
-            output = "Header;CIMS210-1.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
+            output = "Header;CIMS210-1.0;{};{};{}\n".format(
+                        config['create_csv']['rivm_supplier_identifier'],
+                        myexported_at.strftime("%Y%m%d%H%M"),
+                        amount)
         else:
-            output = "Header;CIMS-2.0;B0001;{};{}\n".format(myexported_at.strftime("%Y%m%d%H%M"), amount)
+            output = "Header;CIMS-2.0;{};{};{}\n".format(
+                config['create_csv']['rivm_supplier_identifier'],
+                myexported_at.strftime("%Y%m%d%H%M"),
+                amount)
         for line in csvfile:
             output += line.strip() + "\n"
 
@@ -617,11 +623,20 @@ def main():
         data = encrypt(data, encryption_cert)  # pylint: disable=invalid-name
 
     if args.dpv210:
-        default_filename = "AD_B0001_{}{}.csv{}".format(exported_at.strftime("%Y%m%d%H%M%S"),  # pylint: disable=invalid-name
+        default_filename = "{}_{}{}.csv{}".format(
+                                                        config['create_csv']['filename_dpv210'],
+                                                        exported_at.strftime("%Y%m%d%H%M%S"),
+                                                        # pylint: disable=invalid-name
                                                         volgnummer,
-                                                      ".smime" if encryption_cert else "")
+                                                        ".smime" if encryption_cert else "")
+
+
     else:
-        default_filename = "{}-B0001-{}.csv{}".format("ZKVI" if args.dossier else "BRBA", exported_at.strftime("%Y%m%d%H%M"),  # pylint: disable=invalid-name
+        default_filename = "{}-{}-{}.csv{}".format(
+                                                        "ZKVI" if args.dossier else "BRBA",
+                                                        config['create_csv']['filename_default'],
+                                                        # pylint: disable=invalid-name
+                                                        exported_at.strftime("%Y%m%d%H%M"),
                                                         ".smime" if encryption_cert else "")
 
     output_filename = args.output if args.output else default_filename
