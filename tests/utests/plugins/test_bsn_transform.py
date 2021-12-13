@@ -54,6 +54,8 @@ class TestBsnTransform:
                         postal_code_digits=1234,
                         city='Test_Woonplaatsnaam',
                         region='Test_Gemeente van inschrijving',
-                        firstname='Test_Voornamen'
+                        firstname='Test_Voornamen',
+                        infix='van der',
+                        surname='Test_Geslachtsnaam'
                     )
                 ) == totest

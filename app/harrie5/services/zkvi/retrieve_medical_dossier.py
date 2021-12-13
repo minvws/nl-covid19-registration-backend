@@ -34,12 +34,12 @@ class RetrieveMedicalDossier:
         'doctor_opt_in',
         'vaccination_complete',
         'zorgnummer',
+        'first_name',
+        'prefix_surname', # this is called infix in harrie-5 world
         'surname',
         'applicator',
         'applicator_function',
         'note',
-        'first_name',
-        'prefix_surname',
         'island_code',
         'street_name',
         'sedula'

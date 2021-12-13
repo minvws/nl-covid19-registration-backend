@@ -60,10 +60,12 @@ class RedisExport(DBThread):
             logging.debug("added digest: %s", digest_hash)
 
     def validate_entry(self, decrypted_payload):
+        # Birth dates can be shorter
+        # TODO FIX THIS
         if len(decrypted_payload['date_of_birth']) != 10:
             logging.debug("Unable to log entry to redis because date doesn't match yyyy-mm-dd: %s",
                           decrypted_payload['date_of_birth'])
-            return False
+        #    return False
         return True
 
     def process(self, message: DatabaseRow):
@@ -82,15 +84,21 @@ class RedisExport(DBThread):
         pipe.execute()
 
     def create_hash(self, decrypted_payload, hash_type):
+        # Fix Dutch that are year only
+        if len(decrypted_payload['date_of_birth']) == 10:
+            date_of_birth = decrypted_payload['date_of_birth']
+        else:
+            date_of_birth = 'XX'
+
         hash_source = "{}-{}-{}-{}".format(
             decrypted_payload['bsn'],
             decrypted_payload['firstname'],
             decrypted_payload['surname'],
-            decrypted_payload['date_of_birth']
+            date_of_birth
         )
         prefix = ""
         if config['vaccinations_export']['hash_prefix'] != '':
-            prefix = ":" + config['vaccinations_export']['hash_prefix']
+            prefix = config['vaccinations_export']['hash_prefix'] + ":"
         return prefix + self.encryption_service.get_hash(hash_source) + ":" + hash_type
 
     def to_redis_holder(self, decrypted_payload):

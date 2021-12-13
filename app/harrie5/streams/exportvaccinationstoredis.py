@@ -8,6 +8,7 @@ from app.harrie5.modules.redisexport import RedisExport
 
 from app.harrie5.models.exporttoredisjob import ExportToRedisJob
 
+
 def create_threads():
     queue_limit = int(config['main']['queuelimit'])
 

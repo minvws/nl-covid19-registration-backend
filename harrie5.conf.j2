@@ -141,7 +141,7 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
                additional_vaccination, booster, vaccination_number
 
 [VaccinationRedo]
-# Fiels that are encrypted in input
+# Fields that are encrypted in input
 decrypt_fields = source, bsn, zorgnummer, firstname, surname, date_of_birth,
                  date_of_vaccination, lot_number, location, vaccine_name,
                  vaccination_number, agb_code, applicator,
@@ -263,10 +263,16 @@ ssl_cert_reqs = {{ app.redis.ssl_cert_reqs }}
 ssl_ca_certs = {{ app.redis.ssl_ca_certs }}
 
 [scheduler]
-# Hour in the day when this job runs. e.g. 23:00:00
+# export_to_X_job_disabled = True ==> run every minute, False => run only on scheduled time
+# export_to_X_job = Hour in the day when this job runs. e.g. 23:00:00
+
+# REDIS (CoronaCheck-API)
+export_to_redis_job_disabled = {{ app.scheduler.export_to_redis_job_disabled }}
 export_to_redis_job = {{ app.scheduler.export_to_redis_job }}
+
+# BRBA
+export_to_brba_job_disabled = {{ app.scheduler.export_to_brba_job_disabled }}
 export_to_brba_job = {{ app.scheduler.export_to_brba_job }}
-disabled = {{ app.scheduler.disabled }}
 
 [vaccinations_export]
 provider_identifier = {{ app.vaccinations_export.provider_identifier }}

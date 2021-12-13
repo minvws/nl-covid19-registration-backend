@@ -22,7 +22,7 @@ if __name__ == "__main__":
                         default=None, type=int, required=False)
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
     parser.add_argument('-s', '--selection', help='Selection criterion', default=None, type=int, required=False)
-    parser.add_argument('-V', '--vversion', type=str, help='Vaccination version`')
+    parser.add_argument('-V', '--version', type=str, help='Vaccination version`')
     parser.add_argument('-v', '--vaccinename', help='Vaccine name', default=None, type=str, required=False)
     parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
 

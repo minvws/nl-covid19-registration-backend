@@ -8,4 +8,4 @@ class ExportToRedisJob(DatabaseCollection):
     name = "export_to_redis_job"
 
     def __init__(self, uuid: str, error_queue: queue.Queue, **kwargs):
-        super().__init_(uuid, error_queue, query_args=[], **kwargs)
+        super().__init__(uuid, error_queue, query_args=[], **kwargs)

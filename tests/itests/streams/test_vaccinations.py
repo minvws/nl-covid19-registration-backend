@@ -459,6 +459,8 @@ def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admi
     }
     dossier = {
         "bsn": bsn,
+        "first_name": "Jan",
+        "prefix_surname": "",
         "surname": "Jansen",
         "date_of_birth": "1970",
         "date_of_vaccination": datetime.now().isoformat(),

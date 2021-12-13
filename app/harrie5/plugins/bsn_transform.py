@@ -16,6 +16,8 @@ def transformargs():
     return ['bsn', 'validations', 'type', 'year_of_birth']
 
 
+# pylint: disable=too-many-instance-attributes
+# returning 9 items is required
 @dataclass(frozen=True)
 class ReturnRecord:
     gender: str
@@ -25,9 +27,11 @@ class ReturnRecord:
     city: str
     region: str
     firstname: str
+    infix: str
+    surname: str
 
 
-_EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '', '')
+_EMPTY_RECORD = ReturnRecord('o', None, None, None, '', '', '', '', '')
 _EMPTY_DICT = asdict(_EMPTY_RECORD)
 
 
@@ -86,5 +90,7 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
             result['Woonplaatsnaam'].Werkelijk,
             result['GemeenteVanInschrijving'].Werkelijk,
             result['Voornamen'].Werkelijk,
+            result['VoorvoegselGeslachtsnaam'].Werkelijk,
+            result['Geslachtsnaam'].Werkelijk,
         )
     )

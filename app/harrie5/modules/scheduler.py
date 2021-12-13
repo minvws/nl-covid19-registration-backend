@@ -37,13 +37,16 @@ class Scheduler(HarrieThread, SleeperThread):
 
     def run(self):
         try:
-            disabled = config[self.config_section].getboolean('disabled', fallback=False)
+            interval = config[self.config_section].getint(self.cls.name + '_interval', fallback=False)
         except ValueError:
-            disabled = False
+            interval = 0
+
+        logging.info("Starting scheduler for <%s> with wait time <%s>", self.cls.name, interval)
+
         while not self.stop_event.is_set():
-            if not disabled:
+            if interval == 0:
                 self.wait_for_configured_runtime()
             message = self.cls(str(uuid.uuid4()), self.error_queue)
             self.out_queue.put(message)
-            if disabled:
-                self.sleep(30)
+            if interval > 0:
+                self.sleep(interval)

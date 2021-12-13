@@ -18,6 +18,8 @@ def transformargs():
 @dataclass(frozen=True)
 class ReturnRecord:
     bsn: str
+    firstname: str
+    infix: str
     surname: str
     date_of_birth: int
     date_of_vaccination: int
@@ -33,6 +35,7 @@ class ReturnRecord:
     rivm_opt_in: bool
     doctor_opt_in: bool
     vaccination_complete: bool
+    vaccination_booster: bool
 
 ENDPOINT_INI_VALUE = 'api_zkvi'
 ENDPOINT_MARK_INI_VALUE = 'api_zkvi_mark'
@@ -60,6 +63,8 @@ def transform(type: str, dossier_id: str):
     return asdict(
         ReturnRecord(
             resp['bsn'],
+            resp['first_name'],
+            resp['prefix_surname'],
             resp['surname'],
             resp['date_of_birth'],
             resp['date_of_vaccination'],
@@ -74,6 +79,7 @@ def transform(type: str, dossier_id: str):
             resp['selection_criterion'],
             resp.get('rivm_opt_in', False) == "on",
             resp.get('doctor_opt_in', False) == "on",
-            resp.get('vaccination_complete', False) == "on"
+            resp.get('vaccination_complete', False) == "on",
+            resp.get('vaccination_booster', False) == "1"
         )
     )
