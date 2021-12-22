@@ -69,7 +69,8 @@
       "pub_key_endpoint": "https://harrie3.localdev:8443/v1/pubkey",
       "provider_identifier": "XXX",
       "is_specimen": true,
-      "vaccinations_export": ""
+      "vaccinations_export": "",
+      "identity_hash_secret_file": "./identity_hash.secret"
     },
     "export_to_brba_job": {
       "pub_key_endpoint": "https://harrie3.localdev:8443/v1/pubkey",

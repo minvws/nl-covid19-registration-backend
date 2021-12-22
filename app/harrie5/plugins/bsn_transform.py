@@ -39,7 +39,7 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     if type_of_identification not in ["bsn", "dossier_vaccination"]:
         return _EMPTY_DICT  # Returns no keys so that none of the existing fields will be overwritten
 
-    if type_of_identification != "bsn" and not validations.get('bsn', False):
+    if type_of_identification not in ["bsn", "dossier_vaccination"] and not validations.get('bsn', False):
         return _EMPTY_DICT
 
     if bsn is None or bsn == '':

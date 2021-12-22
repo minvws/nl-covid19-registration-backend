@@ -133,7 +133,8 @@ jobs:
                         "vaccinations_export": {
                           "provider_identifier": "XXX",
                           "is_specimen": true,
-                          "hash_prefix" : ""
+                          "hash_prefix" : "",
+                          "identity_hash_secret_file": "resources/test/identity_hash.secret"
                         },
                         "export_to_brba_job": {
                           "pub_key_endpoint": "",

@@ -1,5 +1,6 @@
 import queue
 import uuid
+import datetime
 
 from unittest.mock import MagicMock
 from app.harrie5.modules.redisexport import RedisExport
@@ -25,6 +26,7 @@ class ExportClass():
 EXPECTED_ENTRY = {
     "key": "value",
     "external_id": '4a8b8898-1404-4912-b9a5-cfd9434198a8',
+    "additional_vaccination": datetime.date(2021, 1, 1),
     "lot_number": "5",
     "payload": "encrypted",
     "digest": "digest"}
@@ -49,9 +51,9 @@ EXPECTED_VACCINATION = """{
  "events": [{
 "type": "vaccination",
  "unique": "4a8b8898-1404-4912-b9a5-cfd9434198a8",
- "isSpecimen": "True",
+ "isSpecimen": true,
  "vaccination": {
-"date": null,
+"date": "2021-01-01",
  "hpkCode": 5,
  "type": null,
  "manufacturer": null,

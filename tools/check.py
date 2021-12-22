@@ -219,7 +219,7 @@ if __name__ == '__main__':
     parser.add_argument('-l', '--lot', help='Lot number', default=None, type=str, required=False)
     parser.add_argument('-v', '--vaccinename', help='Vaccine name', default=None, type=str, required=False)
     parser.add_argument('-a', '--applicator', help='Applicator', default=None, type=str, required=False)
-    parser.add_argument('-A', '--agb', help='Database identifier', default=None, type=str, required=False)
+    parser.add_argument('-A', '--agb', help='AGB-code', default=None, type=str, required=False)
     parser.add_argument('-s', '--selection', help='Selection criterion', default=None, type=int, required=False)
     parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
@@ -235,6 +235,8 @@ if __name__ == '__main__':
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
     parser.add_argument('-R', '--registrant', help='Email of the registrant', default=None, type=str, required=False)
+    parser.add_argument('-t', '--createdat', help='Created at timestamp', default=None, type=str, required=False)
+    parser.add_argument('-T', '--updatedat', help='Updated at timestamp', default=None, type=str, required=False)
     # Decrypted fields
     parser.add_argument('-b', '--bsn', help='BSN (decrypted) will be read from input', action='store_true')
     parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', action='store_true')
@@ -245,6 +247,7 @@ if __name__ == '__main__':
     parser.add_argument('-n', '--note', help='Note (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-S', '--surname', help='Surname (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-L', '--location', help='Location (decrypted)', default=None, type=str, required=False)
+    parser.add_argument('-D', '--dossierid', help='Dossier ID (decrypted)', default=None, type=str, required=False)
 
     args = parser.parse_args()
 
@@ -277,6 +280,8 @@ if __name__ == '__main__':
                   "type_of_identification": "identification",
                   "validated": "uncheckedrecords",
                   "additional_vaccination": "additional",
+                  "created_at": "createdat",
+                  "updated_at": "updatedat",
                   }
     decsearchlist = {"date_of_vaccination": "dateofvaccination",
                      "date_of_birth": "dateofbirth",
@@ -284,6 +289,7 @@ if __name__ == '__main__':
                      "surname": "surname",
                      "location": "location",
                      "registrant": "registrant",
+                     "dossier_id": "dossierid",
                      }
 
     # First the specials
@@ -443,6 +449,8 @@ if __name__ == '__main__':
             'date_of_vaccination',
             'date_of_birth',
             'note',
+            'firstname',
+            'infix',
             'surname',
             'location',
             'bsn_date_of_birth',
@@ -451,7 +459,8 @@ if __name__ == '__main__':
             'datetime',
             'rivm_opt_in',
             'doctor_opt_in',
-            'vaccination_complete'
+            'vaccination_complete',
+            'dossier_id'
         ]
     else:
         decrypted_fields = [
@@ -462,7 +471,8 @@ if __name__ == '__main__':
             'datetime',
             'rivm_opt_in',
             'doctor_opt_in',
-            'vaccination_complete'
+            'vaccination_complete',
+            'dossier_id'
         ]
 
     print()

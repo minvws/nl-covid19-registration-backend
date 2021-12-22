@@ -21,6 +21,22 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
     def __init__(self):
         # Static hash key for more entropy
         self.hashkey = config['DEFAULT']['static_hash_key'].encode()
+        self.identity_hash_secret = self.key_from_file('identity_hash_secret_file','vaccinations_export')
+
+    def key_from_file(self, filename_ini_value: str, section: str = 'DEFAULT') -> str:
+        """
+        Retrieve key from file defined in config DEFAULT.
+        returns the key
+        """
+        keyfile = config[section][filename_ini_value]
+        try:
+            with open(keyfile, 'r') as infile:
+                rawkey = infile.read().strip()
+        except IOError as error:
+            raise IOError('Fatal: {} file could not be read. '
+                          'Aborting.'.format(keyfile), error) from error
+
+        return rawkey
 
     def decrypt(self, payload: str):
         # Get encryption key
@@ -34,6 +50,9 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
         return json.loads(decrypted_json)
 
     def get_hash(self, data):
+        return hmac.new(self.hashkey, msg=bytes(data, 'utf8'), digestmod=hashlib.sha256).hexdigest()
+
+    def get_identity_hash(self, data):
         return hmac.new(self.hashkey, msg=bytes(data, 'utf8'), digestmod=hashlib.sha256).hexdigest()
 
     def encrypt_with_pubkey(self, pubkey, data):

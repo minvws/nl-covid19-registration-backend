@@ -43,6 +43,7 @@ class RedisExport(DBThread):
         self.start()
 
     def process_entry(self, pipe, entry, decrypted_payload):
+        logging.debug("Processing... external_id<%s>", entry['external_id'])
         holder_hash = self.create_hash(decrypted_payload, "holder")
         events_hash = self.create_hash(decrypted_payload, "events")
         digest_hash = self.create_hash(decrypted_payload, "digests")
@@ -66,17 +67,31 @@ class RedisExport(DBThread):
             logging.debug("Unable to log entry to redis because date doesn't match yyyy-mm-dd: %s",
                           decrypted_payload['date_of_birth'])
         #    return False
+
+        if "firstname" not in decrypted_payload:
+            logging.debug("Entry is missing firstname")
+            return False
+
+        if "infix" not in decrypted_payload:
+            logging.debug("Entry is missing infix")
+            return False
+
+        if "surname" not in decrypted_payload:
+            logging.debug("Entry is missing surname")
+            return False
+
         return True
 
     def process(self, message: DatabaseRow):
         message_as_dict = message.as_dict()
         pipe = self.redis_connection.pipeline()
         pipe_count = 0
-        for key in message_as_dict:
-            decrypted_payload = self.encryption_service.decrypt(message_as_dict[key]['payload'])
+        for external_id in message_as_dict:
+            decrypted_payload = self.encryption_service.decrypt(message_as_dict[external_id]['payload'])
             if not self.validate_entry(decrypted_payload):
                 continue
-            self.process_entry(pipe, message_as_dict[key], decrypted_payload)
+            message_as_dict[external_id]['external_id'] = external_id
+            self.process_entry(pipe, message_as_dict[external_id], decrypted_payload)
             pipe_count += 1
             if pipe_count > 1000:
                 pipe.execute()
@@ -86,15 +101,15 @@ class RedisExport(DBThread):
     def create_hash(self, decrypted_payload, hash_type):
         # Fix Dutch that are year only
         if len(decrypted_payload['date_of_birth']) == 10:
-            date_of_birth = decrypted_payload['date_of_birth']
+            day_of_birth = decrypted_payload['date_of_birth'][8:]
         else:
-            date_of_birth = 'XX'
+            day_of_birth = 'XX'
 
         hash_source = "{}-{}-{}-{}".format(
             decrypted_payload['bsn'],
             decrypted_payload['firstname'],
             decrypted_payload['surname'],
-            date_of_birth
+            day_of_birth
         )
         prefix = ""
         if config['vaccinations_export']['hash_prefix'] != '':
@@ -116,17 +131,17 @@ class RedisExport(DBThread):
 
     def to_redis_event(self, vaccination):
         vaccination_date = None
-        dose_number = 0
         if 'first_vaccination' in vaccination and vaccination['first_vaccination'] is not None:
             vaccination_date = vaccination['first_vaccination'].strftime("%Y-%m-%d")
-            dose_number = 1
-        if 'second_vaccination' in vaccination and vaccination['second_vaccination'] is not None:
+        elif 'second_vaccination' in vaccination and vaccination['second_vaccination'] is not None:
             vaccination_date = vaccination['second_vaccination'].strftime("%Y-%m-%d")
-            dose_number = 2
+        else:
+            vaccination_date = vaccination['additional_vaccination'].strftime("%Y-%m-%d")
+
         hpk_code = self.charge_number_service.get_hpk_code(vaccination['lot_number'])
         vaccination_data = {"type": "vaccination",
                             "unique": vaccination['external_id'],
-                            "isSpecimen": config['vaccinations_export']['is_specimen'],
+                            "isSpecimen": config['vaccinations_export'].getboolean('is_specimen'),
                             "vaccination": {"date": vaccination_date,
                                             "hpkCode": hpk_code,
                                             "type": None,
@@ -134,7 +149,7 @@ class RedisExport(DBThread):
                                             "brand": None,
                                             "completedByMedicalStatement": None,
                                             "country": "NLD",
-                                            "doseNumber": dose_number,
+                                            "doseNumber": None,
                                             "totalDoses": None,
                                             }
                             }
