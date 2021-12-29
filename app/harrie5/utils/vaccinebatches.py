@@ -49,7 +49,7 @@ class ChargeNumberService:
             for row in self.charge_numbers
         }
 
-    def to_valid_lot_number(self, lot_number: str, case_insensitive: bool = False) -> str:
+    def to_valid_lot_number(self, lot_number: str, case_insensitive: bool = False, attempts: int = 0) -> str:
         if not lot_number:
             raise ValueError('cannot convert empty batch number to valid batch number')
 
@@ -73,8 +73,13 @@ class ChargeNumberService:
             elif lot_number.find(charge_number['lot_number']) >= 0:
                 valid_alternatives.append(charge_number['lot_number'])
 
-        if not valid_alternatives:
+        if not valid_alternatives and attempts >= 2:
             raise ValueError('could not recuperate batch number ("{}")'.format(lot_number))
+
+        if not valid_alternatives:
+            self.initialize()
+            attempts += 1
+            return self.to_valid_lot_number(lot_number, case_insensitive, attempts)
 
         if len(valid_alternatives) == 1:
             return valid_alternatives[0]

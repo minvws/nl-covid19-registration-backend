@@ -3,6 +3,7 @@ from typing import Union
 import time
 import logging
 import sys
+import requests
 from requests import HTTPError
 from app.harrie5.models.message import Message
 from app.harrie5.models.apijsonget import ApiJsonGet
@@ -107,3 +108,6 @@ class SimpleGet(HarrieThread, SleeperThread):  # pylint: disable=R0903
                     msg = 'Fatal: HTTP error {} on harrie-4'.format(status)
                     _, _, exc_traceback = sys.exc_info()
                     raise Exception(msg).with_traceback(exc_traceback)
+            except requests.ConnectionError:
+                logging.debug("Connection error, sleeping as much as possible (%s seconds)", self.interval_max)
+                interval = self.interval_max

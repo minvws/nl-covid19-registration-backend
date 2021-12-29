@@ -77,38 +77,6 @@ def test_init__get_pub_key_at_initialisation(mocker):
         queue.Queue()
         )
 
-def test_process_entry__when_digest_exists(mocker):
-    # pylint: disable=no-member
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.redis.Redis.__init__', return_value=None)
-
-    redis_pipeline_mock = MagicMock()
-
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_hash',
-        side_effect=["holder_hash","events_hash","digest_hash"])
-    mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
-    mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.get_hpk_code', return_value=5)
-    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.encrypt_with_pubkey',
-        side_effect=["encrypted_event", "encrypted_holder"])
-
-    mocker.patch('app.harrie5.modules.redisexport.redis.Redis.smembers', return_value=[
-        b'digest'
-    ])
-
-    test_class = RedisExport(
-        ExportClass,
-        queue.Queue(),
-        queue.Queue()
-        )
-
-    test_class.process_entry(redis_pipeline_mock, EXPECTED_ENTRY, DECRYPTED_PAYLOAD)
-
-    redis_pipeline_mock.set.assert_called_with("holder_hash:holder", "encrypted_holder")
-
-    redis_pipeline_mock.sadd.assert_not_called()
-
-
 def test_process_entry__when_digest_not_exists(mocker):
     # pylint: disable=no-member
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
@@ -141,6 +109,35 @@ def test_process_entry__when_digest_not_exists(mocker):
         mocker.call("digest_hash:digests", "digest")
         ])
 
+def test_process_entry__when_digest_exists(mocker):
+    # pylint: disable=no-member
+    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.__init__', return_value=None)
+    mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
+    mocker.patch('app.harrie5.modules.redisexport.redis.Redis.__init__', return_value=None)
+
+    redis_pipeline_mock = MagicMock()
+
+    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_hash',
+        side_effect=["holder_hash","events_hash","digest_hash"])
+    mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.__init__', return_value=None)
+    mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.get_hpk_code', return_value=5)
+    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.encrypt_with_pubkey',
+        side_effect=["encrypted_event", "encrypted_holder"])
+
+    mocker.patch('app.harrie5.modules.redisexport.redis.Redis.smembers', return_value=[
+        'digest'
+    ])
+
+    test_class = RedisExport(
+        ExportClass,
+        queue.Queue(),
+        queue.Queue()
+        )
+
+    test_class.process_entry(redis_pipeline_mock, EXPECTED_ENTRY, DECRYPTED_PAYLOAD)
+
+    redis_pipeline_mock.set.assert_called_with("holder_hash:holder", "encrypted_holder")
+    redis_pipeline_mock.sadd.assert_not_called()
 
 def test_process__decrypt_message_payload_and_store_encrypted_in_redis(mocker):
     # pylint: disable=no-member

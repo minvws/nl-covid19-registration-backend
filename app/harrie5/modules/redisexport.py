@@ -51,12 +51,12 @@ class RedisExport(DBThread):
         redis_holder = self.to_redis_holder(decrypted_payload)
         redis_event_encrypted = self.encryption_service.encrypt_with_pubkey(self.pub_key, redis_event)
         redis_holder_encrypted = self.encryption_service.encrypt_with_pubkey(self.pub_key, redis_holder)
-        pipe.set(holder_hash.lower(), redis_holder_encrypted)
+        pipe.set(holder_hash, redis_holder_encrypted)
         digests = self.redis_connection.smembers(digest_hash)
         logging.debug("added holder: %s", holder_hash)
-        if not digests.__contains__(str.encode(entry['digest'])):
-            pipe.sadd(events_hash.lower(), redis_event_encrypted)
-            pipe.sadd(digest_hash.lower(), entry['digest'])
+        if not digests.__contains__(entry['digest']):
+            pipe.sadd(events_hash, redis_event_encrypted)
+            pipe.sadd(digest_hash, entry['digest'])
             logging.debug("added event: %s", events_hash)
             logging.debug("added digest: %s", digest_hash)
 
@@ -114,7 +114,8 @@ class RedisExport(DBThread):
         prefix = ""
         if config['vaccinations_export']['hash_prefix'] != '':
             prefix = config['vaccinations_export']['hash_prefix'] + ":"
-        return prefix + self.encryption_service.get_hash(hash_source) + ":" + hash_type
+        hash_string = prefix + self.encryption_service.get_hash(hash_source) + ":" + hash_type
+        return hash_string.lower()
 
     def to_redis_holder(self, decrypted_payload):
         vaccination_data = {"protocolVersion": "3.0",

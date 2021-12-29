@@ -281,7 +281,13 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
                 raise ValueError('BSN response does not contain date of birth')
             bdate = bsn['Geboortedatum'].Werkelijk
 
-        return f"{bdate[-2:]}-{bdate[4:6]}-{bdate[:4]}"
+        # This looks not so smart, but we are falsifying data because coronacheck does correct this at the end.
+        day = f"{bdate[-2:]}"
+        day = "01" if day == "00" else day
+        month = f"{bdate[4:6]}"
+        month = "01" if month == "00" else month
+        year = f"{bdate[:4]}"
+        return f"{day}-{month}-{year}"
 
     def _get_geboortejaar(self):
         return self._decrypted['date_of_birth']
