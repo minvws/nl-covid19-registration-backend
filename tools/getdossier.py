@@ -28,14 +28,13 @@ if __name__ == "__main__":
     if showprivate:
         logging.warning("Tools/getdossier showing private data.")
 
-
     # This is ugly, but does really depend on a loaded config
     from app.harrie5.plugins.zkvi_transform import transform as zkvi_transform
 
     # Get the list of unsynced dossiers
     session = HarrieSession()
     data = session.get('/dossiers/list/unsynchronised')
-    print("Found: %d dossiers", len(data))
+    print("Found: %d dossiers" % len(data))
 
     for dossierid in data:
         if not searchid or dossierid == searchid:
