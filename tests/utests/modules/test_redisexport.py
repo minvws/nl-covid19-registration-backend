@@ -91,6 +91,7 @@ def test_process_entry__when_digest_not_exists(mocker):
     mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.get_hpk_code', return_value=5)
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.encrypt_with_pubkey',
         side_effect=["encrypted_event", "encrypted_holder"])
+    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_cc_identity_hash', return_value="holder_hash")
 
     mocker.patch('app.harrie5.modules.redisexport.redis.Redis.smembers', return_value=[])
 
@@ -105,9 +106,10 @@ def test_process_entry__when_digest_not_exists(mocker):
     redis_pipeline_mock.set.assert_called_with("holder_hash:holder", "encrypted_holder")
 
     redis_pipeline_mock.sadd.assert_has_calls([
-        mocker.call("events_hash:events", "encrypted_event"),
-        mocker.call("digest_hash:digests", "digest")
+        mocker.call("holder_hash:events", "encrypted_event"),
+        mocker.call("holder_hash:digests", "digest")
         ])
+
 
 def test_process_entry__when_digest_exists(mocker):
     # pylint: disable=no-member
@@ -123,6 +125,7 @@ def test_process_entry__when_digest_exists(mocker):
     mocker.patch('app.harrie5.modules.redisexport.ChargeNumberService.get_hpk_code', return_value=5)
     mocker.patch('app.harrie5.modules.redisexport.EncryptionService.encrypt_with_pubkey',
         side_effect=["encrypted_event", "encrypted_holder"])
+    mocker.patch('app.harrie5.modules.redisexport.EncryptionService.get_cc_identity_hash', return_value="holder_hash")
 
     mocker.patch('app.harrie5.modules.redisexport.redis.Redis.smembers', return_value=[
         'digest'

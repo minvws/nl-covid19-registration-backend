@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-
+# Run with AANSLUITCODE=<rivm aansluitnummer> $PWD/run_rivm_upload_dpv210.sh
 set -euo pipefail
 
 /usr/bin/logger "Starting RIVM DPV210 export"
@@ -15,7 +15,9 @@ source .venv/bin/activate
 # Created files only have to be readable by the owner.
 umask 077
 
-FILENAME=$CSV_DIR/AD_B0001_$(date +%Y%m%d%H%M)_$(printf "%03d" $VOLGNUMMER).csv.smime
+AANSLUITCODE="${AANSLUITCODE:-AD_B0001}"
+
+FILENAME=$CSV_DIR/$AANSLUITCODE_$(date +%Y%m%d%H%M)_$(printf "%03d" $VOLGNUMMER).csv.smime
 
 # Generate the export file.
 python -m tools.create_csv --dpv210 --encrypt --output $FILENAME

@@ -21,7 +21,7 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
     def __init__(self):
         # Static hash key for more entropy
         self.hashkey = config['DEFAULT']['static_hash_key'].encode()
-        self.identity_hash_secret = self.key_from_file('identity_hash_secret_file','vaccinations_export')
+        self.cc_identity_hash_secret = self.key_from_file('identity_hash_secret_file','vaccinations_export').encode()
 
     def key_from_file(self, filename_ini_value: str, section: str = 'DEFAULT') -> str:
         """
@@ -52,8 +52,8 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
     def get_hash(self, data):
         return hmac.new(self.hashkey, msg=bytes(data, 'utf8'), digestmod=hashlib.sha256).hexdigest()
 
-    def get_identity_hash(self, data):
-        return hmac.new(self.hashkey, msg=bytes(data, 'utf8'), digestmod=hashlib.sha256).hexdigest()
+    def get_cc_identity_hash(self, data):
+        return hmac.new(self.cc_identity_hash_secret, msg=bytes(data, 'utf8'), digestmod=hashlib.sha256).hexdigest()
 
     def encrypt_with_pubkey(self, pubkey, data):
         seal = nacl.public.SealedBox(nacl.public.PublicKey(pubkey, encoder=Base64Encoder))

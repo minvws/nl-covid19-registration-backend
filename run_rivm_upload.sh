@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Run with AANSLUITCODE=<rivm aansluitnummer> $PWD/run_rivm_upload.sh
 
 set -euo pipefail
 
@@ -13,7 +14,9 @@ source .venv/bin/activate
 # Created files only have to be readable by the owner.
 umask 077
 
-FILENAME=$CSV_DIR/BRBA-B0001-$(date +%Y%m%d%H%M).csv.smime
+AANSLUITCODE="${AANSLUITCODE:-BRBA-B0001}"
+
+FILENAME=$CSV_DIR/$AANSLUITCODE-$(date +%Y%m%d%H%M).csv.smime
 
 # Generate the export file.
 python -m tools.create_csv --encrypt --output $FILENAME

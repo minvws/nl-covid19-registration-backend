@@ -114,7 +114,7 @@ class RedisExport(DBThread):
         prefix = ""
         if config['vaccinations_export']['hash_prefix'] != '':
             prefix = config['vaccinations_export']['hash_prefix'] + ":"
-        hash_string = prefix + self.encryption_service.get_hash(hash_source) + ":" + hash_type
+        hash_string = prefix + self.encryption_service.get_cc_identity_hash(hash_source) + ":" + hash_type
         return hash_string.lower()
 
     def to_redis_holder(self, decrypted_payload):

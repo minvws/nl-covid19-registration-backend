@@ -48,7 +48,7 @@ except:
 
 
 # pylint: disable=redefined-builtin
-def transform(type: str, dossier_id: str):
+def transform(type: str, dossier_id: str, mark: bool = True):
     if type != "dossier_vaccination":
         return {}
 
@@ -58,7 +58,7 @@ def transform(type: str, dossier_id: str):
 
     dossier_endpoint = ZKVI_ENDPOINT.format(id=dossier_id)
     dossier_mark_endpoint = ZKVI_ENDPOINT_MARK.format(id=dossier_id)
-    resp = _SERVICE.retrieve(dossier_endpoint, dossier_mark_endpoint, dossier_id)
+    resp = _SERVICE.retrieve(dossier_endpoint, dossier_mark_endpoint, dossier_id, mark)
 
     return asdict(
         ReturnRecord(

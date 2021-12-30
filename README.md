@@ -12,6 +12,9 @@ What it might do in the future:
 
 * Administrant request creation
 
+Important notes
+
+* CoronaCheck has an `identityHash` that is used in the APIs. Harrie5 also has an `identityhash` which is totally different.
 
 ## Requirements
 

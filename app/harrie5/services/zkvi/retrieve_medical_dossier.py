@@ -59,7 +59,7 @@ class RetrieveMedicalDossier:
 
         return boxes
 
-    def retrieve(self, endpoint, mark_endpoint, dossier_id):
+    def retrieve(self, endpoint, mark_endpoint, dossier_id, mark=True):
         resp = self.session.get(endpoint)
 
         payload = resp['registration'].encode()
@@ -81,5 +81,6 @@ class RetrieveMedicalDossier:
                 result[field] = None
 
         #Mark as read
-        self.session.post(mark_endpoint)
+        if mark:
+            self.session.post(mark_endpoint)
         return result

@@ -39,7 +39,7 @@ if __name__ == "__main__":
 
     for dossierid in data:
         if not searchid or dossierid == searchid:
-            dossier = zkvi_transform('dossier_vaccination', dossierid)
+            dossier = zkvi_transform('dossier_vaccination', dossierid, False)
             print("---- [ Dossier {} ] {}".format(dossierid, "-" * 16))
             for field in dossier:
                 if not showprivate and field not in publicfields:
