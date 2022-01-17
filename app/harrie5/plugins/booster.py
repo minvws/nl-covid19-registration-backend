@@ -12,5 +12,5 @@ def transform(vaccination_number_3_booster, vaccination_booster) -> Dict[str, Op
     """vaccination_number_3_booster is a legacy field, if vaccination_booster holds a value it takes precedence.
     """
     return {
-        'booster': vaccination_booster or vaccination_number_3_booster or None
+        'booster': vaccination_booster or vaccination_number_3_booster or 0
     }

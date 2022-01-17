@@ -115,6 +115,7 @@ def vaccination_requests(bsn, admin, backend_db):
         "admin_email": admin['email'],
         "admin_name": "admin",
         "registrant_name": "admin",
+        "vaccination_booster": "",
         "vaccination_number_3_booster": ""
     }
 

@@ -7524,3 +7524,17 @@ GRANT UPDATE, SELECT ON TABLE public.vaccine_batches TO zeiko;
 alter table public.vaccinations add column vaccination_number int NULL DEFAULT 0;
 alter table public.vaccinations add column additional_vaccination date null;
 alter table public.vaccinations add column booster bool DEFAULT false;
+
+-- Wie : Rob
+-- Datum : 24-11-2021
+-- Waarom : Code synchroon te houden
+
+ALTER TABLE public.vaccine_batches ADD CONSTRAINT vaccine_batches_unique_lot_number_hpk_code UNIQUE (lot_number, hpk_code);
+
+-- Wie : Max
+-- Waarom : Datatype veranderen
+-- Datum : 13-1-2022
+
+ALTER TABLE public.vaccinations
+	ALTER COLUMN booster DROP DEFAULT,
+	ALTER COLUMN booster TYPE INTEGER USING CASE WHEN booster THEN 1 ELSE 0 END;
