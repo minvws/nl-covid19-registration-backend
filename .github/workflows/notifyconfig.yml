@@ -4,7 +4,7 @@ name: Notify RDObeheer on config-changes
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, develop ]
     paths: ['harrie5.conf.j2']
 
 jobs:
@@ -15,7 +15,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Diff configfiles
-        run: git diff develop~1:harrie5.conf.j2 harrie5.conf.j2 > harrie5.conf.diff
+        run: git diff main~1:harrie5.conf.j2 harrie5.conf.j2 > harrie5.conf.diff
       - name: Send mail
         uses: dawidd6/action-send-mail@v3
         with:

@@ -332,7 +332,7 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
 
     def _get_vaccination_number(self):
         if self._row["booster"]:
-            return "BS01"
+            return "BS{:02d}".format(self._row["booster"])
         return self._row["vaccination_number"]
 
     def _get_cohort(self):
@@ -381,7 +381,7 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
 
     def _get_boostercode(self):
         if self._row["booster"]:
-            return "BS01"
+            return "BS{:02d}".format(self._row["booster"])
         return None
 
     def _validate_jab_after_delivery(self):
