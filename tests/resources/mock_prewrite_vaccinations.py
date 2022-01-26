@@ -84,7 +84,6 @@ dossier_vaccination_write_entry_json = {
         'postal_code_digits': None,
         'year_of_birth': 1970,
         'gender': 'o',
-        'date_of_birth_bsn': None,
         'city': '',
         'region': '',
         'type_of_identification': 'dossier_vaccination',

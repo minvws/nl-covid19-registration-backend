@@ -273,8 +273,8 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
         return self._decrypted['rivm_opt_in']
 
     def _get_geboortedatum(self):
-        if 'date_of_birth_bsn' in self._decrypted:
-            bdate = self._decrypted['date_of_birth_bsn']
+        if 'date_of_birth' in self._decrypted and len(self._decrypted['date_of_birth']) == 10:
+            bdate = self._decrypted['date_of_birth'].replace('-', '')
         else:
             bsn = self._bsn_service.request(self._decrypted['bsn'].zfill(9))
             if bsn['Geboortedatum'] is None:
@@ -290,7 +290,7 @@ class ExportRow: #pylint: disable=too-many-instance-attributes
         return f"{day}-{month}-{year}"
 
     def _get_geboortejaar(self):
-        return self._decrypted['date_of_birth']
+        return self._decrypted['year_of_birth']
 
     def _get_geslachtsnaam(self):
         return self._decrypted['surname']

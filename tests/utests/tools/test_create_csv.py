@@ -70,7 +70,7 @@ class TestCreateCsv(unittest.TestCase):
     def setUp(self):
         dut.plugins = MockPlugins({
             'bsn_transform': MockTransformer({
-                "date_of_birth_bsn": "19700101"
+                "date_of_birth": "1970-01-01"
             })
         })
         self.mock_conn = MockDatabaseConnection([
@@ -198,7 +198,7 @@ class TestCreateCsv(unittest.TestCase):
                             "date_of_vaccination": "2021-01-02",
                             "bsn": "111111111",
                             "surname": "Flodder",
-                            "date_of_birth": "2021",
+                            "date_of_birth": "1971-12-31",
                             "location": "Zonnedael"
                         }
                     ),
@@ -320,7 +320,7 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
             "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#2;987654321;2;\n"
             "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#3;987654321;2;\n"
             "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#3;987654321;2;BS01\n"
-            "111111111;;01-01-1970;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#3;987654321;2;BS02\n"
+            "111111111;;31-12-1971;;;Flodder;;;;02-01-2021;2924528;mockLotNumber#3;987654321;2;BS02\n"
         )
 
         self.assertEqual(data, expected_data)

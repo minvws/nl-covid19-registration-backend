@@ -69,7 +69,6 @@ bsn_encrypt_entry_json = {
         'postal_code_digits': None,
         'year_of_birth': None,
         'gender': 'o',
-        'date_of_birth_bsn': None,
         'city': '',
         'region': '',
         'type_of_identification': 'bsn',

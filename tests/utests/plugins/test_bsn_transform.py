@@ -50,7 +50,7 @@ class TestBsnTransform:
                     ReturnRecord(
                         gender='m',
                         year_of_birth=2000,
-                        date_of_birth_bsn='20000229',
+                        date_of_birth='2000-02-29',
                         postal_code_digits=1234,
                         city='Test_Woonplaatsnaam',
                         region='Test_Gemeente van inschrijving',

@@ -22,7 +22,7 @@ def transformargs():
 class ReturnRecord:
     gender: str
     year_of_birth: Union[int, None]
-    date_of_birth_bsn: Union[str, None]
+    date_of_birth: Union[str, None]
     postal_code_digits: Union[int, None]
     city: str
     region: str
@@ -74,6 +74,16 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
         year_of_birth_int = year_of_birth
 
     try:
+        bdate = result['Geboortedatum'].Werkelijk
+        day = f"{bdate[-2:]}"
+        month = f"{bdate[4:6]}"
+        year = f"{bdate[:4]}"
+        date_of_birth_formatted = f"{year}-{month}-{day}"
+    except Exception:  # pylint: disable=broad-except
+        logging.warning('could not parse birthdate')
+        date_of_birth_formatted = ""
+
+    try:
         # fmt: off
         postal_code_int = int(result['Postcode'].Werkelijk[:4]) \
                 if result['Postcode'] is not None and result['Postcode'].Werkelijk is not None else None
@@ -85,7 +95,7 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
         ReturnRecord(
             result['Geslachtsaanduiding'].Werkelijk.lower(),
             year_of_birth_int,
-            result['Geboortedatum'].Werkelijk,
+            date_of_birth_formatted,
             postal_code_int,
             result['Woonplaatsnaam'].Werkelijk,
             result['GemeenteVanInschrijving'].Werkelijk,
