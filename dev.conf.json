@@ -16,6 +16,8 @@
     "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
     "audit_event_public_key": "secrets/audit_events.pub",
     "audit_event_private_key": "secrets/audit_events.priv",
+    "inspections_public_key": "secrets/inspections.pub",
+    "inspections_private_key": "secrets/inspections.priv",
     "log": {
       "location": "/dev/log",
       "level": "DEBUG"

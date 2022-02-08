@@ -8,7 +8,7 @@ set -euo pipefail
 CODE_DIR=/usr/local/harrie5/current
 CSV_DIR=/usr/local/harrie5/csv_files
 
-cd $CODE_DIR
+cd ${CODE_DIR}
 source .venv/bin/activate
 
 # Created files only have to be readable by the owner.
@@ -16,18 +16,19 @@ umask 077
 
 AANSLUITCODE="${AANSLUITCODE:-BRBA-B0001}"
 
-FILENAME=$CSV_DIR/$AANSLUITCODE-$(date +%Y%m%d%H%M).csv.smime
+FILENAME=${CSV_DIR}/${AANSLUITCODE}-$(date +%Y%m%d%H%M).csv.smime
 
 # Generate the export file.
-python -m tools.create_csv --encrypt --output $FILENAME
+python -m tools.create_csv --encrypt --output ${FILENAME}
 
-if [ -f $FILENAME ]; then
-  ./sftp_rivm_csv_upload_file.sh $FILENAME
+if [ -f ${FILENAME} ]; then
+  ./sftp_rivm_csv_upload_file.sh ${FILENAME}
   if [ $? != 0 ]; then
-    /usr/bin/logger "ERROR: RIVM upload failed for $FILENAME"
+    /usr/bin/logger "ERROR: RIVM upload failed for ${FILENAME}"
   else
-    /usr/bin/logger "RIVM export successful $FILENAME uploaded"
+    /usr/bin/logger "RIVM export successful ${FILENAME} uploaded"
   fi
 else
-  /usr/bin/logger "ERROR: RIVM export failed for $FILENAME"
+  /usr/bin/logger "ERROR: RIVM export failed for ${FILENAME}"
 fi
+

@@ -91,6 +91,14 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     except Exception:  # pylint: disable=broad-except
         logging.warning('could not parse postal code')
         postal_code_int = None
+
+    first_names = result['Voornamen'].Werkelijk
+    last_name = result['Geslachtsnaam'].Werkelijk
+
+    if not first_names and not last_name:
+        logging.warning('This person does not have a first or last name')
+        raise ValueError("First and last names are both empty")
+
     return asdict(
         ReturnRecord(
             result['Geslachtsaanduiding'].Werkelijk.lower(),
@@ -99,8 +107,8 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
             postal_code_int,
             result['Woonplaatsnaam'].Werkelijk,
             result['GemeenteVanInschrijving'].Werkelijk,
-            result['Voornamen'].Werkelijk,
+            first_names,
             result['VoorvoegselGeslachtsnaam'].Werkelijk,
-            result['Geslachtsnaam'].Werkelijk,
+            last_name,
         )
     )

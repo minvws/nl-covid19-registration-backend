@@ -29,6 +29,7 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
         self.app_name = config['DEFAULT']['app_name']
         self.orig_request = get_response
         self.registration = get_response['registration'].encode("ascii") # Input for decrypt SMIME
+        self.public_key = get_response.get("public_key", None)
         self._rsa_decrypted = None # Output of decrypt SMIME
         self._ec_decrypted = None # Output of decrypy EC
 
