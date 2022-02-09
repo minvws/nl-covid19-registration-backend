@@ -49,7 +49,8 @@
     "harriecrypto_port": "31337",
     "bsn": {
       "server_cert_file": "resources/cert/bsn-server-test-crt.key",
-      "wsdl_env": "dev"
+      "wsdl_env": "dev",
+      "indicatie_geheim_gebruiken": true
     },
     "kvk": {
       "server_cert_file": "resources/cert/h5.test.brba.nl-crt.key",

@@ -5,6 +5,7 @@ from dataclasses import dataclass, asdict
 from app.harrie5.services.bsn import BSNOpvragenService
 
 from app.harrie5.utils import format as hformat
+from app.harrie5.config import config
 
 _BSN_SERVICE = BSNOpvragenService()
 
@@ -56,8 +57,12 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
         return _EMPTY_DICT
     # we do not want to expose any details for people that have an indication
     # of secrecy
-    if 'IndicatieGeheim' in result and result['IndicatieGeheim'].Werkelijk != 'Geen beperking':
 
+    if (
+            config['bsn']['indicatie_geheim_gebruiken']
+            and 'IndicatieGeheim' in result
+            and result['IndicatieGeheim'].Werkelijk != 'Geen beperking'
+        ):
         return _EMPTY_DICT
 
     # NB: The BSN Service is our authoritative source.
