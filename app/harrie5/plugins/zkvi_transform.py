@@ -35,7 +35,7 @@ class ReturnRecord:
     rivm_opt_in: bool
     doctor_opt_in: bool
     vaccination_complete: bool
-    vaccination_booster: bool
+    vaccination_booster: int
 
 ENDPOINT_INI_VALUE = 'api_zkvi'
 ENDPOINT_MARK_INI_VALUE = 'api_zkvi_mark'
@@ -80,6 +80,6 @@ def transform(type: str, dossier_id: str, mark: bool = True):
             resp.get('rivm_opt_in', False) == "on",
             resp.get('doctor_opt_in', False) == "on",
             resp.get('vaccination_complete', False) == "on",
-            resp.get('vaccination_booster', False) == "1"
+            resp.get('vaccination_booster', 0)
         )
     )

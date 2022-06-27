@@ -142,6 +142,7 @@ def composer():
     print("\n Creating all composer services...")
     compose = DockerCompose(HARRIE4_COMPOSE_PATH)
     debug("\n Starting all composer services...", PRINT_MSG)
+
     compose.start()
 
     host = compose.get_service_host("mock-harrie4", 8000)

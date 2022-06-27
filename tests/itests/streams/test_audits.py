@@ -180,7 +180,7 @@ def read_audit_trails(backend_db, email):
 
 def encrypt_smime(data):
     pipe = subprocess.Popen(['echo', json.dumps(data)], stdout=subprocess.PIPE)
-    enc_text = subprocess.check_output(['openssl', 'cms', '-stream', '-encrypt', '-aes-256-cbc',
+    enc_text = subprocess.check_output([config['DEFAULT']['openssl_bin'], 'cms', '-stream', '-encrypt', '-aes-256-cbc',
         '-outform', 'PEM', 'ontvanger.pem'], stdin=pipe.stdout)
     pipe.wait()
     return str(enc_text, 'utf-8')

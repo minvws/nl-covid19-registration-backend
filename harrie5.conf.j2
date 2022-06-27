@@ -16,7 +16,11 @@ ec_priv_key_file = {{ app.ec_priv_key_file }}
 # pkcs_module = /usr/lib64/pkcs11/libsofthsm2.so # SoftHSM on Fedora
 # pkcs_module = /usr/lib64/pkcs11/opensc-pkcs11.so # Yubikey on Fedora
 
+openssl_bin = openssl
+# openssl_bin = /opt/homebrew/opt/openssl@3/bin/openssl # on MacOs: brew install openssl@3
+
 hsm_pkcs_module = {{ app.hsm.pkcs_module }}
+# hsm_pkcs_module = /opt/homebrew/lib/softhsm/libsofthsm2.so # on MacOs: brew install softhsm
 hsm_slot_label = {{ app.hsm.slot_label }}
 hsm_pin_file = {{ app.hsm.pin_file }}
 hsm_disabled = {{ app.hsm.disabled }}
@@ -260,6 +264,7 @@ api_post_update_organisation = /organisation/entry/{}
 [Redis]
 host = {{ app.redis.host }}
 port = {{ app.redis.port }}
+database = {{ app.redis.database }}
 ssl_enabled = {{ app.redis.ssl_enabled }}
 ssl_keyfile = {{ app.redis.ssl_keyfile }}
 ssl_certfile = {{ app.redis.ssl_certfile }}

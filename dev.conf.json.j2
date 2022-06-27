@@ -23,11 +23,11 @@
       "level": "DEBUG"
     },
     "db": {
-      "host": "localhost",
-      "port": 5433,
-      "username": "zeiko",
-      "password": "zeiko",
-      "database": "backend_db",
+      "host": "{{ environ.DB_HOST|default('localhost') }}",
+      "port": {{ environ.DB_PORT|default('5433') }},
+      "username": "{{ environ.DB_USERNAME|default('zeiko') }}",
+      "password": "{{ environ.DB_PASSWORD|default('zeiko') }}",
+      "database": "{{ environ.DB_NAME|default('backend_db') }}",
       "sslmode": false,
       "ssl_root_cert": null,
       "ssl_cert": null,
@@ -86,9 +86,10 @@
       "client_key": "certs/harrie4.localdev.key"
     },
     "redis": {
-      "host": "127.0.0.1",
-      "port": 7000,
-      "ssl_enabled": true,
+      "host": "{{ environ.REDIS_HOST|default('127.0.0.1') }}",
+      "port": {{ environ.REDIS_PORT|default('7000') }},
+      "database": {{ environ.REDIS_DATABASE|default('0') }},
+      "ssl_enabled": {{ environ.REDIS_TLS_ENABLE|default('true') }},
       "ssl_keyfile": "./keyfile",
       "ssl_certfile": "./certfile",
       "ssl_cert_reqs": "required",

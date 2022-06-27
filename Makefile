@@ -4,6 +4,7 @@ SHELL = bash
 pysrcdirs = app/ tests/
 bin = .venv/bin
 env = env PATH="${bin}:$$PATH"
+DIR := ${CURDIR}
 
 help: ## Show this help.
 	@# Create a simple helptext for make targets.
@@ -17,14 +18,31 @@ help: ## Show this help.
 venv: .venv/make_venv_complete ## Create virtual environment
 .venv/make_venv_complete:
 	python3 -m venv .venv
-	. .venv/bin/activate && ${env} pip install -U pip
+	. .venv/bin/activate && ${env} pip install -U pip wheel pip-tools
+	. .venv/bin/activate && ${env} python3 -m piptools compile requirements.in
+	. .venv/bin/activate && ${env} python3 -m piptools compile requirements-dev.in
 	. .venv/bin/activate && ${env} pip install -Ur requirements.txt
 	. .venv/bin/activate && ${env} pip install -Ur requirements-dev.txt
 	touch .venv/make_venv_complete
 
+setup: config secrets
+
+secrets:
+	if [ -d "secrets" ]; then echo "secrets already created" && exit 0; fi
+	mkdir -p secrets
+	echo '0000' > secrets/yubi.pin
+	echo '0000' > secrets/hsm.pin
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/audit_db_key.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/audit_db_key.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/audit_events.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/audit_events.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/inspections.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/inspections.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/redis_export_key.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/redis_export_key.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
+	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$key = base64_encode(random_bytes(32)); file_put_contents("/secrets/db.key", $$key);'
+
 # Run unit tests and integration tests.
 test: venv
-	@. .venv/bin/activate && ${env} env -i tests/itests/create-docker-compose.sh
 	# todo: make sure the required environment vars and files are present.
 	# @. .venv/bin/activate && ${env} sh -i tools/github_create_softhsm.sh
 	# @. .venv/bin/activate && ${env} sh source tests/env.test
@@ -36,7 +54,6 @@ utests: venv
 
 # Run integration tests.
 itests: venv
-	@. .venv/bin/activate && ${env} env -i tests/itests/create-docker-compose.sh
 	@. .venv/bin/activate && ${env} pytest --cov=app --cov-config setup.cfg --no-cov-on-fail tests/itests
 
 test-report: venv
@@ -46,7 +63,6 @@ testcase: venv  ## Perform a single testcase, for example make testcase case=my_
 	# Perform a single testcase, for example:
 	# make testcase case=my_test
 	# add -s to pytest to see live debugging output, add  --full-trace  for full tracing of errors.
-	@. .venv/bin/activate && ${env} sh -i tests/itests/create-docker-compose.sh
 	@. .venv/bin/activate && ${env} python -m pytest -s -vvv -k ${case}
 
 
@@ -87,7 +103,7 @@ pip-sync-dev: ## synchronizes the .venv with the state of requirements.txt
 config: ## Create a development config file
 config: harrie5.conf
 
-harrie5.conf:	harrie5.conf.j2 dev.conf.json venv
+harrie5.conf:	harrie5.conf.j2 dev.conf.json.j2 venv
 	@. .venv/bin/activate; python3 -m tools.create_conf
 
 harrie5.conf.j2 dev.conf.json:

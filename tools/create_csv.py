@@ -539,7 +539,7 @@ class Exporter: # pylint: disable=too-many-instance-attributes
 
 def encrypt(unencrypted_data, certificate):
     openssl_process = Popen(
-        ['openssl', 'cms', '-encrypt', '-aes-256-cbc', '-outform', 'pem', certificate],
+        [config['DEFAULT']['openssl_bin'], 'cms', '-encrypt', '-aes-256-cbc', '-outform', 'pem', certificate],
         stdout=PIPE,
         stdin=PIPE,
         stderr=PIPE,

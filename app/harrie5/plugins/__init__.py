@@ -23,7 +23,7 @@ class Plugins:
                 try:
                     ret_list[name] = importlib.import_module('app.harrie5.plugins.{}'.format(name))
                 except Exception as exception:  # pylint: disable=broad-except
-                    logging.error('While loading plugins: %s', repr(exception))
+                    logging.error('While loading plugin %s: %s', name, repr(exception))
         return ret_list
 
     @classproperty

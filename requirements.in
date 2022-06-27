@@ -1,8 +1,8 @@
 # Dependency management
-pip-tools
+pip-tools>=6.6.2
 
 # Database access
-psycopg2-binary
+psycopg2-binary==2.9.3
 
 # Communication with services
 zeep==4.0.0
@@ -11,7 +11,7 @@ requests==2.25.1
 requests-file==1.5.1
 
 # Configuration support
-Jinja2~=2.11.2
+Jinja2>=3.0.0
 
 # HSM Support
 tblib==1.7.0

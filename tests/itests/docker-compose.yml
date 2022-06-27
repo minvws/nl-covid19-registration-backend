@@ -1,0 +1,12 @@
+version: '3'
+services:
+  mock-harrie4:
+    build:
+      context: ../mock_services/harrie4
+    environment:
+      FLASK_HOST: "0.0.0.0"
+      FLASK_PORT: 8000
+    ports:
+      - 8765:8000
+    volumes:
+      - ../mock_services/harrie4:/app

@@ -5,16 +5,17 @@ from tempfile import NamedTemporaryFile
 import json
 import pytz
 
+from app.harrie5.config import config
+
 from tools import create_csv as dut
 from ...mock_classes.database import MockDatabaseConnection
 from ...mock_classes.nacl import MockBox
 from ...mock_classes.plugins import MockPlugins, MockTransformer
 from ...utils.regexmatcher import RegexMatcher
 
-
 def decrypt(data, keyfile):
     process = Popen(
-            ['openssl', 'cms', '-decrypt', '-aes-256-cbc', '-inform', 'pem', '-inkey', keyfile],
+            [config['DEFAULT']['openssl_bin'], 'cms', '-decrypt', '-aes-256-cbc', '-inform', 'pem', '-inkey', keyfile],
             stdout=PIPE,
             stdin=PIPE,
             stderr=PIPE,

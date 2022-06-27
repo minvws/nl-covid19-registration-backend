@@ -27,5 +27,6 @@ class SqlQueueValidator(DBThread):
             cursor.execute(sql, values)
 
             validate_result = message.validate(cursor.fetchall())
+            self.connection.commit()
             if validate_result:
                 self.out_queue.put(message)

@@ -157,11 +157,10 @@ jobs:
                           "table": "audit_trail"
                         }
                     }
-                }' > dev.conf.json
-                mkdir -p secrets
-                echo '0000' > secrets/yubikey.pin
-                echo '0000' > secrets/hsm.pin
-          make config
+                }' > dev.conf.json.j2 && make config
+          mkdir -p secrets
+          echo '0000' > secrets/yubikey.pin
+          echo '0000' > secrets/hsm.pin
       - name: Create EC keypair
         run: |
           mkdir -p secrets
@@ -177,13 +176,3 @@ jobs:
       - name: Make Coverage Badge
         run: |
           make badges
-      - name: Copy code coverage to reporting server
-        # This uploads _two_ files because it looks like this software doesn't understand one and is not tested for it.
-        uses: appleboy/scp-action@master
-        with:
-          host: ${{ secrets.reporting_ssh_host }}
-          username: ${{ secrets.reporting_ssh_user }}
-          key: ${{ secrets.reporting_ssh_key }}
-          port: "22"
-          source: "zeiko_code_coverage.svg,README.md"
-          target: "~/html/badges/"
