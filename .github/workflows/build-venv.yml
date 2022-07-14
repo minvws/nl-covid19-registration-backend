@@ -28,7 +28,7 @@ jobs:
         run: cd /usr/local/harrie5/current; source .venv/bin/activate; pip install -U pip; pip install -r requirements.txt
 
       - name: Create archive
-        run: cd /usr/local/harrie5/current/; tar -czf /home/runner/work/harrie-5/harrie-5/harrie5_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
+        run: cd /usr/local/harrie5/current/; tar -czf $GITHUB_WORKSPACE/harrie5_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
 
       - name: Upload venv tar
         uses: actions/upload-artifact@v1
