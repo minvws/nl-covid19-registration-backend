@@ -1,4 +1,3 @@
-
 from typing import List
 import re
 import logging
@@ -7,6 +6,7 @@ import json
 from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
 from app.harrie5.utils.api import HarrieSession
+
 
 class Notify(HarrieThread):
     def __init__(self, cls: Message, in_queues: List[queue.Queue]):
@@ -25,7 +25,7 @@ class Notify(HarrieThread):
         self.start()
 
     def process(self, message: Message):
-        if message.sync: # Not everything should be synced
+        if message.sync:  # Not everything should be synced
             ret_val = self.session.post(self.api_sync.format(id=message.uuid))
             if not ret_val['success']:
                 msg = 'Syncing unsuccesful for message #{}'.format(message.uuid)
@@ -40,8 +40,8 @@ class Notify(HarrieThread):
                     message.notification = title[0]
 
                 notification_content = {
-                    'message' : message.notification,
-                    'year_of_birth' : message.ec_decrypted['date_of_birth'],
+                    'message': message.notification,
+                    'year_of_birth': message.ec_decrypted['date_of_birth'],
                     'surname': message.ec_decrypted['surname'],
                     'note': message.ec_decrypted['note'],
                 }
@@ -53,7 +53,7 @@ class Notify(HarrieThread):
                     "source": message.source,
                     "source_row": message.row_number,
                     "source_filename": message.filename,
-                    "source_submitted_at": message.datetime
+                    "source_submitted_at": message.datetime,
                 }
                 ret_val = self.session.post(self.api_notification, json=notification)
 
@@ -83,7 +83,7 @@ class Notify(HarrieThread):
                             logging.warning(
                                 'While processing failed msg#%s ' 'the following exception occured: %s',
                                 message.uuid,
-                                str(ex)
+                                str(ex),
                             )
                         else:
                             message.error = ex

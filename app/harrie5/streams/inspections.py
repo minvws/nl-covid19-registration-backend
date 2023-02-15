@@ -17,7 +17,7 @@ from app.harrie5.models.inspectionrequest import InspectionRequest
 from app.harrie5.modules.get import SimpleGet
 
 
-def start(_stream_args: list = None): #pylint: disable=too-many-locals
+def start(_stream_args: list = None):  # pylint: disable=too-many-locals
     queue_limit = int(config['main']['queuelimit'])
 
     error_queue = queue.Queue()
@@ -39,23 +39,28 @@ def start(_stream_args: list = None): #pylint: disable=too-many-locals
         SimpleGet(InspectionRequest, error_queue, received_queue),
         DecryptSMIME(received_queue, smimedecrypted_queue),
         DecryptEC(InspectionRequest, smimedecrypted_queue, ecdecrypted_queue),
-        CheckPermission (InspectionRequest, error_queue, ecdecrypted_queue, permission_checked_queue),
-        DatabaseReaderInput   (InspectionRequest, error_queue, permission_checked_queue, row_input_queue, processed_rows_queue, row_error_queue), #pylint: disable=line-too-long
+        CheckPermission(InspectionRequest, error_queue, ecdecrypted_queue, permission_checked_queue),
+        DatabaseReaderInput(
+            InspectionRequest,
+            error_queue,
+            permission_checked_queue,
+            row_input_queue,
+            processed_rows_queue,
+            row_error_queue,
+        ),  # pylint: disable=line-too-long
         # Log audit trails for inspection requests:
-        DatabaseWriter        (InspectionRequest, error_queue, result_queue, audit_log_written_queue),
+        DatabaseWriter(InspectionRequest, error_queue, result_queue, audit_log_written_queue),
         # Post the results back to harrie 4:
-        Post            (InspectionRequest, error_queue, audit_log_written_queue),
+        Post(InspectionRequest, error_queue, audit_log_written_queue),
         # Collect all rows resulting from a request (this waits for the processing of all individual rows to complete).
-        Collector       (InspectionRequest, error_queue, processed_rows_queue, result_queue),
-
+        Collector(InspectionRequest, error_queue, processed_rows_queue, result_queue),
         # Error path
         ErrorHandler(error_queue, notifyerror_queue),
-        Post                (InspectionRequest, None, notifyerror_queue),
-
+        Post(InspectionRequest, None, notifyerror_queue),
         # Row path
-        Decrypt         (InspectionRow, row_error_queue, row_input_queue, row_decrypted_queue), # Decrypt the encrypted fields
-        SetDone         (InspectionRow, row_decrypted_queue), # Signal that processing of the row has been completed
-        SetFailed       (InspectionRow, row_error_queue), # Signal that processing of the row has failed
+        Decrypt(InspectionRow, row_error_queue, row_input_queue, row_decrypted_queue),  # Decrypt the encrypted fields
+        SetDone(InspectionRow, row_decrypted_queue),  # Signal that processing of the row has been completed
+        SetFailed(InspectionRow, row_error_queue),  # Signal that processing of the row has failed
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member

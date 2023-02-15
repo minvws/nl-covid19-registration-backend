@@ -1,10 +1,9 @@
 from queue import Queue
-from unittest.mock import patch
 
 from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
 
 
-class MockValidateClass():
+class MockValidateClass:
     def validate_sql(self):
         return "sql_query", ["arguments"]
 
@@ -13,52 +12,39 @@ class MockValidateClass():
 
     @property
     def fields_data(self):
-        return {
-            "organisation": "some-uuid"
-        }
+        return {"organisation": "some-uuid"}
 
 
-@patch('psycopg2.connect')
-def test_pass_validate(mock_conn):
-    mock_conn = mock_conn()
-    cursor = mock_conn.cursor().__enter__()
+def test_pass_validate(mocker):
+    mock_db = mocker.patch('app.harrie5.modules.sqlqueuevalidator.SqlQueueValidator.db')
 
     in_queue = Queue()
     out_queue = Queue()
 
-    test_class = SqlQueueValidator(
-        MockValidateClass,
-        in_queue,
-        out_queue)
+    test_class = SqlQueueValidator(MockValidateClass, in_queue, out_queue)
 
     assert out_queue.empty()
 
     test_class.put_on_out_queue(MockValidateClass())
 
-    cursor.execute.assert_called_with("sql_query", ["arguments"])
+    mock_db.execute_query_to_dict.assert_called_with('sql_query', value_map=['arguments'])
 
     assert not out_queue.empty()
 
 
-@patch('psycopg2.connect')
-def test_not_validate(mock_conn, mocker):
-    mock_conn = mock_conn()
-    cursor = mock_conn.cursor().__enter__()
-
+def test_not_validate(mocker):
+    mock_db = mocker.patch('app.harrie5.modules.sqlqueuevalidator.SqlQueueValidator.db')
     mocker.patch("tests.utests.modules.test_sqlqueuevalidator.MockValidateClass.validate", return_value=False)
 
     in_queue = Queue()
     out_queue = Queue()
 
-    test_class = SqlQueueValidator(
-        MockValidateClass,
-        in_queue,
-        out_queue)
+    test_class = SqlQueueValidator(MockValidateClass, in_queue, out_queue)
 
     assert out_queue.empty()
 
     test_class.put_on_out_queue(MockValidateClass())
 
-    cursor.execute.assert_called_with("sql_query", ["arguments"])
+    mock_db.execute_query_to_dict.assert_called_with("sql_query", value_map=['arguments'])
 
     assert out_queue.empty()

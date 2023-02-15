@@ -62,15 +62,17 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
         """SILENCE!"""
         return
 
+
 def get_free_port():
-    sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
+    sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)  # pylint: disable="no-member"
     sock.bind(('localhost', 0))
     _, port = sock.getsockname()
     sock.close()
     return port
 
-#TODO: rename to VaccinationMessagePath
-#TODO: Use harrie4 mock
+
+# TODO: rename to VaccinationMessagePath
+# TODO: Use harrie4 mock
 class TestPath(unittest.TestCase):
     @unittest.skipIf(not os.path.isfile('test.msg'), "test.msg not found, cannot run test.")
     def setUp(self):

@@ -51,10 +51,12 @@ jobs:
         run: |
           mkdir -p certs
           chmod +rwx certs
+          mkdir -p secrets
+          chmod +rwx secrets
           sudo chmod +r harrie4.localdev.crt
           sudo chmod +r harrie4.localdev.key
-          mv harrie4.localdev.crt certs/
-          mv harrie4.localdev.key certs/
+          mv harrie4.localdev.crt secrets/
+          mv harrie4.localdev.key secrets/
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -81,8 +83,8 @@ jobs:
                         "inspections_private_key": "secrets/inspections.priv",
                         "harriecrypto_port": "46845",
                         "h4_url": "https://harrie4.localdev:8444",
-                        "h4_cert_file": "certs/harrie4.localdev.crt",
-                        "h4_key_file": "certs/harrie4.localdev.key",
+                        "h4_cert_file": "secrets/harrie4.localdev.crt",
+                        "h4_key_file": "secrets/harrie4.localdev.key",
                         "ec_priv_key_file": "secrets/ec.priv",
                         "db_key_file": "secrets/db.key",
                         "redis_export_public_key": "secrets/redis_export_key.pub",
@@ -145,8 +147,8 @@ jobs:
                           "export_recipient": "export_recipient",
                           "export_initiator": "export_initiator",
                           "upload_endpoint": "",
-                          "client_certificate": "certs/harrie4.localdev.crt",
-                          "client_key": "certs/harrie4.localdev.key"
+                          "client_certificate": "secrets/harrie4.localdev.crt",
+                          "client_key": "secrets/harrie4.localdev.key"
                         },
                         "redis": {
                           "host":"127.0.0.1",

@@ -5,7 +5,6 @@ from zeep.xsd import ComplexType
 
 from app.harrie5.services import AbstractSecureSOAPService
 from app.harrie5.services.bsn.models import Persoon, Adres, Resultaat, Melding, validate_bsn
-from app.harrie5.config import config
 from app.harrie5.exceptions.nosyncexception import NoSyncException
 
 _WSDL_DIRECTORY = 'resources/wsdl'
@@ -28,7 +27,7 @@ _RECOVERABLE_CODES = {
             aantal vragen per dag aan \
             een webservice.",
     "MD02": "De zorgadministratie stelt \
-            vragen te snel achter elkaar"
+            vragen te snel achter elkaar",
 }
 
 
@@ -141,8 +140,7 @@ def _check_error_messages(response: ComplexType) -> None:
     for melding in response.Melding:
         # https://www.sbv-z.nl/binaries/sbv-z/documenten/publicaties/2017/11/6/interfacebeschrijving-sbv-z/Interfacebeschrijving+SBV-Z+XIS+versie+9.pdf
         # Page 27
-        if melding.Soort == 'F' and \
-                melding.Code in _RECOVERABLE_CODES.keys():
+        if melding.Soort == 'F' and melding.Code in _RECOVERABLE_CODES.keys():
             raise NoSyncException(_RECOVERABLE_CODES[melding.Code])
         # fmt: off
         # formatted on request

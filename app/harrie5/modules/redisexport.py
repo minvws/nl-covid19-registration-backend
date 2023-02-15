@@ -10,19 +10,18 @@ from app.harrie5.models.databaserow import DatabaseRow
 from app.harrie5.modules.thread import DBThread
 from app.harrie5.config import config
 from app.harrie5.services.encryption.encryption_service import EncryptionService
-from app.harrie5.utils.vaccinebatches import ChargeNumberService
+from app.harrie5.services.zkvi.vaccinebatchservice import VaccinationBatchService
+
 
 class RedisExport(DBThread):
     # pylint: disable=too-many-instance-attributes
     # pylint: disable=too-many-arguments
-    def __init__(self,
-            cls: DatabaseCollection,
-            error_queue: Union[queue.Queue, None],
-            in_queue: Union[queue.Queue, None] = None
-            ):
+    def __init__(
+        self, cls: DatabaseCollection, error_queue: Union[queue.Queue, None], in_queue: Union[queue.Queue, None] = None
+    ):
         super().__init__(in_queue=in_queue, error_queue=error_queue)
         self.cls = cls
-        self.charge_number_service = ChargeNumberService()
+        self.batch_service = VaccinationBatchService()
         self.encryption_service = EncryptionService()
         self.key_id, self.pub_key = RetrieveHSMKey().retrieve_rawkey(filename="redis_export_public_key")
 
@@ -35,11 +34,10 @@ class RedisExport(DBThread):
                 ssl_keyfile=config['Redis']['ssl_keyfile'],
                 ssl_certfile=config['Redis']['ssl_certfile'],
                 ssl_cert_reqs=config['Redis']['ssl_cert_reqs'],
-                ssl_ca_certs=config['Redis']['ssl_ca_certs'])
+                ssl_ca_certs=config['Redis']['ssl_ca_certs'],
+            )
         else:
-            self.redis_connection = redis.Redis(
-                host=config['Redis']['host'],
-                port=config['Redis']['port'])
+            self.redis_connection = redis.Redis(host=config['Redis']['host'], port=config['Redis']['port'])
         self.start()
 
     def process_entry(self, pipe, entry, decrypted_payload):
@@ -64,8 +62,10 @@ class RedisExport(DBThread):
         # Birth dates can be shorter
         # TODO FIX THIS
         if len(decrypted_payload['date_of_birth']) != 10:
-            logging.debug("Unable to log entry to redis because date doesn't match yyyy-mm-dd: %s",
-                          decrypted_payload['date_of_birth'])
+            logging.debug(
+                "Unable to log entry to redis because date doesn't match yyyy-mm-dd: %s",
+                decrypted_payload['date_of_birth'],
+            )
         #    return False
 
         if "firstname" not in decrypted_payload:
@@ -106,10 +106,7 @@ class RedisExport(DBThread):
             day_of_birth = 'XX'
 
         hash_source = "{}-{}-{}-{}".format(
-            decrypted_payload['bsn'],
-            decrypted_payload['firstname'],
-            decrypted_payload['surname'],
-            day_of_birth
+            decrypted_payload['bsn'], decrypted_payload['firstname'], decrypted_payload['surname'], day_of_birth
         )
         prefix = ""
         if config['vaccinations_export']['hash_prefix'] != '':
@@ -118,16 +115,18 @@ class RedisExport(DBThread):
         return hash_string.lower()
 
     def to_redis_holder(self, decrypted_payload):
-        vaccination_data = {"protocolVersion": "3.0",
-                            "providerIdentifier": config['vaccinations_export']['provider_identifier'],
-                            "status": "complete",  # This refers to the data-completeness, not vaccination status.
-                            "holder": {"bsn": decrypted_payload['bsn'],
-                                       "firstName": decrypted_payload['firstname'],
-                                       "infix": decrypted_payload.get('infix', ''),
-                                       "lastName": decrypted_payload['surname'],
-                                       "birthDate": decrypted_payload['date_of_birth']
-                                       }
-                            }
+        vaccination_data = {
+            "protocolVersion": "3.0",
+            "providerIdentifier": config['vaccinations_export']['provider_identifier'],
+            "status": "complete",  # This refers to the data-completeness, not vaccination status.
+            "holder": {
+                "bsn": decrypted_payload['bsn'],
+                "firstName": decrypted_payload['firstname'],
+                "infix": decrypted_payload.get('infix', ''),
+                "lastName": decrypted_payload['surname'],
+                "birthDate": decrypted_payload['date_of_birth'],
+            },
+        }
         return json.dumps(vaccination_data)
 
     def to_redis_event(self, vaccination):
@@ -139,19 +138,21 @@ class RedisExport(DBThread):
         else:
             vaccination_date = vaccination['additional_vaccination'].strftime("%Y-%m-%d")
 
-        hpk_code = self.charge_number_service.get_hpk_code(vaccination['lot_number'])
-        vaccination_data = {"type": "vaccination",
-                            "unique": vaccination['external_id'],
-                            "isSpecimen": config['vaccinations_export'].getboolean('is_specimen'),
-                            "vaccination": {"date": vaccination_date,
-                                            "hpkCode": hpk_code,
-                                            "type": None,
-                                            "manufacturer": None,
-                                            "brand": None,
-                                            "completedByMedicalStatement": None,
-                                            "country": "NLD",
-                                            "doseNumber": None,
-                                            "totalDoses": None,
-                                            }
-                            }
+        hpk_code = self.batch_service.get_batch(vaccination['lot_number']).hpk_code
+        vaccination_data = {
+            "type": "vaccination",
+            "unique": vaccination['external_id'],
+            "isSpecimen": config['vaccinations_export'].getboolean('is_specimen'),
+            "vaccination": {
+                "date": vaccination_date,
+                "hpkCode": hpk_code,
+                "type": None,
+                "manufacturer": None,
+                "brand": None,
+                "completedByMedicalStatement": None,
+                "country": "NLD",
+                "doseNumber": None,
+                "totalDoses": None,
+            },
+        }
         return json.dumps(vaccination_data)

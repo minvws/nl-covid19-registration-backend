@@ -6,7 +6,6 @@ from Crypto.Cipher.AES import new, MODE_CBC  # nosec we use pycryptodome, not py
 from Crypto.Hash import SHA512  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
 
 
-
 def _get_salt(saltfile):
     """
     Gets a salt by reading it from a saltfile. If the saltfile does not exist,
@@ -38,7 +37,7 @@ def create_pinfile(pinfilename, derived_key, pincode):
     """
     aes_iv = urandom(16)
     aeskey = new(derived_key, MODE_CBC, iv=aes_iv)
-    padlength = 16 - (len(pincode)+1 % 16)
+    padlength = 16 - (len(pincode) + 1 % 16)
     padding = urandom(padlength)
     padded_pincode = pincode + b"\0" + padding
 

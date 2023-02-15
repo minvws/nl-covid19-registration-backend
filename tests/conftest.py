@@ -2,17 +2,66 @@ from uuid import uuid4
 from queue import Queue
 from time import sleep
 
+import os
 import pytest
+import psycopg2
+
+from testcontainers.postgres import PostgresContainer
 from app.harrie5.config import config
 from app.harrie5.models.model import Model
+from app.harrie5.services.bsn.mock_services import BSNOpvragenMock
+from app.harrie5.utils.vaccinebatches import VaccinationBatch
+
+from .resources.mock_row_data import mock_vaccinebatches_data
+
+
+POSTGRES_USER = os.environ.get("TEST_POSTGRES_USER", "test")
+POSTGRES_PASSWORD = os.environ.get("TEST_POSTGRES_PASSWORD", "test")
+POSTGRES_DB = os.environ.get("TEST_POSTGRES_DB", "backend_db")
+PRINT_MSG = False
+
 
 # TODO: For all files read other config file if harrie5-test.conf exists. (Which probably should exists...)
 with open('harrie5.conf', 'r') as conf:
     config.read_file(conf)
 
+
+def debug(msg, show: bool):
+    if show:
+        print(msg)
+
+
+def backend_db_config(psql):
+    """Overwrites the database config to work with the test container"""
+    config['database'] = {
+        'host': psql.get_container_host_ip(),
+        'port': psql.get_exposed_port(psql.port_to_expose),
+        'user': POSTGRES_USER,
+        'password': POSTGRES_PASSWORD,
+        'database': POSTGRES_DB,
+    }
+
+
+# pylint: disable=redefined-outer-name
+@pytest.fixture(scope='session')
+def backend_db_connection(backend_db_container):
+    conn = psycopg2.connect(
+        dbname=backend_db_container.POSTGRES_DB,
+        user=backend_db_container.POSTGRES_USER,
+        password=backend_db_container.POSTGRES_PASSWORD,
+        port=backend_db_container.get_exposed_port(backend_db_container.port_to_expose),
+        host=backend_db_container.get_container_host_ip(),
+    )
+
+    conn.commit()
+    yield conn
+    conn.close()
+
+
 @pytest.fixture
 def model():
     return Model(str(uuid4()), Queue())
+
 
 @pytest.fixture(scope='session')
 def wait():
@@ -21,4 +70,84 @@ def wait():
         if "test_default_wait" in config['DEFAULT']:
             default_wait = float(config['DEFAULT']['test_default_wait'])
         sleep(default_wait * mult)
+
     return test_wait
+
+
+@pytest.fixture
+def patch_bsn_service(mocker):
+    mocker.patch('app.harrie5.plugins.bsn._BSN_SERVICE', BSNOpvragenMock())
+    mocker.patch('app.harrie5.plugins.bsn_transform._BSN_SERVICE', BSNOpvragenMock())
+
+
+# pylint: disable=redefined-outer-name
+@pytest.fixture(scope='session', autouse=True)
+def backend_db_container():
+    debug("\n Creating Postgresql Test database...", PRINT_MSG)
+    psql = PostgresContainer('postgres:11.3-alpine', user=POSTGRES_USER, password=POSTGRES_PASSWORD, dbname=POSTGRES_DB)
+    debug("\nStarting Postgresql Test database...", PRINT_MSG)
+    psql.with_command("postgres -c max_connections=2000")
+    psql.start()
+    debug(" Running postgresql service on {}".format(psql.get_connection_url()), PRINT_MSG)
+    config['database'] = {
+        'host': psql.get_container_host_ip(),
+        'port': psql.get_exposed_port(psql.port_to_expose),
+        'user': POSTGRES_USER,
+        'password': POSTGRES_PASSWORD,
+        'database': POSTGRES_DB,
+    }
+
+    print(" Running postgresql service on {}".format(psql.get_connection_url()))
+    backend_db_config(psql)
+    yield psql
+    debug("\nStopping Postgresql Test database...", PRINT_MSG)
+    psql.stop()
+
+
+@pytest.fixture()
+def clear_vaccinations_table(backend_db_connection):
+    cursor = backend_db_connection.cursor()
+    cursor.execute("TRUNCATE vaccinations, exported RESTART IDENTITY")
+    cursor.close()
+
+
+@pytest.fixture()
+def clear_audits_table(backend_db_connection):
+    cursor = backend_db_connection.cursor()
+    cursor.execute("TRUNCATE audit_trails; ALTER SEQUENCE public.audit_trails_id_seq RESTART WITH 1;")
+    cursor.close()
+
+
+##
+# This way of creating the database is terrible, but it's the only way we can with the current
+# container setup.
+#
+# TODO: Manually create a Postgres container (as we did for harrie4) so we can setup the db properly
+##
+@pytest.fixture(scope='session')
+def backend_db(backend_db_connection):
+    backend_db_connection.autocommit = True  # We need to set this to autocommit to create the DB properly
+    role_sql = "CREATE USER postgres;"
+    cursor = backend_db_connection.cursor()
+    cursor.execute(role_sql)
+    cursor.close()
+    sql_file = open('tests/itests/backend_db_merged.sql')
+    cursor = backend_db_connection.cursor()
+    cursor.execute(sql_file.read())
+    cursor.close()
+    sql_file.close()
+    test_table = "CREATE TABLE test_data (id SERIAL PRIMARY KEY, data TEXT);"
+    cursor = backend_db_connection.cursor()
+    cursor.execute(test_table)
+    cursor.close()
+    backend_db_connection.autocommit = False
+    return backend_db_connection
+
+
+def get_vaccination_batches():
+    return [VaccinationBatch(**batch) for batch in mock_vaccinebatches_data]
+
+
+@pytest.fixture(autouse=True)
+def patch_get_vaccination_batches(monkeypatch):
+    monkeypatch.setattr('app.harrie5.services.zkvi.vaccinebatchservice.get_vaccination_batches', get_vaccination_batches)

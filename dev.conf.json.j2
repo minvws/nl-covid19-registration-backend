@@ -8,9 +8,9 @@
     "audit_db_key": "secrets/audit_db_key.pub",
     "audit_db_private_key": "secrets/audit_db_key.priv",
     "h4_url": "https://harrie4.localdev:8444",
-    "h4_cert_file": "certs/harrie4.localdev.crt",
-    "h4_key_file": "certs/harrie4.localdev.key",
-    "ec_priv_key_file": "certs/ec.priv",
+    "h4_cert_file": "secrets/harrie4.localdev.crt",
+    "h4_key_file": "secrets/harrie4.localdev.key",
+    "ec_priv_key_file": "secrets/ec.priv",
     "db_key_file": "secrets/db.key",
     "redis_export_public_key": "secrets/redis_export_key.pub",
     "static_hash_key": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
@@ -82,8 +82,8 @@
       "export_recipient": "export_recipient",
       "export_initiator": "export_initiator",
       "upload_endpoint": "https://harrie3.localdev:8443/v1/upload",
-      "client_certificate": "certs/harrie4.localdev.crt",
-      "client_key": "certs/harrie4.localdev.key"
+      "client_certificate": "secrets/harrie4.localdev.crt",
+      "client_key": "secrets/harrie4.localdev.key"
     },
     "redis": {
       "host": "{{ environ.REDIS_HOST|default('127.0.0.1') }}",

@@ -24,15 +24,12 @@ token = lib.get_token(token_label=hsm_slot_label)
 session = token.open(user_pin=pin, rw=True)
 
 key_attr = {
-        pkcs11.Attribute.CLASS: pkcs11.ObjectClass.SECRET_KEY,
-        pkcs11.Attribute.KEY_TYPE: pkcs11.KeyType.AES,
-        pkcs11.Attribute.LABEL: label
+    pkcs11.Attribute.CLASS: pkcs11.ObjectClass.SECRET_KEY,
+    pkcs11.Attribute.KEY_TYPE: pkcs11.KeyType.AES,
+    pkcs11.Attribute.LABEL: label,
 }
 
-data_attr = {
-        pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA,
-        pkcs11.Attribute.LABEL: label
-}
+data_attr = {pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA, pkcs11.Attribute.LABEL: label}
 
 key = next(session.get_objects(key_attr))
 jsondata = next(session.get_objects(data_attr))

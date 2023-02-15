@@ -1,4 +1,4 @@
-# Harrie-5 aka Zeiko
+# Registration Backend (nl-covid19-registration-backend)
 Data enrichment, validation and data transfer between secure and insecure zone.
 
 
@@ -14,24 +14,25 @@ What it might do in the future:
 
 Important notes
 
-* CoronaCheck has an `identityHash` that is used in the APIs. Harrie5 also has an `identityhash` which is totally different.
+* CoronaCheck has an `identityHash` that is used in the APIs. The registration backend also has an `identityhash` which is totally different.
 
 ## Requirements
 
 * Python >= 3.8.5
+* Openssl with pkcs11 support ```brew install openssl@3 opensc```
 
 ## Installation
 
 ```bash
-# When using virtualenv
-make venv
-make requirements
-make config
+make setup
 ```
+For MacOS, in harrie5.conf:
+* update the openssl_bin to the homebrew
+* update the hsm_pkcs_module and yubi_pkcs_module to the homebrew variant 
 
 ## Unit testing
 To start testing you need to make sure pytest and testcontainers have been installed (defined in requirements-dev.txt, use `make requirements-dev`). In order to start testing you 
-also need to install the harrie5 app locally. This is done by executing the command `make local_install`.
+also need to install the registration backend locally. This is done by executing the command `make local_install`.
 
 You can run 3 types of tests: all tests, integration tests & unittests. Respectively:
 
@@ -44,8 +45,8 @@ make utests
 ## Running
 
 ```bash
-systemctl start harrie5-vaccinations
-systemctl start harrie5-account_requests
+systemctl start nl-covid19-registration-backend-vaccinations
+systemctl start nl-covid19-registration-backend-account_requests
 ```
 
 ## HSM/Yubikey/Utimaco Configuration
@@ -80,17 +81,17 @@ salt\_file = required if pinfile\_encryption is True; defines the file that cont
 
 Step 1: have the pin\_code\_ temporarily available somewhere outside the pinfile (currently in vault)
 
-Step 2: stop running harrie5 processes ( harrie5-vaccinations, harrie5-administrators, harrie5-account_requests )
+Step 2: stop running nl-covid19-registration-backend processes ( nl-covid19-registration-backend-vaccinations, nl-covid19-registration-backend-administrators, nl-covid19-registration-backend-account_requests )
 
 Step 3:
-- cd /usr/local/harrie5/current
+- cd /usr/local/nl-covid19-registration-backend/current
 - source ./.venv/bin/activate
 - python -m tools.encrypt_pincode ./secrets/yubikey.pin secrets/saltfile
 - <passphrase + pincode yubikey>
 - python -m tools.encrypt_pincode ./secrets/hsm-key-slot1.pin secrets/saltfile
 - <passphrase + pincode hsm>
 
-ensure $pinfile is the pinfile you will use in for a HSM in harrie5 config; $saltfile is the saltfile defined in harrie5 config
+ensure $pinfile is the pinfile you will use in for a HSM in the config; $saltfile is the saltfile defined in the config
 
 Step 3.1: Enter a passphrase (store this in your vault, you will enter this every time you start the program)
 
@@ -102,7 +103,7 @@ Step 5: ensure 'saltfile' is defined in the config and is the same you used in s
 
 Step 6: ensure pinfile\_encryption is set to True
 
-Step 7: restart harrie5 services
+Step 7: restart nl-covid19-registration-backend services
 
 Step 7.1: Enter passphrase using systemd-ask-pass compatible mechanisms
 
@@ -117,11 +118,11 @@ Step 1: Determine if you want - A: a totally new key or - B: A predefined key
 Step 1-A: run `python -m tools.create\_hsm\_key
 
 ```
-brba@harrie5$ python3 -m tools.create_hsm_key
+brba@nl-covid19-registration-backend$ python3 -m tools.create_hsm_key
 no key provided, generating my own key
 corrresponding (base64) public key: cd+JuFF7qjeEzlLRVlSrli/O+DdQFKrPCE3dAp7Ke0w=
 
-Save this key in harrie3's ec.pub file
+Save this key in nl-covid19-registration-web's ec.pub file
 Starting the creation of token for provided dbkey
 New HSM AES key is generated and saved under label: c031b82d80d30ec1a8441536ee31bc6f927a5c14a856cb6c5726080409728333
 Saving data object
@@ -131,13 +132,13 @@ Step 1-B: run `python -m tools.create\_hsm\_key key\_in\_base64
 
 example:
 ```
-brba@harrie5$ python -m tools.create_hsm_key UEgdKH1f15AaxzZMbDYe5OVMaERqmFLCpV8pe4ZRNVk=
+brba@nl-covid19-registration-backend$ python -m tools.create_hsm_key UEgdKH1f15AaxzZMbDYe5OVMaERqmFLCpV8pe4ZRNVk=
 corrresponding (base64) public key: tBF1G92QmoNJt5CVpEyNZoTcy8/4TmUns3Xo3Etpcyo=
-Save this key in harrie3's ec.pub file
+Save this key in nl-covid19-registration-web's ec.pub file
 Starting the creation of token for provided dbkey
 New HSM AES key is generated and saved under label: afc4afea4b917d64515459e45b6649e7f7c69c776d8e2a1c89aea726e0ff9126
 Saving data object
 ```
 
-Step 2: Copy said public key to harrie3
+Step 2: Copy said public key to nl-covid19-registration-web
 

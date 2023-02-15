@@ -3,14 +3,29 @@ import logging
 from app.harrie5.config import config
 from app.harrie5.utils.api import HarrieSession
 
-publicfields = ['date_of_vaccination', 'lot_number', 'vaccine_name', 'vaccination_number', 'agb_code', 'rivm_opt_in',
-                'doctor_opt_in', 'vaccination_complete', 'vaccination_booster']
+publicfields = [
+    'date_of_vaccination',
+    'lot_number',
+    'vaccine_name',
+    'vaccination_number',
+    'agb_code',
+    'rivm_opt_in',
+    'doctor_opt_in',
+    'vaccination_complete',
+    'vaccination_booster',
+]
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Redo selected vaccinations')
 
-    parser.add_argument('-c', '--config', metavar='harrie5.conf location',
-                        type=argparse.FileType('r'), default='harrie5.conf', help='what is the location config the config?')
+    parser.add_argument(
+        '-c',
+        '--config',
+        metavar='harrie5.conf location',
+        type=argparse.FileType('r'),
+        default='harrie5.conf',
+        help='what is the location config the config?',
+    )
     parser.add_argument('-XXX', '--showprivate', help='Show private information', action='store_true')
     parser.add_argument('-i', '--id', help='Dossier id', default=None, type=str, required=False)
 
@@ -20,8 +35,9 @@ if __name__ == "__main__":
     showprivate = bool(args.showprivate)
     searchid = args.id
     if searchid:
-        logging.warning("Tools/getdossier started in %s mode limited to %s",
-                        "private" if showprivate else "unprivileged", searchid)
+        logging.warning(
+            "Tools/getdossier started in %s mode limited to %s", "private" if showprivate else "unprivileged", searchid
+        )
     else:
         logging.warning("Tools/getdossier started in %s mode", "private" if showprivate else "unprivileged")
 

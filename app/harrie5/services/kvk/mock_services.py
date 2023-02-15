@@ -15,11 +15,12 @@ class ServiceMock:
         time.sleep(0.2)
 
         try:
-            with open(self.mock_path + "/kvk-" + kvk_nummer + ".json" ) as mock_file:
+            with open(self.mock_path + "/kvk-" + kvk_nummer + ".json") as mock_file:
                 data = json.load(mock_file)
                 return dict(kvkNumber=kvk_nummer, json=data)
         except IOError:
             return None
+
 
 class KvKOphalenInschrijvingServiceMock(KvKOphalenInschrijvingService):
     def __init__(self):

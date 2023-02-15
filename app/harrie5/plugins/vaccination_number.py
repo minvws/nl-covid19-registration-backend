@@ -1,4 +1,3 @@
-
 def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
@@ -12,7 +11,7 @@ def transform(date_of_vaccination, vaccination_number):
         'first_vaccination': None,
         'second_vaccination': None,
         'additional_vaccination': None,
-        'vaccination_number': 0
+        'vaccination_number': 0,
     }
 
     vacc_num = 0

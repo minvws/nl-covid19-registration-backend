@@ -30,10 +30,7 @@ def run(cls, mymessage, myconfig, fields=None):
             return False
 
     if isinstance(fields, list):
-        return {
-            field: getattr(mymessage, field, 'Not found')
-            for field in fields
-        }
+        return {field: getattr(mymessage, field, 'Not found') for field in fields}
 
     queue1.put('stop')
     try:
@@ -47,13 +44,10 @@ def run(cls, mymessage, myconfig, fields=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(prog='Decode')
-    parser.add_argument('-c', '--config',
-                        help='Configuration file',
-                        default='harrie5.conf',
-                        type=argparse.FileType('r'))
-    parser.add_argument('--message',
-                        help='The message, in json format',
-                        required=True)
+    parser.add_argument(
+        '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
+    )
+    parser.add_argument('--message', help='The message, in json format', required=True)
     args = parser.parse_args()
     config = configparser.ConfigParser()
     config.read_file(args.config)
@@ -68,7 +62,6 @@ if __name__ == '__main__':
 
     pprint(run(DecryptSMIME, message, config, ['rsa_decrypted']))
     pprint(run(DecryptEC, message, config, ['ec_decrypted']))
-    pprint(run(Enrich, message, config,
-               [v.strip() for v in config['Enrich']['plugins'].split(',')]))
+    pprint(run(Enrich, message, config, [v.strip() for v in config['Enrich']['plugins'].split(',')]))
 
     # validator = Validate(decrypterEC.out_queue, config=config)

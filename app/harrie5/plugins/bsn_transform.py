@@ -9,6 +9,7 @@ from app.harrie5.config import config
 
 _BSN_SERVICE = BSNOpvragenService()
 
+
 def transformargs():
     """Returns a list of arguments that must be passed to transform.
     Using this construction ensures a transformation function only receives
@@ -59,10 +60,10 @@ def transform(bsn: str, validations: Dict[str, bool], type_of_identification, ye
     # of secrecy
 
     if (
-            config['bsn']['indicatie_geheim_gebruiken']
-            and 'IndicatieGeheim' in result
-            and result['IndicatieGeheim'].Werkelijk != 'Geen beperking'
-        ):
+        config['bsn']['indicatie_geheim_gebruiken']
+        and 'IndicatieGeheim' in result
+        and result['IndicatieGeheim'].Werkelijk != 'Geen beperking'
+    ):
         return _EMPTY_DICT
 
     # NB: The BSN Service is our authoritative source.

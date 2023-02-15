@@ -19,8 +19,9 @@ def get_key_id_from_private_key(privkey):
 
     if len(privkey) < 50:
         privkey = encode(decode(privkey, 'base64'), 'hex').decode('ASCII')
-    pubkey = encode(PrivateKey(privkey, encoder=HexEncoder).public_key._public_key,  # pylint: disable=protected-access
-                    'base64').decode('ASCII')
+    pubkey = encode(
+        PrivateKey(privkey, encoder=HexEncoder).public_key._public_key, 'base64'  # pylint: disable=protected-access
+    ).decode('ASCII')
     return get_key_id_from_public_key(pubkey).strip()
 
 
@@ -32,7 +33,7 @@ def get_key_id_from_public_key(pubkey):
     return generichash(decode(pubkey, 'hex')).decode('ASCII').strip()
 
 
-class RetrieveHSMKey():
+class RetrieveHSMKey:
     def __init__(self):
         self.harriecrypto = HarrieCrypto()
 
@@ -66,13 +67,13 @@ class RetrieveHSMKey():
         kid = get_key_id_from_private_key(dbkey)
 
         if not kid == aes_key_id:
-            raise KeyError("computed key id and label de not match for label: "
-                           "{}".format(aes_key_id))
+            raise KeyError("computed key id and label de not match for label: " "{}".format(aes_key_id))
 
         return kid, dbkey
 
-    def rawkey_from_file(self, filename_ini_value: str = 'ec_priv_key_file',
-                         section: str = 'DEFAULT') -> Tuple[str, str]:
+    def rawkey_from_file(
+        self, filename_ini_value: str = 'ec_priv_key_file', section: str = 'DEFAULT'
+    ) -> Tuple[str, str]:
         """
         Retrieve key from file defined in config DEFAULT.
         returns the key
@@ -82,22 +83,22 @@ class RetrieveHSMKey():
             with open(keyfile, 'r') as infile:
                 rawkey = infile.read().strip()
         except IOError as error:
-            raise IOError('Fatal: {} file could not be read. '
-                          'Aborting.'.format(keyfile), error) from error
+            raise IOError('Fatal: {} file could not be read. ' 'Aborting.'.format(keyfile), error) from error
 
         return get_key_id_from_private_key(rawkey), rawkey
 
-    def retrieve_rawkey(self, key_id: str = None,
-                        filename: str = None) -> Tuple[str, str]:
+    def retrieve_rawkey(self, key_id: str = None, filename: str = None) -> Tuple[str, str]:
         """
         Retrieve key given the key_id.
         returns the specified key.
         """
         if key_id is None:
             if filename is None:
-                raise RuntimeError("no key specifications have been identified"
-                                   " to retrieve the key. Specify either a "
-                                   "key_id or filename")
+                raise RuntimeError(
+                    "no key specifications have been identified"
+                    " to retrieve the key. Specify either a "
+                    "key_id or filename"
+                )
             return self.rawkey_from_file(filename)
 
         kid, rawkey = self._get_stored_key_from_hsm(key_id)

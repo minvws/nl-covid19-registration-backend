@@ -2,11 +2,9 @@ import traceback
 import io
 import queue
 import logging
-import json
 import sys
 from signal import SIGTERM
-from typing import Dict, List, Tuple, Union
-from datetime import datetime
+from typing import Dict, List, Union
 from os import getpgid, kill
 
 from app.harrie5.config import config
@@ -103,7 +101,7 @@ class Model:
         self.metrics[name].stop()
 
     @classproperty
-    def config(cls) -> str: #pylint: disable=no-self-argument
+    def config(cls) -> str:  # pylint: disable=no-self-argument
         if cls._config_section not in config.sections():
             msg = 'Could not find section {} in config'.format(cls._config_section)
             logging.error(msg)
@@ -116,13 +114,13 @@ class Model:
         vaccine.get('write_enc_fields') will return a list of fieldnames
         that must be stored encrypted"""
 
-        return [v.strip() for v in cls.config[name].split(',') if v != ''] #pylint: disable=unsubscriptable-object
+        return [v.strip() for v in cls.config[name].split(',') if v != '']  # pylint: disable=unsubscriptable-object
 
     def __getattr__(self, name: str) -> object:
         if name == "uuid":
             return self.uuid
         raise AttributeError('Property {} not found on {}'.format(name, self.__class__.__name__))
 
-    def check_permission(self, connection):
+    def check_permission(self, db_service):
         logging.warning("No permission checking function defined for class {}".format(self.__class__.__name__))
         return True

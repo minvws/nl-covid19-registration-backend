@@ -2,6 +2,7 @@ from unittest import TestCase
 
 from app.harrie5.plugins.hello import validate
 
+
 class HelloTest(TestCase):
     """Unittests
     Included in the plugin file to keep plugins compact

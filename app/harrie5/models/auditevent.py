@@ -1,5 +1,4 @@
 import json
-import logging
 import nacl.hash
 import nacl.utils
 import nacl.secret
@@ -18,7 +17,7 @@ class AuditEvent(Model):
     encrypted_data = {}
     decrypted_data = {}
 
-    write_columns = { 
+    write_columns = {
         "user_email": "user_email",
         "request": "request",
         "bsn_external": "bsn_external",
@@ -26,7 +25,7 @@ class AuditEvent(Model):
         "action_code": "action_code",
         "allowed_admin_view": "allowed_admin_view",
         "failed": "failed",
-        "log_time": "log_time"
+        "log_time": "log_time",
     }
 
     redis_read_table = config["AuditEvents"]["table"]
@@ -37,11 +36,7 @@ class AuditEvent(Model):
         key = nacl.public.PrivateKey(key, encoder=Base64Encoder)
         box = nacl.public.SealedBox(key)
         value_decrypted = box.decrypt(value, encoder=Base64Encoder)
-        return (
-            value_decrypted.decode()
-            if isinstance(value_decrypted, bytes)
-            else value_decrypted
-    )
+        return value_decrypted.decode() if isinstance(value_decrypted, bytes) else value_decrypted
 
     def _encrypt_audit_db(self, value: str, encoder=Base64Encoder):
         audit_key_id, audit_rawkey = RetrieveHSMKey().retrieve_rawkey(filename='audit_db_key')
@@ -76,7 +71,7 @@ class AuditEvent(Model):
             "consent_profile": self.decrypted_data.get("consent_profile"),
             "authorization": self.decrypted_data.get("authorization"),
             "source": self.decrypted_data.get("source"),
-            "data": self.decrypted_data.get("data")
+            "data": self.decrypted_data.get("data"),
         }
 
         values = [
@@ -88,7 +83,7 @@ class AuditEvent(Model):
             compute_identity_hash(
                 self.decrypted_data.get("bsn"),
                 self.decrypted_data.get("date_of_birth"),
-                self.decrypted_data.get("surname")
+                self.decrypted_data.get("surname"),
             ),
             # event code
             self.decrypted_data.get("event_code"),
@@ -99,15 +94,11 @@ class AuditEvent(Model):
             # failed
             self.decrypted_data.get("failed"),
             # log time
-            log_time
+            log_time,
         ]
 
-        sql = (
-            "INSERT INTO public.audit_trails " # nosec
-            "({}) VALUES ({}) "
-            .format(
-            ", ".join(keys),
-            ', '.join(['%s'] * len(self.write_columns)))
+        sql = "INSERT INTO public.audit_trails " "({}) VALUES ({}) ".format(  # nosec
+            ", ".join(keys), ', '.join(['%s'] * len(self.write_columns))
         )
 
         return sql, values

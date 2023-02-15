@@ -19,6 +19,7 @@ from app.harrie5.models.apijsonget import ApiJsonGet
 from app.harrie5.modules.get import Get, SimpleGet
 from app.harrie5.utils.api import HarrieSession
 
+
 class MockServerRequestHandler(BaseHTTPRequestHandler):
 
     # pylint: disable=invalid-name
@@ -47,7 +48,7 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
 
 
 def get_free_port():
-    sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
+    sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)  # pylint: disable="no-member"
     sock.bind(('localhost', 0))
     _, port = sock.getsockname()
     sock.close()
@@ -75,10 +76,12 @@ class TestGet(unittest.TestCase):
     def test_get_message(self):
         HarrieSession.join = Mock()
         HarrieSession.join.side_effect = self.side_effect_join
-        getter = Get(Vaccination, self.error_queue)
+        out_queue = queue.Queue()
+
+        Get(Vaccination, self.error_queue, out_queue)
         # Get decoded message from the out_queue
         try:
-            new_message = getter.out_queue.get(timeout=5)
+            new_message = out_queue.get(timeout=5)
         except queue.Empty:
             self.fail('No message on out_queue')
         # message id should be '1234'
@@ -91,9 +94,11 @@ class TestGet(unittest.TestCase):
     def tearDown(self):
         pass
 
+
 @pytest.fixture(autouse=True)
 def patch_session(harrie4_session, mocker):
     mocker.patch('app.harrie5.modules.get.HarrieSession', harrie4_session)
+
 
 def test_simple_get_404(mocker, wait):
     mocker.patch.object(ApiJsonGet, 'get_endpoint', '/response_code/404')
@@ -104,6 +109,7 @@ def test_simple_get_404(mocker, wait):
     thread.stop()
     thread.wake()
 
+
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 def test_simple_get_exception(mocker, wait):
     mocker.patch.object(ApiJsonGet, 'get_endpoint', '/response_code/500')
@@ -111,6 +117,7 @@ def test_simple_get_exception(mocker, wait):
     thread.wake()
     wait()
     assert not thread.is_alive()
+
 
 def test_simple_get_data(mocker, wait):
     uid = str(uuid.uuid4())
@@ -121,11 +128,12 @@ def test_simple_get_data(mocker, wait):
     thread.wake()
     wait()
     assert thread.is_alive()
-    msg = out_queue.get(1)
+    msg = out_queue.get(1, 1)
     assert msg.uuid == uid
     assert msg.error_queue == error_queue
     thread.stop()
     thread.wake()
+
 
 def test_simple_get_no_data(mocker, caplog, wait):
     caplog.set_level(logging.DEBUG)
@@ -137,6 +145,7 @@ def test_simple_get_no_data(mocker, caplog, wait):
     assert "idle" in caplog.text
     thread.stop()
     thread.wake()
+
 
 def test_simple_get_error_data(mocker, wait):
     uid = str(uuid.uuid4())

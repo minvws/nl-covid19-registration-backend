@@ -7,6 +7,7 @@ import pytest
 from app.harrie5.modules.dbget import DBGet, DBGetConfig
 from app.harrie5.models.vaccinationredo import VaccinationRedo
 
+
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 @pytest.mark.usefixtures('backend_db')
 def test_db_get_fail(mocker, wait):
@@ -15,6 +16,7 @@ def test_db_get_fail(mocker, wait):
     wait()
     assert not thread.is_alive()
 
+
 def test_db_get(backend_db, wait):
     error_queue = Queue()
     out_queue = Queue()
@@ -22,9 +24,7 @@ def test_db_get(backend_db, wait):
     sql = """INSERT INTO vaccinations (external_id, lot_number, vaccine_name, applicator, agb_code,
         vaccination_location_postal_code_digits, payload, orig_message)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s);"""
-    payload = {
-        "test": "test"
-    }
+    payload = {"test": "test"}
     jsoned = json.dumps(payload)
     uid = uuid.uuid4()
     with backend_db.cursor() as cur:
@@ -43,27 +43,22 @@ def test_db_get(backend_db, wait):
     wait()
     assert not thread.is_alive()
 
+
 def test_config_where_filter():
     conf = DBGetConfig()
     assert conf.get_where_filter(None, None) is None
     assert conf.get_where_filter('test', 'null') == "test is null"
     assert conf.get_where_filter('test', 'test') == "test='test'"
 
+
 def test_config_sql():
     DBGetConfig()
-    conf = DBGetConfig({
-            'test': 'test'
-        })
+    conf = DBGetConfig({'test': 'test'})
     assert "WHERE" in conf.sql
     assert "AND" not in conf.sql
-    conf = DBGetConfig({
-            'test': 'test',
-            'test2': 'test2'
-        })
+    conf = DBGetConfig({'test': 'test', 'test2': 'test2'})
     assert "WHERE" in conf.sql
     assert "AND" in conf.sql
-    conf = DBGetConfig({
-            'test': None
-        })
+    conf = DBGetConfig({'test': None})
     assert "WHERE" not in conf.sql
     assert "AND" not in conf.sql

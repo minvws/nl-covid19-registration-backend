@@ -12,42 +12,53 @@ from app.harrie5.modules.encrypt import Encrypt
 
 from app.harrie5.config import config
 
-from ...resources.mock_preencrypt_vaccinations import sedula_encrypt_entry_json, bsn_encrypt_entry_json, nooptin_encrypt_entry_json # pylint: disable=line-too-long
+from ...resources.mock_preencrypt_vaccinations import (
+    sedula_encrypt_entry_json,
+    bsn_encrypt_entry_json,
+    nooptin_encrypt_entry_json,
+)  # pylint: disable=line-too-long
 
 QUEUE_LIMIT = config['DEFAULT']['queuelimit']
+
 
 def vaccination_message(enc_json):
     pre_encrypt_msg = Vaccination(
         uuid=enc_json['uuid'],
         error_queue=queue.Queue(QUEUE_LIMIT),
-        payload= enc_json['payload'],
+        payload=enc_json['payload'],
         rsa_decrypted=enc_json['rsa_decrypted'],
         ec_decrypted=enc_json['ec_decrypted'],
         validations=enc_json['validations'],
-        stage=enc_json['stage']
+        stage=enc_json['stage'],
     )
     return pre_encrypt_msg
+
 
 def set_rand_uuid(msg):
     ruuid = str(uuid.uuid4())
     setattr(msg, 'uuid', ruuid)
     msg.payload['id'] = ruuid
 
+
 @pytest.fixture
 def bsn_vaccination_msg():
     return vaccination_message(bsn_encrypt_entry_json)
+
 
 @pytest.fixture
 def nooptin_vaccination_msg():
     return vaccination_message(nooptin_encrypt_entry_json)
 
+
 @pytest.fixture
 def sedula_vaccination_msg():
     return vaccination_message(sedula_encrypt_entry_json)
 
+
 @pytest.fixture(params=[bsn_encrypt_entry_json, nooptin_encrypt_entry_json, sedula_encrypt_entry_json])
 def vaccinations_messages(request):
     return vaccination_message(request.param)
+
 
 @pytest.fixture
 def encrypt_module(eckeyfile):
@@ -58,15 +69,17 @@ def encrypt_module(eckeyfile):
     yield enc_module
     enc_module.stop()
 
+
 def decrypt(box, ctext, nonce) -> str:
     nonce = Base64Encoder.decode(nonce)
     enc_data = box.decrypt(ctext, nonce, encoder=Base64Encoder)
     return enc_data.decode()
 
+
 # pylint: disable=redefined-outer-name
 def test_vaccination_payload_conditions(encrypt_module, vaccinations_messages):
-    enc_data_location = Vaccination.config['enc_blob_name'] # pylint: disable=unsubscriptable-object
-    orig_msg_location = Vaccination.config['enc_original_payload'] # pylint: disable=unsubscriptable-object
+    enc_data_location = Vaccination.config['enc_blob_name']  # pylint: disable=unsubscriptable-object
+    orig_msg_location = Vaccination.config['enc_original_payload']  # pylint: disable=unsubscriptable-object
 
     # Preconditions
     assert 'keyid_server' in getattr(vaccinations_messages, enc_data_location)
@@ -88,14 +101,19 @@ def test_vaccination_payload_conditions(encrypt_module, vaccinations_messages):
     assert 'nonce' in getattr(vaccinations_messages, enc_data_location)
     assert 'keyid' in getattr(vaccinations_messages, enc_data_location)
 
+
 # pylint: disable=redefined-outer-name
 def test_vaccination_payload_encrypted(encrypt_module, vaccinations_messages, monkeypatch):
-    enc_data_location = Vaccination.config['enc_blob_name'] # pylint: disable=unsubscriptable-object
+    enc_data_location = Vaccination.config['enc_blob_name']  # pylint: disable=unsubscriptable-object
 
     mock_encrypted_fields = ['test_field_1', 'test_field_2']
     mock_plaintext_values = ['value1', 'value2']
 
-    field_to_path = 'encrypted_fields' if not vaccinations_messages.type_of_identification == 'sedula' else 'encrypted_sedula_fields' # pylint: disable=line-too-long
+    field_to_path = (
+        'encrypted_fields'
+        if not vaccinations_messages.type_of_identification == 'sedula'
+        else 'encrypted_sedula_fields'
+    )  # pylint: disable=line-too-long
     monkeypatch.setattr(encrypt_module, field_to_path, mock_encrypted_fields)
     for mock_field, mock_value in zip(mock_encrypted_fields, mock_plaintext_values):
         setattr(vaccinations_messages, mock_field, mock_value)
@@ -106,6 +124,7 @@ def test_vaccination_payload_encrypted(encrypt_module, vaccinations_messages, mo
     decrypted = json.loads(decrypted)
     for mock_field, mock_value in zip(mock_encrypted_fields, mock_plaintext_values):
         assert decrypted[mock_field] == mock_value
+
 
 # pylint: disable=redefined-outer-name
 def test_digest_same_nooptin(encrypt_module, nooptin_vaccination_msg):
@@ -120,6 +139,7 @@ def test_digest_same_nooptin(encrypt_module, nooptin_vaccination_msg):
     first_digest = getattr(nooptin_vaccination_msg, target_digest)
     second_digest = getattr(second_nooptin, target_digest)
     assert first_digest != second_digest
+
 
 # pylint: disable=redefined-outer-name
 def test_digest_same_bsn(encrypt_module, bsn_vaccination_msg):

@@ -103,6 +103,7 @@ class TestBSNOpvragenService(unittest.TestCase):
     def test_service_caching(self):
         # pylint: disable=import-outside-toplevel
         import time
+
         time0 = time.perf_counter()
         _ = self.service.request('123456782')
         time1 = time.perf_counter()

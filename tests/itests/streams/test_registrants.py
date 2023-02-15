@@ -11,6 +11,7 @@ from app.harrie5.modules.post import Post
 from app.harrie5.modules.state import SetDone, SetFailed
 from app.harrie5.models.registrantrequest import RegistrantRequest
 
+
 @pytest.fixture(autouse=True, scope='module')
 def setup_config(module_mocker, harrie4_session):
     module_mocker.patch('app.harrie5.modules.get.HarrieSession', harrie4_session)
@@ -18,32 +19,30 @@ def setup_config(module_mocker, harrie4_session):
     module_mocker.patch.object(RegistrantRequest, 'get_endpoint', new="echo")
     module_mocker.patch.object(RegistrantRequest, 'post_endpoint', new="echo")
 
+
 @pytest.fixture(scope='module')
 def random_uid():
-    return random.randint(0,100)
+    return random.randint(0, 100)
+
 
 def get_registrant(backend_db, uid):
     sql = "SELECT * FROM registrants WHERE external_id=%s;"
-    with backend_db.cursor(cursor_factory = psycopg2.extras.RealDictCursor) as curr:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curr:
         curr.execute(sql, [uid])
         return curr.fetchone()
 
+
 def get_all_registrants(backend_db):
     sql = "SELECT * FROM registrants;"
-    with backend_db.cursor(cursor_factory = psycopg2.extras.RealDictCursor) as curr:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as curr:
         curr.execute(sql)
         return curr.fetchall()
 
-#pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
+
+# pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
 def test_insert_registrants(backend_db, harrie4_session, wait, random_uid):
     uid = random_uid
-    request = {
-        'id': uid,
-        'email': 'test@test.nl',
-        'is_admin': False,
-        'created_by': None,
-        'active': True
-    }
+    request = {'id': uid, 'email': 'test@test.nl', 'is_admin': False, 'created_by': None, 'active': True}
     harrie4_session.json = request
 
     pre = len(get_all_registrants(backend_db))
@@ -87,14 +86,12 @@ def test_insert_registrants(backend_db, harrie4_session, wait, random_uid):
     assert t.is_alive()
     t.stop()
 
-    expected = {
-        'id': uid
-    }
+    expected = {'id': uid}
 
     assert message.post_result == expected
 
     registrant = get_registrant(backend_db, uid)
-    assert registrant.pop("id") # We do not know or care what the id is
+    assert registrant.pop("id")  # We do not know or care what the id is
 
     expected = request
     expected['external_id'] = expected.pop('id')
@@ -103,21 +100,16 @@ def test_insert_registrants(backend_db, harrie4_session, wait, random_uid):
 
     assert registrant == expected
 
-    post =len(get_all_registrants(backend_db))
-    assert post == pre+1
+    post = len(get_all_registrants(backend_db))
+    assert post == pre + 1
 
     assert uid not in message.worklist.items
 
-#pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
+
+# pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
 def test_update_registrants(backend_db, harrie4_session, wait, random_uid):
     uid = random_uid
-    request = {
-        'id': uid,
-        'email': 'test2@test.nl',
-        'is_admin': True,
-        'created_by': None,
-        'active': True
-    }
+    request = {'id': uid, 'email': 'test2@test.nl', 'is_admin': True, 'created_by': None, 'active': True}
     harrie4_session.json = request
     pre = len(get_all_registrants(backend_db))
 
@@ -160,14 +152,12 @@ def test_update_registrants(backend_db, harrie4_session, wait, random_uid):
     assert t.is_alive()
     t.stop()
 
-    expected = {
-        'id': uid
-    }
+    expected = {'id': uid}
 
     assert message.post_result == expected
 
     registrant = get_registrant(backend_db, uid)
-    assert registrant.pop("id") # We do not know or care what the id is
+    assert registrant.pop("id")  # We do not know or care what the id is
 
     expected = request
     expected['external_id'] = expected.pop('id')
@@ -181,15 +171,10 @@ def test_update_registrants(backend_db, harrie4_session, wait, random_uid):
 
     assert uid not in message.worklist.items
 
-#pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
+
+# pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
 def test_failed_registrants(backend_db, harrie4_session, wait):
-    request = {
-        'id': "NaN",
-        'email': 'test2@test.nl',
-        'is_admin': True,
-        'created_by': None,
-        'active': True
-    }
+    request = {'id': "NaN", 'email': 'test2@test.nl', 'is_admin': True, 'created_by': None, 'active': True}
     pre = len(get_all_registrants(backend_db))
     harrie4_session.json = request
 

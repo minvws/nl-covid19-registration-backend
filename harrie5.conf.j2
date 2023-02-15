@@ -10,6 +10,7 @@ harrie4_key = {{ app.h4_key_file }}
 
 # Fields that are encrypted with an Elliptic Curve (EC) inside a message.
 # File that contains the key to decrypt the fields
+# This is used in addition to all the keys available in the HSM.
 ec_priv_key_file = {{ app.ec_priv_key_file }}
 
 # Configuration properties concerning the HSM interface
@@ -122,7 +123,8 @@ decrypt_fields = source, bsn, zorgnummer, firstname, surname, date_of_birth,
                  date_of_vaccination, lot_number, location, vaccine_name,
                  vaccination_number, agb_code, applicator,
                  applicator_function, selection_criterion, note, filename,
-                 row_number, type, vaccination_number_3_booster, vaccination_booster
+                 row_number, type, vaccination_number_3_booster, vaccination_booster,
+                 registrant
 
 # Plugins applicable to this data
 enrich_plugins = zkvi_transform, vaccination_number, postal_code, year_of_birth, bsn_transform,
@@ -131,7 +133,7 @@ enrich_plugins = zkvi_transform, vaccination_number, postal_code, year_of_birth,
 validate_plugins = bsn, {% if env == 'prod' %}bsn_is_not_test{% else %}bsn_is_test{% endif %}, vaccination_lot
 
 # Fields that must be stored in an encrypted blob
-encrypt_fields = bsn, zorgnummer, date_of_vaccination, date_of_birth, note, firstname, surname, location, registrant, datetime
+encrypt_fields = bsn, zorgnummer, date_of_vaccination, date_of_birth, note, firstname, surname, location, datetime
 enc_sedula_fields = date_of_birth, name, surname, prefix_surname, street_name, date_of_vaccination
 
 # field names created for encrypted values
@@ -145,7 +147,7 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
                first_vaccination, second_vaccination, gender, payload,
                orig_message, city, region, digest, type_of_identification,
                digest, payload, orig_message, vaccination_location_postal_code_digits,
-               additional_vaccination, booster, vaccination_number
+               additional_vaccination, booster, vaccination_number, registrant
 
 [VaccinationRedo]
 # Fields that are encrypted in input
@@ -153,7 +155,8 @@ decrypt_fields = source, bsn, zorgnummer, firstname, surname, date_of_birth,
                  date_of_vaccination, lot_number, location, vaccine_name,
                  vaccination_number, agb_code, applicator,
                  applicator_function, selection_criterion, note, filename,
-                 row_number, type, vaccination_number_3_booster, vaccination_booster
+                 row_number, type, vaccination_number_3_booster, vaccination_booster,
+                 registrant
 
 # Plugins applicable to this data
 enrich_plugins = vaccination_number, postal_code, year_of_birth,
@@ -175,7 +178,8 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
                selection_criterion, year_of_birth, postal_code_digits,
                first_vaccination, second_vaccination, gender, payload,
                orig_message, city, region, digest, type_of_identification,
-               digest, payload, orig_message, vaccination_location_postal_code_digits
+               digest, payload, orig_message, vaccination_location_postal_code_digits,
+               registrant
 
 api_post_sync =
 api_post_notification =
@@ -302,10 +306,20 @@ upload_endpoint = {{ app.export_to_brba_job.upload_endpoint}}
 client_certificate = {{ app.export_to_brba_job.client_certificate }}
 client_key = {{ app.export_to_brba_job.client_key }}
 
-[VaccineBatchSync]
-api_post_sync_vaccine_batch = /vaccine-batches
+[VaccineBatches]
+api_get_vaccine_batches = /vaccine-batches
+expires_in = 3600
 
 [create_csv]
 rivm_supplier_identifier = B0001
 filename_dpv210 =AD_B0001
 filename_default = B0001
+
+[Logging]
+relation = Geen
+application = Harrie-5
+role = 07
+source = prod/harrie-5
+authorization = ssh-login,vier-ogen
+consent_profile = Geen bijzonderheden
+access_control: str = TFFT

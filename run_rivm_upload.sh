@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-/usr/bin/logger "Starting RIVM export"
+/usr/bin/logger "Starting DPV_161 RIVM export"
 
 CODE_DIR=/usr/local/harrie5/current
 CSV_DIR=/usr/local/harrie5/csv_files
@@ -19,7 +19,11 @@ AANSLUITCODE="${AANSLUITCODE:-BRBA-B0001}"
 FILENAME=${CSV_DIR}/${AANSLUITCODE}-$(date +%Y%m%d%H%M).csv.smime
 
 # Generate the export file.
-python -m tools.create_csv --encrypt --output ${FILENAME}
+if [[ "${AANSLUITCODE}" == "ZKVI-Z0001" ]]; then
+  python -m tools.create_csv --encrypt --dossier --output ${FILENAME}
+else
+  python -m tools.create_csv --encrypt --output ${FILENAME}
+fi
 
 if [ -f ${FILENAME} ]; then
   ./sftp_rivm_csv_upload_file.sh ${FILENAME}

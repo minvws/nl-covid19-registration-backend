@@ -37,6 +37,7 @@ LABEL=$(openssl x509 -noout -serial -in ontvanger.pem | cut -d '=' -f2)
 p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
 p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=private"
 
+echo "Utimaco token: $TOKEN"
 echo "Utimaco label: $LABEL"
 
 softhsm2-util --init-token --free --label yubiemulator --so-pin $PIN --pin $PIN
@@ -46,4 +47,5 @@ p11tool --generate-rsa --bits 2048 --label "KEY MAN key" "$TOKEN" --login
 openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > yubi.pem
 LABEL=$(openssl x509 -noout -serial -in yubi.pem | cut -d '=' -f2)
 
+echo "Yubi token: $TOKEN"
 echo "Yubi label: $LABEL"

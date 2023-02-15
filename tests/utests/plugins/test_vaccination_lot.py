@@ -1,61 +1,10 @@
-from unittest.mock import Mock
 from datetime import datetime, timedelta
-import psycopg2
-
+import time
 import pytest
 
-from app.harrie5.utils import vaccinebatches
+from app.harrie5.config import config
+from app.harrie5.models.vaccinebatch import VaccinationBatch
 
-from ...resources.mock_row_data import mock_vaccinebatches_row_data
-
-table_columns = ["id", "hpk_code", "product_name", "lot_number", "entry_date", "expiration_date",
-                 "created_at", "updated_at"]
-
-@pytest.fixture(scope='module')
-def mock_initialize():
-    charge_numbers = []
-    for row_data in mock_vaccinebatches_row_data:
-        row = dict(zip(table_columns, row_data))
-        charge_numbers.append(row)
-
-    by_lot_number = {row['lot_number']: row for row in charge_numbers}
-    first_delivery = {
-        row['lot_number']: row['entry_date']
-        for row in charge_numbers
-    }
-
-    return {
-        'charge_numbers': charge_numbers,
-        'by_lot_number': by_lot_number,
-        'first_delivery': first_delivery
-    }
-
-# pylint: disable=redefined-outer-name
-@pytest.fixture
-def mock_charge_numbers(mock_initialize):
-    return mock_initialize['charge_numbers']
-
-# pylint: disable=redefined-outer-name
-@pytest.fixture
-def mock_by_lot_number(mock_initialize):
-    return mock_initialize['by_lot_number']
-
-# pylint: disable=redefined-outer-name
-@pytest.fixture
-def mock_first_delivery(mock_initialize):
-    return mock_initialize['first_delivery']
-
-# pylint: disable=redefined-outer-name
-@pytest.fixture
-def patch_mock_service(mock_charge_numbers, mock_by_lot_number, mock_first_delivery, monkeypatch):
-    monkeypatch.setattr('app.harrie5.utils.vaccinebatches.ChargeNumberService.initialize', Mock())
-    monkeypatch.setattr(psycopg2, 'connect', Mock())
-    mock_service = vaccinebatches.ChargeNumberService()
-
-    monkeypatch.setattr(mock_service, 'charge_numbers', mock_charge_numbers)
-    monkeypatch.setattr(mock_service, 'by_lot_number', mock_by_lot_number)
-    monkeypatch.setattr(mock_service, 'first_delivery', mock_first_delivery)
-    monkeypatch.setattr('app.harrie5.plugins.vaccination_lot._service', mock_service)
 
 ##
 # This fixture is needed to import transform after the patch_mock_service
@@ -66,16 +15,18 @@ def patch_mock_service(mock_charge_numbers, mock_by_lot_number, mock_first_deliv
 def transform():
     # pylint: disable=redefined-outer-name, import-outside-toplevel
     from app.harrie5.plugins.vaccination_lot import transform
+
     return transform
+
 
 @pytest.fixture
 def validate():
     # pylint: disable=redefined-outer-name, import-outside-toplevel
     from app.harrie5.plugins.vaccination_lot import validate
+
     return validate
 
 
-@pytest.mark.usefixtures('patch_mock_service')
 class TestVaccinationLot:
 
     # pylint: disable=redefined-outer-name
@@ -91,8 +42,8 @@ class TestVaccinationLot:
         assert validate('2021-01-18', '6795')
         assert validate('2021-01-18', 'Pfizer-BioNTech EJ6795')
         assert validate('2021-01-18', 'moderna 300042698')
-        assert validate('2021-01-18', 'EMO0477') # EM0477
-        assert validate('2021-01-18', 'EMO477') # EM0477
+        assert validate('2021-01-18', 'EMO0477')  # EM0477
+        assert validate('2021-01-18', 'EMO477')  # EM0477
 
         # Assert ValueError:
         with pytest.raises(ValueError):
@@ -143,3 +94,31 @@ class TestVaccinationLot:
         """transform with broken lot_number, transform will return best match"""
         with pytest.raises(ValueError):
             transform("INVALID")
+
+
+# pylint: disable=unused-argument, redefined-outer-name, import-outside-toplevel
+def test_get_new_vaccination_batches(mocker, monkeypatch, transform):
+    config['VaccineBatches']['expires_in'] = str(1)
+    from app.harrie5.services.zkvi.vaccinebatchservice import VaccinationBatchService
+    collection = VaccinationBatchService()
+
+    assert collection.get_batch('EM0477')
+    time.sleep(1)
+
+    mocker.patch(
+        "app.harrie5.services.zkvi.vaccinebatchservice.get_vaccination_batches",
+        return_value=[VaccinationBatch(
+            id=1,
+            hpk_code=1234567,
+            product_name="New batch",
+            lot_number="AB0987",
+            entry_date=datetime.strptime("2023-02-07", "%Y-%m-%d").date(),
+            expiration_date="2024-01-01",
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
+        )]
+    )
+
+    assert collection.get_batch('AB0987')
+    with pytest.raises(KeyError):
+        collection.get_batch('EM0477')

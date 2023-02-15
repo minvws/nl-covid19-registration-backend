@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 import queue
 import uuid
-import psycopg2  #pylint: disable=unused-import #noqa: F401
+import psycopg2  # pylint: disable=unused-import #noqa: F401
 
 import pytest
 
@@ -17,6 +17,7 @@ from ...resources.mock_prewrite_vaccinations import dossier_vaccination_write_en
 
 QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
 
+
 @pytest.fixture
 def write_vaccinations():
     test_queue = queue.Queue()
@@ -24,28 +25,28 @@ def write_vaccinations():
     yield write_vac
     write_vac.stop()
 
+
 def vaccination_message(enc_json):
     return Vaccination(
         uuid=enc_json['uuid'],
         error_queue=queue.Queue(QUEUE_LIMIT),
-        payload= enc_json['payload'],
+        payload=enc_json['payload'],
         rsa_decrypted=enc_json['rsa_decrypted'],
         ec_decrypted=enc_json['ec_decrypted'],
         validations=enc_json['validations'],
-        stage=enc_json['stage']
+        stage=enc_json['stage'],
     )
+
 
 @pytest.fixture
 def dossier_vaccination():
     return vaccination_message(dossier_vaccination_write_entry_json)
 
+
 # pylint: disable=redefined-outer-name
-@patch('psycopg2.connect')
-def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
-    mock_conn = mock_conn()
-    cursor = mock_conn.cursor().__enter__()
-    cursor.fetchall.return_value = []
+def test_write_message(write_vaccinations, monkeypatch, wait, mocker):
     monkeypatch.setattr(write_vaccinations, "app_name", "BRBA")
+    mock_db = mocker.patch('app.harrie5.modules.write.WriteVaccinations.db')
 
     error_queue = queue.Queue()
     ErrorHandler(error_queue)
@@ -65,15 +66,16 @@ def test_write_message(mock_conn, write_vaccinations, monkeypatch, wait):
     if message.error:
         print(message.exception)
 
-    found_regex = cursor.execute.call_args[0][0] == RegexMatcher(r'^INSERT')
+    found_regex = mock_db.execute_query_to_dict.call_args[0][0] == RegexMatcher(r'^INSERT')
     if not found_regex:
-        print(cursor.execute.call_args[0])
+        print(mock_db.execute_query_to_dict.execute_query_to_dict.call_args[0])
     assert found_regex, 'Expected an insert on cursor'
 
-    no_errors = cursor.execute.call_args[0][0] != RegexMatcher(r'^insert into errors ')
+    no_errors = mock_db.execute_query_to_dict.call_args[0][0] != RegexMatcher(r'^insert into errors ')
     assert no_errors, 'Detected an insert on errors table'
 
-    mock_conn.commit.assert_called()
+    mock_db.execute_query_to_dict.assert_called()
+
 
 # pylint: disable=redefined-outer-name
 @patch('psycopg2.connect')
@@ -106,7 +108,7 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
         'organisation': 'BRBA',
         'admin_email': 'testadmin@test.test',
         'admin_name': 'test admin',
-        'additional_vaccination': ''
+        'additional_vaccination': '',
     }
 
     write_vaccinations.process(message)
@@ -133,6 +135,7 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
     assert no_errors, 'Detected an insert on errors table'
 
     mock_conn.commit.assert_called()
+
 
 # pylint: disable=redefined-outer-name
 @patch('psycopg2.connect')

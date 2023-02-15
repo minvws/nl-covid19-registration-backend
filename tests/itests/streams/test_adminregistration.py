@@ -47,7 +47,7 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
             'created_at': None,
             'email': 'testgebruiker@rijksoverheid.nl',
             'user_table': 'administrators',
-            'job_type': 'reset_credentials'
+            'job_type': 'reset_credentials',
         }
 
         # Return a response with an HTTP 200 status.
@@ -82,7 +82,6 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
         if self.path == RegexMatcher('^\\/user|\\/organisation'):
             resp = json.dumps({k: v for k, v in fakedata.items() if k in ('initial_password', 'otp_url')})
 
-
         self.wfile.write(resp.encode('utf-8'))
 
     def log_message(self, *args):
@@ -90,7 +89,7 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
 
 
 def get_free_port():
-    sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)
+    sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)  # pylint: disable="no-member"
     sock.bind(('localhost', 0))
     _, port = sock.getsockname()
     sock.close()
@@ -139,8 +138,7 @@ def mock_harrie_4():
     mock_server_thread = Thread(target=mock_server.serve_forever)
     mock_server_thread.setDaemon(True)
     mock_server_thread.start()
-
-    yield
+    yield mock_server_thread
 
     config['DEFAULT']['harrie4_host'] = orig_host
 
@@ -156,7 +154,7 @@ def create_account_jobs(backend_db, jobs):
         "failed",
         "resolved_at",
         "created_at",
-        "email"
+        "email",
     ]
 
     for account_job in jobs:
@@ -184,7 +182,7 @@ def create_administrators(backend_db, admins):
         "country",
         "updated_at",
         "created_at",
-        "active"
+        "active",
     ]
     out = []
     for admin in admins:
@@ -259,7 +257,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -313,7 +311,6 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
     wait(1)
 
     assert error_queue.empty()
-
     create_update_id_jobs.put("stop")
     # Update user_ids on the jobs, so that keiko can find them
     DatabaseWriter(CreateAdminJob, error_queue, create_update_id_jobs, create_finalized_jobs).run()
@@ -390,7 +387,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -413,7 +410,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
             datetime.now(),
             datetime.now(),
             # active
-            True
+            True,
         ]
     ]
     queue_limit = int(config['main']['queuelimit'])
@@ -522,7 +519,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -545,7 +542,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
             datetime.now(),
             datetime.now(),
             # active
-            True
+            True,
         ]
     ]
     queue_limit = int(config['main']['queuelimit'])
@@ -612,8 +609,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
     # Checking created administrators
     with backend_db.cursor() as cursor:
         sql = (
-            "SELECT id, email, initial_password, otp_url, name, location, street_address "
-            "FROM public.administrators"
+            "SELECT id, email, initial_password, otp_url, name, location, street_address FROM public.administrators"
         )
 
         cursor.execute(sql)
@@ -674,7 +670,7 @@ def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, w
             False,
             None,
             None,
-            "testgebruiker-deactive-test@rijksoverheid.nl"
+            "testgebruiker-deactive-test@rijksoverheid.nl",
         ]
     ]
     create_account_jobs(backend_db, account_jobs)
@@ -696,7 +692,9 @@ def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, w
     assert error_queue.empty()
     assert not frontend_deactivate_admin_jobs.empty()
 
-    thread = DatabaseWriter(DeactivateAdminJob, error_queue, frontend_deactivate_admin_jobs, resolved_deactivate_admin_jobs)
+    thread = DatabaseWriter(
+        DeactivateAdminJob, error_queue, frontend_deactivate_admin_jobs, resolved_deactivate_admin_jobs
+    )
     wait(2)
     thread.stop()
     assert error_queue.empty()
@@ -740,10 +738,7 @@ def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, w
 
     # Checking created administrators
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT id, active, email "
-            "FROM public.administrators"
-        )
+        sql = "SELECT id, active, email FROM public.administrators"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -777,7 +772,7 @@ def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wai
             datetime.now(),
             datetime.now(),
             # active
-            False
+            False,
         ]
     ]
     queue_limit = int(config['main']['queuelimit'])
@@ -793,7 +788,7 @@ def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wai
             False,
             None,
             None,
-            "testgebruiker-activate-test@rijksoverheid.nl"
+            "testgebruiker-activate-test@rijksoverheid.nl",
         ]
     ]
     create_account_jobs(backend_db, account_jobs)
@@ -859,10 +854,7 @@ def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wai
 
     # Checking created administrators
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT id, active, email "
-            "FROM public.administrators"
-        )
+        sql = "SELECT id, active, email FROM public.administrators"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -893,7 +885,7 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
             datetime.now(),
             datetime.now(),
             # active
-            True
+            True,
         ]
     ]
     queue_limit = int(config['main']['queuelimit'])
@@ -920,7 +912,7 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
     create_account_jobs(backend_db, account_jobs)
@@ -982,10 +974,7 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
 
     # Checking created administrators
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT initial_password, otp_url "
-            "FROM public.administrators"
-        )
+        sql = "SELECT initial_password, otp_url FROM public.administrators"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -1020,7 +1009,7 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
             datetime.now(),
             datetime.now(),
             # active
-            True
+            True,
         ]
     ]
     queue_limit = int(config['main']['queuelimit'])
@@ -1048,9 +1037,11 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
 
     thread = Post(AccountJobSyncRequest, error_queue, written_account_jobs)
     wait(2)
+    if not error_queue.empty():
+        error = error_queue.get()
+        print(error.exception)
     assert error_queue.empty()
     thread.stop()
-
     table_columns = [
         "id",
         "user_id",
@@ -1062,7 +1053,7 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
         "resolved_at",
         "created_at",
         "updated_at",
-        "email"
+        "email",
     ]
 
     # Checking updated account jobs
@@ -1081,9 +1072,7 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
         # It should point to the correct admin user
         assert first_job.get("user_id") == admin_ids[0][0][0]
         assert first_job.get("user_table") == "administrators"
-        assert first_job.get("fields_data") == {
-            'email': 'testgebruiker@rijksoverheid.nl'
-        }
+        assert first_job.get("fields_data") == {'email': 'testgebruiker@rijksoverheid.nl'}
 
         # The account_job_request will be resolved by keiko
         assert first_job.get("resolved_at") is None
@@ -1117,7 +1106,7 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -1212,7 +1201,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -1234,7 +1223,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
             "Nederland",
             datetime.now(),
             datetime.now(),
-            True
+            True,
         ]
     ]
 
@@ -1386,7 +1375,7 @@ def test_create_administrator_should_not_create_when_org_isnt_created(backend_db
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -1400,7 +1389,7 @@ def test_create_administrator_should_not_create_when_org_isnt_created(backend_db
     DatabaseReader(CreateAdminJob, error_queue, sql_queue_validator_input_queue)
     SqlQueueValidator(CreateAdminJob, sql_queue_validator_input_queue, output_queue, error_queue)
 
-    wait()
+    wait(5)
 
     assert output_queue.empty()
     assert error_queue.empty()
@@ -1437,7 +1426,7 @@ def test_create_administrator_should_create_when_org_is_created(backend_db, mock
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -1451,17 +1440,16 @@ def test_create_administrator_should_create_when_org_is_created(backend_db, mock
     DatabaseReader(CreateAdminJob, error_queue, sql_queue_validator_input_queue)
     SqlQueueValidator(CreateAdminJob, sql_queue_validator_input_queue, output_queue, error_queue)
 
-    wait()
+    wait(5)
 
-    assert not output_queue.empty()
     assert error_queue.empty()
+    assert not output_queue.empty()
 
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
 @skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
-def test_create_organisation_after_creating_administor(backend_db, mock_harrie_4, clean_entries, wait):
-
+def test_create_organisation_after_creating_administrator(backend_db, mock_harrie_4, clean_entries, wait):
     clear_organisations(backend_db)
     clear_account_jobs(backend_db)
 
@@ -1491,7 +1479,7 @@ def test_create_organisation_after_creating_administor(backend_db, mock_harrie_4
             False,
             None,
             None,
-            "testgebruiker@rijksoverheid.nl"
+            "testgebruiker@rijksoverheid.nl",
         ]
     ]
 
@@ -1528,7 +1516,7 @@ def test_create_organisation_after_creating_administor(backend_db, mock_harrie_4
 
     database_reader_create_admin_job.run()
 
-    wait()
+    wait(5)
 
     assert post_create_admin_job.in_queue.empty()
 
@@ -1541,7 +1529,7 @@ def test_create_organisation_after_creating_administor(backend_db, mock_harrie_4
 
     database_reader_create_admin_job.run()
 
-    wait()
+    wait(5)
 
     assert post_create_admin_job.error_queue.empty()
     assert not post_create_admin_job.in_queue.empty()
@@ -1565,7 +1553,6 @@ def test_update_organisation(backend_db, mock_harrie_4, wait, clean_entries):
     database_reader_update_org_job = threads[19]
     post_update_org_job = threads[20]
     database_writer_update_org_job = threads[21]
-
 
     assert post_update_org_job.in_queue.empty()
     assert post_update_org_job.error_queue.empty()
@@ -1595,7 +1582,7 @@ def test_update_organisation(backend_db, mock_harrie_4, wait, clean_entries):
 
     message = post_update_org_job.in_queue.get(timeout=1)
     post_update_org_job.process(message)
-    post_update_org_job.out_queue.put(message)
+    post_update_org_job.put_on_out_queue(message)
 
     assert post_update_org_job.error_queue.empty()
     assert post_update_org_job.in_queue.empty()

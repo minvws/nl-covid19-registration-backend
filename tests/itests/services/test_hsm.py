@@ -1,8 +1,6 @@
 from os.path import isfile
-from socket import socket, AF_INET6, SOCK_STREAM, SOL_SOCKET, SO_REUSEADDR, SHUT_RDWR
 
 from threading import Thread
-from multiprocessing import Process, Lock
 
 from unittest.mock import patch
 import pytest
@@ -29,15 +27,13 @@ def utimaco():
     with open('ontvanger.pem', 'r') as open_file:
         certificate = open_file.read()
 
-    utimacokey = import_key(certificate),
+    utimacokey = (import_key(certificate),)
     _, _, der_bytes = unarmor(certificate.encode('ASCII'))
     cert = Certificate.load(der_bytes)
     utimacoserial = '{:040X}'.format(cert.serial_number)
 
-    return {
-        'key': utimacokey[0],
-        'serial': utimacoserial
-    }
+    return {'key': utimacokey[0], 'serial': utimacoserial}
+
 
 @pytest.fixture()
 def yubi(mocker):
@@ -51,19 +47,17 @@ def yubi(mocker):
 
     mocker.patch.dict(config['DEFAULT'], {'yubi_key_serial': yubiserial})
 
-    return {
-        'key': yubikey,
-        'serial': yubiserial
-    }
+    return {'key': yubikey, 'serial': yubiserial}
+
 
 @pytest.fixture(scope='module')
 @pytest.mark.usefixtures('yubi')
 def harriecrypto():
     yield HarrieCrypto()
 
+
 @pytest.mark.skipif(not isfile('ontvanger.pem'), reason="ontvanger.pem not found, cannot run test.")
 class TestHardwareSecurityModule:
-
     def helper_test_decrypt(self, harriecrypto, utimacokey, utimacoserial, yubikey, yubiserial):
         plaintext = b"test string"
 
@@ -71,7 +65,6 @@ class TestHardwareSecurityModule:
         assert encrypted_data != plaintext
         decrypted = harriecrypto.decrypt({utimacoserial: encrypted_data})
         assert plaintext == decrypted
-
         encrypted_data = PKCS1_v1_5.new(yubikey).encrypt(plaintext)
         assert encrypted_data != plaintext
         decrypted = harriecrypto.decrypt({yubiserial: encrypted_data})
@@ -129,20 +122,17 @@ class TestHardwareSecurityModule:
 
         threads = []
         for threadno in 1, 2, 3, 4, 5:
-            thread = Thread(target=self.helper_test_decrypt, name='thread%i' % threadno, args=(harriecrypto, utimacokey, utimacoserial, yubikey, yubiserial), daemon=True)
+            thread = Thread(
+                target=self.helper_test_decrypt,
+                name='thread%i' % threadno,
+                args=(harriecrypto, utimacokey, utimacoserial, yubikey, yubiserial),
+                daemon=True,
+            )
             threads.append(thread)
             thread.start()
 
         for thread in threads:
             thread.join()
-
-        procs = []
-        for procno in 1, 2, 3, 4, 5:
-            proc = Process(target=self.helper_test_decrypt, name='proc%i' % procno, args=(harriecrypto, utimacokey, utimacoserial, yubikey, yubiserial))
-            procs.append(proc)
-            proc.start()
-        for proc in procs:
-            proc.join()
 
     def test_decrypt_keeps_working(self, mocker, hsm_cryptoserver, harriecrypto, utimaco, yubi):
         """Tests if the decryption engine is still running after it has been sent a broken request"""

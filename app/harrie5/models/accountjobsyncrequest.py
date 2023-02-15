@@ -28,7 +28,7 @@ class AccountJobSyncRequest(Message):
         "resolved_at": "resolved_at",
         "created_at": "created_at",
         "updated_at": "updated_at",
-        "email": "email"
+        "email": "email",
     }
 
     def __init__(self, uuid: str, error_queue: queue.Queue, get_response: str, **kwargs):
@@ -42,21 +42,16 @@ class AccountJobSyncRequest(Message):
         # The user_id of the administrator is not known coming from the frontend
         if self._connection is None:
             # Get relevant DB items from config
-            self._connection = psycopg2.connect(**{k: v for k, v in config['database'].items() if k not in config.defaults()})
+            self._connection = psycopg2.connect(
+                **{k: v for k, v in config['database'].items() if k not in config.defaults()}
+            )
         return self._connection
 
     def as_json(self, *args):
-        return jsonexport.dumps({
-            "id": self.uuid,
-            "failed": self.failed
-        })
+        return jsonexport.dumps({"id": self.uuid, "failed": self.failed})
 
     def query_log_error(self):
-        return (
-            "UPDATE public.account_job_requests "
-            "SET rejected_at=%s "
-            "where id=%s"
-        ), [datetime.now(), self.uuid]
+        return ("UPDATE public.account_job_requests " "SET rejected_at=%s " "where id=%s"), [datetime.now(), self.uuid]
 
     def write_sql(self):
         keys = list(self.write_columns.keys())
@@ -64,10 +59,8 @@ class AccountJobSyncRequest(Message):
         email = self.orig_request.get("email")
         user_table = "registrants" if self.orig_request.get("user_table") == "registrants" else "administrators"
 
-        with self.connection.cursor(cursor_factory = psycopg2.extras.DictCursor) as cursor:
-            find_sql = (
-                "SELECT id FROM public.{} where email='{}'".format(user_table, email) # nosec
-            )
+        with self.connection.cursor(cursor_factory=psycopg2.extras.DictCursor) as cursor:
+            find_sql = "SELECT id FROM public.{} where email='{}'".format(user_table, email)  # nosec
             cursor.execute(find_sql)
             user_id = cursor.fetchone()
 
@@ -78,12 +71,8 @@ class AccountJobSyncRequest(Message):
                 return "", []
             self.connection.commit()
 
-        sql = (
-            "INSERT INTO public.account_job_requests " # nosec
-            "({}) VALUES ({}) RETURNING id;"
-            .format(
-            ", ".join(keys),
-            ', '.join(['%s'] * len(self.write_columns)))
+        sql = "INSERT INTO public.account_job_requests " "({}) VALUES ({}) RETURNING id;".format(  # nosec
+            ", ".join(keys), ', '.join(['%s'] * len(self.write_columns))
         )
 
         return sql, [
@@ -92,9 +81,7 @@ class AccountJobSyncRequest(Message):
             # user id
             user_id[0],
             # fields data
-            json.dumps({
-                "email": email
-            }),
+            json.dumps({"email": email}),
             # user table
             user_table,
             # response_data
@@ -109,5 +96,5 @@ class AccountJobSyncRequest(Message):
             str(datetime.now()),
             None,
             # email
-            email
+            email,
         ]

@@ -3,6 +3,7 @@ from getpass import getpass
 
 from app.harrie5.plugins.encpin import derive_key_material, create_pinfile
 
+
 def main():
     if len(argv) < 3:
         print("usage: %s path/to/encrypted/pinfile path/to/salt/file" % argv[0])
@@ -22,9 +23,8 @@ def main():
 
     # uncomment this if you want to see the decrypted pincode (which should be
     # the code you put in as pincode)
-    #from app.harrie5.plugins.encpin import read_pinfile
-    #print(read_pinfile(pinfile, passphrase, saltfile))
-
+    # from app.harrie5.plugins.encpin import read_pinfile
+    # print(read_pinfile(pinfile, passphrase, saltfile))
 
 
 if __name__ == '__main__':

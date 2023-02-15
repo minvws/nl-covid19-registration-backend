@@ -8,6 +8,7 @@ from app.harrie5.modules.post import Post
 from app.harrie5.modules.state import SetDone, SetFailed
 from app.harrie5.models.registrantrequest import RegistrantRequest
 
+
 def start(_stream_args: list = None):
     queue_limit = int(config['main']['queuelimit'])
 
@@ -20,12 +21,14 @@ def start(_stream_args: list = None):
 
     threads = [
         # Request path
-        SimpleGet            (RegistrantRequest, error_queue, received_queue), # Collect unsynced registrants from harrie 4
-        DatabaseUpdateWriter (RegistrantRequest, error_queue, received_queue, processed_queue), # Put them into the database
-        Post                 (RegistrantRequest, error_queue, processed_queue, posted_queue), # Notify harrie-4
-        SetDone              (RegistrantRequest, posted_queue, None), # Remove from worklist as done
-        ErrorHandler         (error_queue, notify_error_queue), # Print error message if processing failed
-        SetFailed            (RegistrantRequest, notify_error_queue, None), # Remove from worklist as failed
+        SimpleGet(RegistrantRequest, error_queue, received_queue),  # Collect unsynced registrants from harrie 4
+        DatabaseUpdateWriter(
+            RegistrantRequest, error_queue, received_queue, processed_queue
+        ),  # Put them into the database
+        Post(RegistrantRequest, error_queue, processed_queue, posted_queue),  # Notify harrie-4
+        SetDone(RegistrantRequest, posted_queue, None),  # Remove from worklist as done
+        ErrorHandler(error_queue, notify_error_queue),  # Print error message if processing failed
+        SetFailed(RegistrantRequest, notify_error_queue, None),  # Remove from worklist as failed
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member

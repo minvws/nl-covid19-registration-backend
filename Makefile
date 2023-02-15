@@ -25,21 +25,10 @@ venv: .venv/make_venv_complete ## Create virtual environment
 	. .venv/bin/activate && ${env} pip install -Ur requirements-dev.txt
 	touch .venv/make_venv_complete
 
-setup: config secrets
+setup: venv config secrets
 
 secrets:
-	if [ -d "secrets" ]; then echo "secrets already created" && exit 0; fi
-	mkdir -p secrets
-	echo '0000' > secrets/yubi.pin
-	echo '0000' > secrets/hsm.pin
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/ec.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/ec.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/audit_db_key.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/audit_db_key.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/audit_events.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/audit_events.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/inspections.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/inspections.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$keypair = sodium_crypto_box_keypair(); file_put_contents("/secrets/redis_export_key.pub", base64_encode(sodium_crypto_box_publickey($$keypair))); file_put_contents("/secrets/redis_export_key.priv", base64_encode(sodium_crypto_box_secretkey($$keypair)));'
-	docker run -it -v ${DIR}/secrets:/secrets --rm php -r '$$key = base64_encode(random_bytes(32)); file_put_contents("/secrets/db.key", $$key);'
+	./setup-secrets.sh
 
 # Run unit tests and integration tests.
 test: venv

@@ -5,7 +5,8 @@ from nacl.encoding import Base64Encoder
 
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
-from app.harrie5.services.hsm import HarrieCrypto, RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
+from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 from app.harrie5.utils.api import HarrieSession
 
 # pylint: disable=too-few-public-methods
@@ -35,14 +36,14 @@ class RetrieveMedicalDossier:
         'vaccination_complete',
         'zorgnummer',
         'first_name',
-        'prefix_surname', # this is called infix in harrie-5 world
+        'prefix_surname',  # this is called infix in harrie-5 world
         'surname',
         'applicator',
         'applicator_function',
         'note',
         'island_code',
         'street_name',
-        'sedula'
+        'sedula',
     ]
 
     def __init__(self):
@@ -80,7 +81,7 @@ class RetrieveMedicalDossier:
             else:
                 result[field] = None
 
-        #Mark as read
+        # Mark as read
         if mark:
             self.session.post(mark_endpoint)
         return result

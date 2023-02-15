@@ -10,7 +10,7 @@ from app.harrie5.utils import jsonexport
 from app.harrie5.config import config
 from .apijsonpost import ApiJsonPost
 from .databaserow import DatabaseRow
-from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 
 
 class UserJobRow(DatabaseRow, ApiJsonPost):
@@ -39,7 +39,7 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
 
     # writing administrators
     # Key is column name, value is field name
-    write_columns = { 
+    write_columns = {
         "name": "name",
         "email": "email",
         "initial_password": "initial_password",
@@ -60,9 +60,7 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
 
     # finding account jobs
     # Key is column name, value is field name
-    find_columns = {
-        "id": "id"
-    }
+    find_columns = {"id": "id"}
 
     # If the user_id is outdated on this job
     requires_user_id_update = False
@@ -108,10 +106,9 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
 
     @classmethod
     def sql(cls, *args):
-        sql = ("SELECT {} FROM {} WHERE (resolved_at is null)".format( # nosec
-            ", ".join(cls.table_columns),
-            cls.account_jobs_table
-        ))
+        sql = "SELECT {} FROM {} WHERE (resolved_at is null)".format(  # nosec
+            ", ".join(cls.table_columns), cls.account_jobs_table
+        )
         return sql
 
     @staticmethod
@@ -125,20 +122,16 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         return json.dumps({'nonce': nonce, 'ctext': ctext, 'keyid': keyid})
 
     def find_sql(self):
-        sql = "SELECT id FROM account_jobs WHERE id = '{}'".format(self.uuid) # nosec
+        sql = "SELECT id FROM account_jobs WHERE id = '{}'".format(self.uuid)  # nosec
         return sql, ()
 
     def update_sql(self, record_id):
         return (
-            "UPDATE {0} " # nosec
+            "UPDATE {0} "  # nosec
             "SET resolved_at = '{1}', "
             "updated_at = '{1}' "
-            "where id='{2}'".format(
-                self.account_jobs_table,
-                datetime.now(),
-                record_id
-                )
-            ), []
+            "where id='{2}'".format(self.account_jobs_table, datetime.now(), record_id)
+        ), []
 
     def write_sql(self):
         sql = ""
@@ -156,20 +149,12 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
         elif self.post_result:
             frontend_db_error = str(self.post_result)
 
-        error_response = {
-            "frontend_db": frontend_db_error,
-            "backend_db": backend_db_error
-        }
+        error_response = {"frontend_db": frontend_db_error, "backend_db": backend_db_error}
         return (
-            "UPDATE {0} " # nosec
+            "UPDATE {0} "  # nosec
             "SET resolved_at = '{2}', "
             "failed = True, "
             "response_data = '{1}', "
             "updated_at = '{2}' "
-            "where id='{3}'".format(
-                self.account_jobs_table,
-                json.dumps(error_response),
-                datetime.now(),
-                self.uuid
-                )
-            ), []
+            "where id='{3}'".format(self.account_jobs_table, json.dumps(error_response), datetime.now(), self.uuid)
+        ), []

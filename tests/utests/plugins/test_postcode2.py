@@ -2,6 +2,7 @@ import pytest
 
 from app.harrie5.utils.postcode2 import Postcode2Service
 
+
 class Postcode2ServiceMock(Postcode2Service):
 
     # pylint: disable=super-init-not-called
@@ -10,20 +11,19 @@ class Postcode2ServiceMock(Postcode2Service):
         self.load_locations()
 
     def load_locations(self):
-        self.locations = {
-            'utrecht': [3941, 3940, 3939],
-            'enschede': [7581, 7580, 7579, 7578],
-            'amsterdam': [1062]
-        }
+        self.locations = {'utrecht': [3941, 3940, 3939], 'enschede': [7581, 7580, 7579, 7578], 'amsterdam': [1062]}
+
 
 # pylint: disable=unused-argument
 def empty_init(self):
     pass
 
+
 @pytest.fixture
 def patch_mock_service(monkeypatch):
     monkeypatch.setattr('app.harrie5.utils.postcode2.Postcode2Service.__init__', empty_init)
     monkeypatch.setattr('app.harrie5.plugins.postcode2._service', Postcode2ServiceMock())
+
 
 ##
 # This fixture is needed to import transform after the patch_mock_service
@@ -34,7 +34,9 @@ def patch_mock_service(monkeypatch):
 def transform():
     # pylint: disable=redefined-outer-name, import-outside-toplevel
     from app.harrie5.plugins.postcode2 import transform
+
     return transform
+
 
 @pytest.mark.usefixtures('patch_mock_service')
 class TestPostcode2:

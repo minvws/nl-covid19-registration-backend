@@ -9,9 +9,7 @@ from app.harrie5.config import config
 
 def setup_config():
     parser = ArgumentParser(prog='Harrie5')
-    parser.add_argument(
-        '-c', '--config', help='Configuration file', default='harrie5.conf', type=FileType('r')
-    )
+    parser.add_argument('-c', '--config', help='Configuration file', default='harrie5.conf', type=FileType('r'))
     args, _ = parser.parse_known_args()
     config.read_file(args.config)
 

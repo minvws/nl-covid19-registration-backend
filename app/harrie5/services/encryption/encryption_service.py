@@ -1,27 +1,21 @@
-import logging
 import json
-import queue
 import base64
 import hmac
 import hashlib
 
-from typing import Union
-import requests
 import nacl.secret
 import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
-from app.harrie5.models.message import Message
-from app.harrie5.modules.thread import HarrieThread
-from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.config import config
 
 
-class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-few-public-methods
+class EncryptionService:  # pylint: disable=too-many-instance-attributes,too-few-public-methods
     def __init__(self):
         # Static hash key for more entropy
         self.hashkey = config['DEFAULT']['static_hash_key'].encode()
-        self.cc_identity_hash_secret = self.key_from_file('identity_hash_secret_file','vaccinations_export').encode()
+        self.cc_identity_hash_secret = self.key_from_file('identity_hash_secret_file', 'vaccinations_export').encode()
 
     def key_from_file(self, filename_ini_value: str, section: str = 'DEFAULT') -> str:
         """
@@ -33,8 +27,7 @@ class EncryptionService():  # pylint: disable=too-many-instance-attributes,too-f
             with open(keyfile, 'r') as infile:
                 rawkey = infile.read().strip()
         except IOError as error:
-            raise IOError('Fatal: {} file could not be read. '
-                          'Aborting.'.format(keyfile), error) from error
+            raise IOError('Fatal: {} file could not be read. ' 'Aborting.'.format(keyfile), error) from error
 
         return rawkey
 

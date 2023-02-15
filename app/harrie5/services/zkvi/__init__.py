@@ -1,1 +1,0 @@
-from .retrieve_medical_dossier import RetrieveMedicalDossier

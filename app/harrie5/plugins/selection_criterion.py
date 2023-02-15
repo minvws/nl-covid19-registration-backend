@@ -1,5 +1,3 @@
-
-
 def transformargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives

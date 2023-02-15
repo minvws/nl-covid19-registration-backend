@@ -25,7 +25,9 @@ class TestFuzzyNameMatch(unittest.TestCase):
             suffix_print = f'({suffix}) ' if suffix else ''
             match_print = 'match' if match else 'NO match'
             if match:
-                print(f'we {match_print} official "{suffix_print}{string1}" ~ "{string2}" entered (similarity {similarity})')
+                print(
+                    f'we {match_print} official "{suffix_print}{string1}" ~ "{string2}" entered (similarity {similarity})'
+                )
 
         for official_index, official in enumerate(surnames):
             official_name, official_suffix = extract_suffix(official)

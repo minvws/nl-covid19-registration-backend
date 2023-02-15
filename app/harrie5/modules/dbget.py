@@ -2,17 +2,17 @@ import queue
 import logging
 from typing import Union
 from app.harrie5.models.message import Message
-from app.harrie5.modules.thread import DBThread, SleeperThread
+from app.harrie5.modules.thread import DBThread
+
 
 class DBGetConfig:
-
     def __init__(self, sql_filters: dict = None):
         self.filters = sql_filters if sql_filters else {}
 
     @property
     def sql(self):
         sql_query = "SELECT external_id, orig_message FROM vaccinations"
-        idx=0
+        idx = 0
         for column, value in self.filters.items():
             where_filter = self.get_where_filter(column, value)
             if not where_filter:
@@ -37,12 +37,15 @@ class DBGetConfig:
             return "{} is null".format(column)
         return "{}='{}'".format(column, value)
 
-class DBGet(DBThread, SleeperThread):
-    def __init__(self,
-                 cls: Message,
-                 error_queue: Union[queue.Queue, None],
-                 out_queue: Union[queue.Queue, None] = None,
-                 config: DBGetConfig = DBGetConfig()):
+
+class DBGet(DBThread):
+    def __init__(
+        self,
+        cls: Message,
+        error_queue: Union[queue.Queue, None],
+        out_queue: Union[queue.Queue, None] = None,
+        config: DBGetConfig = DBGetConfig(),
+    ):
         """Get thread does not have/use in_queue, it retrieves data from
         database
         """
@@ -56,15 +59,11 @@ class DBGet(DBThread, SleeperThread):
         while not self.stop_event.is_set():
             try:
                 sql = self.config.sql
-                with self.connection.cursor() as cursor:
-                    cursor.execute(sql)
-                    for (uuid, payload) in cursor.fetchall():
-                        logging.debug('Processing msg#%s', uuid)
-                        message = self.cls(uuid, self.error_queue, payload=payload)
-                        logging.debug('Created msg#%s', uuid)
-                        self.out_queue.put(message)
-                self.connection.commit()
+                for (uuid, payload) in self.db.execute_query(sql):
+                    logging.debug('Processing msg#%s', uuid)
+                    message = self.cls(uuid, self.error_queue, payload=payload)
+                    logging.debug('Created msg#%s', uuid)
+                    self.put_on_out_queue(message)
             except Exception as error:
-                self.connection.rollback()
                 raise Exception('ERROR: Failed to select rows from the vaccinations table') from error
             self.sleep(600)

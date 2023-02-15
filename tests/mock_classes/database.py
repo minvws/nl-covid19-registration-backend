@@ -15,6 +15,7 @@ class MockDatabaseCursor:
     def __exit__(self, _a, _b, _c):
         pass
 
+
 class MockDatabaseConnection:
     def __init__(self, mock_data):
         self.mockData = mock_data

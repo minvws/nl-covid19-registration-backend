@@ -10,9 +10,10 @@ class DatabaseCollection(DatabaseQuery):
         error_queue: queue.Queue,
         rows: list = None,
         row_class: DatabaseRow = None,
-        query_args:list = None, **kwargs
+        query_args: list = None,
+        **kwargs,
     ):
-        super().__init__(uuid, error_queue,  query_args, **kwargs)
+        super().__init__(uuid, error_queue, query_args, **kwargs)
         self.rows = rows if rows else []
         self.row_class = row_class
 

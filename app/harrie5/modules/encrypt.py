@@ -1,3 +1,4 @@
+import copy
 import logging
 import json
 import queue
@@ -10,7 +11,7 @@ from nacl.encoding import Base64Encoder
 
 from app.harrie5.models.message import Message
 from app.harrie5.models.vaccination import Vaccination
-from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 
 from .thread import HarrieThread
 
@@ -66,7 +67,11 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
 
         if isinstance(message, Vaccination):
             # This should not be possible.
-            raise ValueError('Type of identification: {} is unknown. Please provide a valid type.'.format(message.type_of_identification)) #pylint: disable=line-too-long
+            raise ValueError(
+                'Type of identification: {} is unknown. Please provide a valid type.'.format(
+                    message.type_of_identification
+                )
+            )  # pylint: disable=line-too-long
 
         # Default behavior, to make sure all streams work with encrypt_fields config setting.
         return self._create_payload(message, self.encrypted_fields)
@@ -75,13 +80,18 @@ class Encrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes
         logging.debug('msg#%s Encrypt privacy fields', message.uuid)
         # Privacy fields are grouped in payload JSON string and then encrypted
         payload = self.get_payload(message)
-        payload = json.dumps(payload).encode()
+        digest_data = copy.deepcopy(payload)
+        if 'datetime' in digest_data:
+            digest_data.pop('datetime')
+
+        encoded_payload = json.dumps(payload).encode()
+        encoded_digest = json.dumps(digest_data).encode()
         # Create a hash
-        setattr(message, self.target_digest, nacl.hash.blake2b(payload, key=self.hashkey).decode())
+        setattr(message, self.target_digest, nacl.hash.blake2b(encoded_digest, key=self.hashkey).decode())
         # Encrypt payload
         nonce = nacl.utils.random(nacl.secret.SecretBox.NONCE_SIZE)
         # Create encrypted data, contains both cipher and nonce
-        enc_data = self.box.encrypt(payload, nonce, encoder=Base64Encoder)
+        enc_data = self.box.encrypt(encoded_payload, nonce, encoder=Base64Encoder)
         nonce = enc_data.nonce.decode()
         ctext = enc_data.ciphertext.decode()
         # save the original payload

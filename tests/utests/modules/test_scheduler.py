@@ -4,9 +4,11 @@ from app.harrie5.modules.scheduler import Scheduler
 from app.harrie5.models.model import Model
 from app.harrie5.config import config
 
+
 class MockScheduler(Model):
     # pylint: disable=too-few-public-methods
-    name = "export_to_redis_job" # Used real job to make sure configuration is present
+    name = "export_to_redis_job"  # Used real job to make sure configuration is present
+
 
 def test_scheduler(wait):
     out_queue = queue.Queue()

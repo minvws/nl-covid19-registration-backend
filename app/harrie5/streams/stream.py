@@ -4,11 +4,9 @@ import logging
 import signal
 import sys
 
-from app.harrie5.modules.thread import SleeperThread
 
 class Stream:
-
-    def __init__(self, threads: list=None, signals: list=None):
+    def __init__(self, threads: list = None, signals: list = None):
         self.stop_event = Event()
         self.final_stop = Event()
         self.lock = Lock()
@@ -28,7 +26,7 @@ class Stream:
 
     # using signal function signature - pylint: disable=unused-argument
     def handle_stop_signal(self, signalnum, frame):
-        signalname = signal.Signals(signalnum).name #pylint: disable=E1101
+        signalname = signal.Signals(signalnum).name  # pylint: disable=E1101
         acquired = self.lock.acquire(timeout=1)
         if not acquired:
             if signalnum == signal.SIGINT:
@@ -56,12 +54,7 @@ class Stream:
             thread.stop()
         for (name, (thread, (_, _))) in self.threads.items():
             while thread.is_alive():
-                if isinstance(thread, SleeperThread): # SleeperThreads are threads which may be sleeping for a long time
-                    if thread.sleep_cond:
-                        thread.wake() # We wake them up so they can properly close down
-                    else:
-                        logging.warning("Was unable to wake up sleeper thread %s", name)
-                        break
+                thread.wake()  # Wake up thread in case it's sleeping so we can close it properly
                 logging.debug("Waiting for thread %s to die", name)
                 thread.join(1.0)
 

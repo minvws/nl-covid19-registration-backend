@@ -3,13 +3,13 @@ from .userjobrow import UserJobRow
 
 
 class CreateAdminJob(UserJobRow):
-
     @classmethod
     def sql(cls, *args):
-        sql = ("SELECT {} FROM {} WHERE (resolved_at is null and job_type = 'create' and failed = false)".format(  # nosec
-            ", ".join(cls.table_columns),
-            cls.account_jobs_table
-        ))
+        sql = (
+            "SELECT {} FROM {} WHERE (resolved_at is null and job_type = 'create' and failed = false)".format(  # nosec
+                ", ".join(cls.table_columns), cls.account_jobs_table
+            )
+        )
         return sql
 
     def write_sql(self):
@@ -21,9 +21,7 @@ class CreateAdminJob(UserJobRow):
             sql = (
                 "INSERT INTO public.administrators "  # nosec
                 "({}) VALUES ({}) "
-                "RETURNING id;".format(
-                    ", ".join(keys),
-                    ', '.join(['%s'] * len(self.write_columns)))
+                "RETURNING id;".format(", ".join(keys), ', '.join(['%s'] * len(self.write_columns)))
             )
             encrypted_fields = ["initial_password", "otp_url"]
 
@@ -47,8 +45,7 @@ class CreateAdminJob(UserJobRow):
         return sql, values
 
     def validate_sql(self, *args):
-        sql = ("SELECT count(*) FROM public.organisations WHERE"
-               " (resolved_at is null and id = %s)")
+        sql = "SELECT count(*) FROM public.organisations WHERE" " (resolved_at is null and id = %s)"
         return sql, [self.row['fields_data']['organisation']]
 
     def validate(self, result):

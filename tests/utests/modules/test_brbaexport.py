@@ -9,7 +9,6 @@ from app.harrie5.config import config
 from app.harrie5.models.exporttobrbajob import ExportToBrbaJob
 from app.harrie5.modules.brbaexport import BrBaExport
 
-
 from ...utils.regexmatcher import RegexMatcher
 
 
@@ -35,91 +34,78 @@ def test_pub_key_property(mocker):
     assert expected == actual
 
 
-def test_write_exported_result(mocker):
-    mock_conn = mocker.patch('psycopg2.connect')
+def test_get_exported_row(mocker):
+    test_class = create_test_class(mocker)
+    values = test_class.get_exported_row('123245')
 
-    cursor = psycopg2.connect().cursor().__enter__()
+    assert values[0] == '123245'
+    assert values[1] - datetime.now() < timedelta(seconds=10)
+    assert values[2] == 'test_export_recipient'
+    assert values[3] == 'test_export_initiator'
 
-    mock_conn = mock_conn()
 
+def test_process(mocker):  # pylint: disable=too-many-locals
     test_class = create_test_class(mocker)
 
-    test_class.write_exported_result('123245')
-
-    found_regex = cursor.execute.call_args_list[0][0][0] == RegexMatcher(r'^INSERT INTO exported')
-    assert found_regex, 'Expected an insert on cursor for exported table'
-
-    actual_arguments = cursor.execute.call_args_list[0][0][1]
-    expected_arguments = ['123245', actual_arguments[1], 'test_export_recipient', 'test_export_initiator']
-
-    assert expected_arguments == actual_arguments
-    assert actual_arguments[1] - datetime.now() < timedelta(seconds=10)
-
-
-def test_process(mocker):
-    mock_conn = mocker.patch('psycopg2.connect')
-    mock_conn = mock_conn()
-
-    test_class = create_test_class(mocker)
+    mock_db = mocker.patch('app.harrie5.modules.brbaexport.BrBaExport.db')
     mock_process_entry = mocker.patch("app.harrie5.modules.brbaexport.BrBaExport.process_entry")
-    mock_write_exported_result = mocker.patch(
-        "app.harrie5.modules.brbaexport.BrBaExport.write_exported_result")
+    mock_get_exported_row = mocker.patch("app.harrie5.modules.brbaexport.BrBaExport.get_exported_row")
     mock_submit = mocker.patch("app.harrie5.modules.brbaexport.BrBaExport.submit")
 
     collection = MagicMock()
 
     row1 = MagicMock()
     row2 = MagicMock()
+    row3 = MagicMock()
+    row4 = MagicMock()
 
-    dict1 = {
-        "id": "a_id",
-        "column": "field"
-    }
-    dict2 = {
-        "id": "another_id",
-        "column": "field"
-    }
+    dict1 = {"id": "a_id", "column": "field"}
+    dict2 = {"id": "another_id2", "column": "field"}
+    dict3 = {"id": "another_id3", "column": "field"}
+    dict4 = {"id": "another_id4", "column": "field"}
+
     row1.as_dict.return_value = dict1
     row2.as_dict.return_value = dict2
+    row3.as_dict.return_value = dict3
+    row4.as_dict.return_value = dict4
 
-    collection.rows = [
-        row1, row2
-    ]
+    collection.rows = [row1, row2, row3, row4]
 
     test_class.process(collection)
 
-    mock_process_entry_calls = [call([], dict1, 1), call([], dict2, 2)]
-    write_exported_calls = [call(dict1['id']), call(dict2['id'])]
+    mock_process_entry_calls = [call([], dict1, 0), call([], dict2, 1), call([], dict3, 2), call([], dict4, 3)]
+    write_exported_calls = [call(dict1['id']), call(dict2['id']), call(dict3['id']), call(dict4['id'])]
 
     mock_process_entry.assert_has_calls(mock_process_entry_calls)
-    mock_write_exported_result.assert_has_calls(write_exported_calls)
+    mock_get_exported_row.assert_has_calls(write_exported_calls)
     mock_submit.assert_called_once()
-    mock_conn.commit.assert_called_once()
+    mock_db.create_batch.assert_called_once()
+
+    found_regex = mock_db.create_batch.call_args_list[0][0][0] == RegexMatcher(r'^INSERT INTO exported')
+
+    mock_process_entry.assert_has_calls(mock_process_entry_calls)
+    mock_get_exported_row.assert_has_calls(write_exported_calls)
+    mock_submit.assert_called_once()
+
+    assert found_regex, 'Expected an insert on cursor for exported table'
+
 
 def test_process_entry(mocker):
     test_class = create_test_class(mocker)
 
     actual = []
-    expected = [{
-        "id": "encrypted",
-        "column": "encrypted"}]
+    expected = [{"id": "encrypted", "column": "encrypted"}]
 
-    row = {
-        "id": "a_id",
-        "column": "field"
-    }
-    entry = {
-        "row1": row,
-        "payload": "pl"
-    }
+    row = {"id": "a_id", "column": "field"}
+    entry = {"row1": row, "payload": "pl"}
 
     mocker.patch("app.harrie5.modules.brbaexport.EncryptionService.decrypt", return_value="decrypted")
     get_row_from_entry = mocker.patch(
-        'app.harrie5.modules.brbaexport'
-        '.BrBaExport.get_row_from_entry', return_value=row)
+        'app.harrie5.modules.brbaexport' '.BrBaExport.get_row_from_entry', return_value=row
+    )
     encrypt_with_pubkey = mocker.patch(
-        'app.harrie5.modules.brbaexport'
-        '.EncryptionService.encrypt_with_pubkey', return_value="encrypted")
+        'app.harrie5.modules.brbaexport' '.EncryptionService.encrypt_with_pubkey', return_value="encrypted"
+    )
 
     test_class.process_entry(actual, entry, 5)
 
@@ -134,10 +120,7 @@ def test_process_entry(mocker):
 def test_get_row_from_entry(mocker):
     test_class = create_test_class(mocker)
 
-    row = {
-        "id": "a_id",
-        "column": "field"
-    }
+    row = {"id": "a_id", "column": "field"}
     entry = {
         "row1": row,
         "payload": "pl",
@@ -149,7 +132,7 @@ def test_get_row_from_entry(mocker):
         "city": "stad",
         "vaccine_name": "spuit",
         "agb_code": "abc",
-        "selection_criterion": "oud"
+        "selection_criterion": "oud",
     }
 
     decrypted_payload = {
@@ -157,7 +140,7 @@ def test_get_row_from_entry(mocker):
         "zorgnummer": "znr",
         "date_of_birth": "1990-09-06",
         "surname": "Heer",
-        "note": "note-to-self"
+        "note": "note-to-self",
     }
 
     expected = {
@@ -177,7 +160,7 @@ def test_get_row_from_entry(mocker):
         "applicator_function": None,
         "selection_criterion": "oud",
         "row_number": 321,
-        "pubkey": "blaat"
+        "pubkey": "blaat",
     }
 
     actual = test_class.get_row_from_entry(entry, decrypted_payload, 321)

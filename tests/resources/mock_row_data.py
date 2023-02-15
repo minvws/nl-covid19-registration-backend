@@ -1,40 +1,346 @@
 # pylint: skip-file
-import datetime
+from datetime import datetime
 
-mock_vaccinebatches_row_data = [
-#    id , hpk_code ,             product_name              , lot_number ,     entry_date ,    expiration_date ,     created_at      ,     updated_at 
-    [1 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6795"     , datetime.datetime.strptime("2021-01-04", '%Y-%m-%d').date() , "2021-04-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [2 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6796"     , datetime.datetime.strptime("2021-01-04", '%Y-%m-%d').date() , "2021-04-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [3 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EM0477"     , datetime.datetime.strptime("2021-01-11", '%Y-%m-%d').date() , "2021-04-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [4 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6134"     , datetime.datetime.strptime("2021-01-18", '%Y-%m-%d').date() , "2021-04-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [5 , 2924536  , "COVID-19 VACCIN MODERNA INJVLST 0,5ML" , "300042698"  , datetime.datetime.strptime("2021-01-18", '%Y-%m-%d').date() , "2021-06-18"      , datetime.datetime.now() , datetime.datetime.now()],
-    [6 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6788"     , datetime.datetime.strptime("2021-01-18", '%Y-%m-%d').date() , "2021-04-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [7 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EL8723"     , datetime.datetime.strptime("2021-02-02", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [8 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6136"     , datetime.datetime.strptime("2021-02-02", '%Y-%m-%d').date() , "2021-04-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [9 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EK9788"     , datetime.datetime.strptime("2021-02-02", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [10 , 2924536  , "COVID-19 VACCIN MODERNA INJVLST 0,5ML" , "300042721"  , datetime.datetime.strptime("2021-02-02", '%Y-%m-%d').date() , "2021-11-08"      , datetime.datetime.now() , datetime.datetime.now()],
-    [11 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6789"     , datetime.datetime.strptime("2021-02-08", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [12 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABV3025"    , datetime.datetime.strptime("2021-02-08", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [13 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6790"     , datetime.datetime.strptime("2021-02-15", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [14 , 2924536  , "COVID-19 VACCIN MODERNA INJVLST 0,5ML" , "300042722"  , datetime.datetime.strptime("2021-02-15", '%Y-%m-%d').date() , "2021-06-18"      , datetime.datetime.now() , datetime.datetime.now()],
-    [15 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABV5300"    , datetime.datetime.strptime("2021-02-15", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [16 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EP9598"     , datetime.datetime.strptime("2021-02-22", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [17 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABV5441"    , datetime.datetime.strptime("2021-02-22", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [18 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EP2166"     , datetime.datetime.strptime("2021-03-01", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [19 , 2924536  , "COVID-19 VACCIN MODERNA INJVLST 0,5ML" , "3000495"    , datetime.datetime.strptime("2021-03-01", '%Y-%m-%d').date() , "2021-09-02"      , datetime.datetime.now() , datetime.datetime.now()],
-    [20 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABV5443"    , datetime.datetime.strptime("2021-03-01", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [21 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABV8139"    , datetime.datetime.strptime("2021-03-01", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [22 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EP9605"     , datetime.datetime.strptime("2021-03-08", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [23 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABV6514"    , datetime.datetime.strptime("2021-03-08", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [24 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6789"     , datetime.datetime.strptime("2021-02-15", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [25 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EP2166"     , datetime.datetime.strptime("2021-03-08", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [26 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6789"     , datetime.datetime.strptime("2021-02-16", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [27 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EP2166"     , datetime.datetime.strptime("2021-03-09", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [28 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6789"     , datetime.datetime.strptime("2021-02-18", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [29 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EJ6789"     , datetime.datetime.strptime("2021-02-15", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [30 , 92613    , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "EP2166"     , datetime.datetime.strptime("2021-03-08", '%Y-%m-%d').date() , "2021-05-31"      , datetime.datetime.now() , datetime.datetime.now()],
-    [31 , 92623    , "COVID-19 VACCIN MODERNA INJVLST 0,5ML" , "300042721"  , datetime.datetime.strptime("2021-02-18", '%Y-%m-%d').date() , "2021-08-11"      , datetime.datetime.now() , datetime.datetime.now()],
-    [32 , 92623    , "COVID-19 VACCIN MODERNA INJVLST 0,5ML" , "300042721"  , datetime.datetime.strptime("2021-02-18", '%Y-%m-%d').date() , "2021-08-11"      , datetime.datetime.now() , datetime.datetime.now()],
-    [33 , 2924528  , "COVID-19 VACCIN PFIZER INJVLST 0,3ML"  , "ER7812"     , datetime.datetime.strptime("2021-03-15", '%Y-%m-%d').date() , "2021-06-30"      , datetime.datetime.now() , datetime.datetime.now()],
-    [34 , 2925508  , "COVID-19 VACCIN ASTRAZENECA INJVLST"   , "ABW0018"    , datetime.datetime.strptime("2021-03-15", '%Y-%m-%d').date() , "2021-07-31"      , datetime.datetime.now() , datetime.datetime.now()],
+mock_vaccinebatches_data = [
+    #    id, hpk_code, product_name, lot_number, entry_date, expiration_date, created_at, updated_at
+    {
+        "id": 1,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6795",
+        "entry_date": datetime.strptime("2021-01-04", "%Y-%m-%d").date(),
+        "expiration_date": "2021-04-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 2,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6796",
+        "entry_date": datetime.strptime("2021-01-04", "%Y-%m-%d").date(),
+        "expiration_date": "2021-04-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 3,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EM0477",
+        "entry_date": datetime.strptime("2021-01-11", "%Y-%m-%d").date(),
+        "expiration_date": "2021-04-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 4,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6134",
+        "entry_date": datetime.strptime("2021-01-18", "%Y-%m-%d").date(),
+        "expiration_date": "2021-04-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 5,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "300042698",
+        "entry_date": datetime.strptime("2021-01-18", "%Y-%m-%d").date(),
+        "expiration_date": "2021-06-18",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 6,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6788",
+        "entry_date": datetime.strptime("2021-01-18", "%Y-%m-%d").date(),
+        "expiration_date": "2021-04-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 7,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EL8723",
+        "entry_date": datetime.strptime("2021-02-02", "%Y-%m-%d").date(),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 8,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6136",
+        "entry_date": datetime.strptime("2021-02-02", "%Y-%m-%d").date(),
+        "expiration_date": "2021-04-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 9,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EK9788",
+        "entry_date": datetime.strptime("2021-02-02", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 10,
+        "hpk_code": 2924536,
+        "product_name": "COVID-19 VACCIN MODERNA INJVLST 0,5ML",
+        "lot_number": "300042721",
+        "entry_date": datetime.strptime("2021-02-02", "%Y-%m-%d"),
+        "expiration_date": "2021-11-08",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 11,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6789",
+        "entry_date": datetime.strptime("2021-02-08", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 12,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABV3025",
+        "entry_date": datetime.strptime("2021-02-08", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 13,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6790",
+        "entry_date": datetime.strptime("2021-02-15", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 14,
+        "hpk_code": 2924536,
+        "product_name": "COVID-19 VACCIN MODERNA INJVLST 0,5ML",
+        "lot_number": "300042722",
+        "entry_date": datetime.strptime("2021-02-15", "%Y-%m-%d"),
+        "expiration_date": "2021-06-18",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 15,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABV5300",
+        "entry_date": datetime.strptime("2021-02-15", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 16,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EP9598",
+        "entry_date": datetime.strptime("2021-02-22", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 17,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABV5441",
+        "entry_date": datetime.strptime("2021-02-22", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 18,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EP2166",
+        "entry_date": datetime.strptime("2021-03-01", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 19,
+        "hpk_code": 2924536,
+        "product_name": "COVID-19 VACCIN MODERNA INJVLST 0,5ML",
+        "lot_number": "3000495",
+        "entry_date": datetime.strptime("2021-03-01", "%Y-%m-%d"),
+        "expiration_date": "2021-09-02",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 20,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABV5443",
+        "entry_date": datetime.strptime("2021-03-01", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 21,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABV8139",
+        "entry_date": datetime.strptime("2021-03-01", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 22,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EP9605",
+        "entry_date": datetime.strptime("2021-03-08", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 23,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABV6514",
+        "entry_date": datetime.strptime("2021-03-08", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 24,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6789",
+        "entry_date": datetime.strptime("2021-02-15", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 25,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EP2166",
+        "entry_date": datetime.strptime("2021-03-08", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 26,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6789",
+        "entry_date": datetime.strptime("2021-02-16", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 27,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EP2166",
+        "entry_date": datetime.strptime("2021-03-09", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 28,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6789",
+        "entry_date": datetime.strptime("2021-02-18", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 29,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EJ6789",
+        "entry_date": datetime.strptime("2021-02-15", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 30,
+        "hpk_code": 92613,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "EP2166",
+        "entry_date": datetime.strptime("2021-03-08", "%Y-%m-%d"),
+        "expiration_date": "2021-05-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 31,
+        "hpk_code": 92623,
+        "product_name": "COVID-19 VACCIN MODERNA INJVLST 0,5ML",
+        "lot_number": "300042721",
+        "entry_date": datetime.strptime("2021-02-18", "%Y-%m-%d"),
+        "expiration_date": "2021-08-11",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 32,
+        "hpk_code": 92623,
+        "product_name": "COVID-19 VACCIN MODERNA INJVLST 0,5ML",
+        "lot_number": "300042721",
+        "entry_date": datetime.strptime("2021-02-18", "%Y-%m-%d"),
+        "expiration_date": "2021-08-11",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 33,
+        "hpk_code": 2924528,
+        "product_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "lot_number": "ER7812",
+        "entry_date": datetime.strptime("2021-03-15", "%Y-%m-%d"),
+        "expiration_date": "2021-06-30",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    },
+    {
+        "id": 34,
+        "hpk_code": 2925508,
+        "product_name": "COVID-19 VACCIN ASTRAZENECA INJVLST",
+        "lot_number": "ABW0018",
+        "entry_date": datetime.strptime("2021-03-15", "%Y-%m-%d"),
+        "expiration_date": "2021-07-31",
+        "created_at": datetime.now(),
+        "updated_at": datetime.now()
+    }
 ]

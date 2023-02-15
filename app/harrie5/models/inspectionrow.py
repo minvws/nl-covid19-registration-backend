@@ -2,6 +2,7 @@ import queue
 import logging
 from .databaserowwithencryptedpayload import DatabaseRowWithEncryptedPayload
 
+
 class InspectionRow(DatabaseRowWithEncryptedPayload):
     _config_section = "Inspections"
 
@@ -26,7 +27,7 @@ class InspectionRow(DatabaseRowWithEncryptedPayload):
         "type_of_identification",
         "payload",
         "version",
-        "validated"
+        "validated",
     ]
 
     encrypted_fields = [
@@ -38,14 +39,10 @@ class InspectionRow(DatabaseRowWithEncryptedPayload):
         'surname',
         'location',
         'registrant',
-        'datetime'
+        'datetime',
     ]
 
-    skip_export = [
-        'payload',
-        'external_id',
-        'id'
-    ]
+    skip_export = ['payload', 'external_id', 'id']
 
     def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
         super().__init__(uuid, error_queue, row, **kwargs)
@@ -53,7 +50,7 @@ class InspectionRow(DatabaseRowWithEncryptedPayload):
 
     @classmethod
     def sql(cls, filters):
-        sql_base = "SELECT {} FROM public.vaccinations".format(', '.join(cls.table_columns)) # nosec
+        sql_base = "SELECT {} FROM public.vaccinations".format(', '.join(cls.table_columns))  # nosec
 
         wheres = []
         values = []

@@ -3,9 +3,10 @@ from typing import Union
 
 from app.harrie5.models.vaccination import Vaccination
 
-from app.harrie5.services.zkvi import RetrieveMedicalDossier
+from app.harrie5.services.zkvi.retrieve_medical_dossier import RetrieveMedicalDossier
 
 _SERVICE = RetrieveMedicalDossier()
+
 
 def transformargs():
     """Returns a list of arguments that must be passed to transform.
@@ -13,6 +14,7 @@ def transformargs():
     the data it must transform and nothing else.
     """
     return ['type', 'dossier_id']
+
 
 # pylint: disable=too-many-instance-attributes
 @dataclass(frozen=True)
@@ -37,11 +39,12 @@ class ReturnRecord:
     vaccination_complete: bool
     vaccination_booster: int
 
+
 ENDPOINT_INI_VALUE = 'api_zkvi'
 ENDPOINT_MARK_INI_VALUE = 'api_zkvi_mark'
 try:
-    ZKVI_ENDPOINT = Vaccination.config[ENDPOINT_INI_VALUE] # pylint: disable=unsubscriptable-object
-    ZKVI_ENDPOINT_MARK = Vaccination.config[ENDPOINT_MARK_INI_VALUE] # pylint: disable=unsubscriptable-object
+    ZKVI_ENDPOINT = Vaccination.config[ENDPOINT_INI_VALUE]  # pylint: disable=unsubscriptable-object
+    ZKVI_ENDPOINT_MARK = Vaccination.config[ENDPOINT_MARK_INI_VALUE]  # pylint: disable=unsubscriptable-object
 except:
     ZKVI_ENDPOINT = None
     ZKVI_ENDPOINT_MARK = None
@@ -80,6 +83,6 @@ def transform(type: str, dossier_id: str, mark: bool = True):
             resp.get('rivm_opt_in', False) == "on",
             resp.get('doctor_opt_in', False) == "on",
             resp.get('vaccination_complete', False) == "on",
-            resp.get('vaccination_booster', 0)
+            resp.get('vaccination_booster', 0),
         )
     )

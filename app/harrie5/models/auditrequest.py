@@ -8,13 +8,14 @@ from uuid import uuid4
 from nacl.encoding import Base64Encoder, HexEncoder
 from app.harrie5.utils import jsonexport
 from app.harrie5.utils.format import compute_identity_hash
-from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.config import config
 from .apijsonget import ApiJsonGet
 from .apijsonpost import ApiJsonPost
 from .auditrow import AuditRow
 from .databaselogentry import DatabaseLogEntry
 from .databasecollection import DatabaseCollection
+from ..modules.dbservice import DatabaseService
 
 
 class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection):
@@ -28,35 +29,35 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
     def __init__(self, uuid: str, error_queue: queue.Queue, get_response: str, **kwargs):
         super().__init__(uuid, error_queue, get_response, **kwargs)
         self.orig_request = get_response
-        self.registration = get_response['registration'].encode("ascii") # Input for decrypt SMIME
-        self._rsa_decrypted = None # Output of decrypt SMIME
-        self._ec_decrypted = None # Output of decrypy EC
+        self.registration = get_response['registration'].encode("ascii")  # Input for decrypt SMIME
+        self._rsa_decrypted = None  # Output of decrypt SMIME
+        self._ec_decrypted = None  # Output of decrypy EC
 
-        self.created_at         = get_response.get("created_at",           None)
-        self.updated_at         = get_response.get("updated_at",           None)
-        self.requester          = get_response.get("requester",            None)
-        self.public_key         = get_response.get("public_key",           None)
-        self.keyid_server       = get_response.get("keyid_server",         None)
-        self.keyid_client       = get_response.get("keyid_client",         None)
-        self.offset             = get_response.get("request_offset",       None)
-        self.start_date         = get_response.get("start_date",           None)
-        self.end_date           = get_response.get("end_date",             None)
+        self.created_at = get_response.get("created_at", None)
+        self.updated_at = get_response.get("updated_at", None)
+        self.requester = get_response.get("requester", None)
+        self.public_key = get_response.get("public_key", None)
+        self.keyid_server = get_response.get("keyid_server", None)
+        self.keyid_client = get_response.get("keyid_client", None)
+        self.offset = get_response.get("request_offset", None)
+        self.start_date = get_response.get("start_date", None)
+        self.end_date = get_response.get("end_date", None)
 
-        self.person_flow        = False
-        self.registrant_flow    = False
-        self.organisation_flow  = False
-        self.aggregate_flow     = get_response.get("is_aggregate",    False)
+        self.person_flow = False
+        self.registrant_flow = False
+        self.organisation_flow = False
+        self.aggregate_flow = get_response.get("is_aggregate", False)
 
-        self.organisation       = None
+        self.organisation = None
 
-        self.requester_uuid     = None
+        self.requester_uuid = None
         self.requester_is_admin = None
 
         self.errors = []
 
         _, rawkey = RetrieveHSMKey().retrieve_rawkey(filename='audit_db_private_key')
         self.key = nacl.public.PrivateKey(rawkey, encoder=Base64Encoder)
-        self.box = nacl.public.SealedBox(self.key) # I hate this but I don't know where else to decrypt
+        self.box = nacl.public.SealedBox(self.key)  # I hate this but I don't know where else to decrypt
 
     @property
     def rsa_decrypted(self):
@@ -71,12 +72,19 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             self.organisation = data["organisation"]
             if "bsn" in data:
                 if "surname" not in data or "date_of_birth" not in data:
-                    self.errors.append("Invalid request, can not determine request type (surname or date_of_birth missing)")
+                    self.errors.append(
+                        "Invalid request, can not determine request type (surname or date_of_birth missing)"
+                    )
                 elif "registrant" in data:
-                    self.errors.append("Invalid request, can not determine request type (request contains fields for both person and registrant requests)")
+                    self.errors.append(
+                        "Invalid request, can not determine request type (request contains fields for both person and registrant requests)"
+                    )
             elif "registrant" in data:
                 if "bsn" in data or "surname" in data or "date_of_birth" in data:
-                    self.errors.append("Invalid request, can not determine request type (request contains fields for both person and registrant requests)")
+                    self.errors.append(
+                        "Invalid request, can not determine request type (request contains fields for both person and registrant requests)"
+                    )
+
     @property
     def query_args(self):
         res = {"offset": self.offset}
@@ -144,32 +152,28 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
         else:
             self.errors.append("Unsupported request flow")
 
-    def check_registrant_exists(self, connection, registrant):
+    def check_registrant_exists(self, db_service: DatabaseService, registrant):
         logging.debug("Permission check for registrant %s", registrant)
         query = "SELECT external_id, is_admin FROM public.registrants WHERE email = %s AND active = true"  # nosec
         values = [registrant]
         try:
-            with connection.cursor() as cursor:
-                cursor.execute(query, values)
-                data = cursor.fetchall()
-                if len(data) != 1:
-                    connection.commit()
-                    return False
-                self.requester_uuid = data[0][0] # One result (0) column external_id (0)
-                self.requester_is_admin = data[0][1] # One result (0) column is_admin (1)
-            connection.commit()
+            data = db_service.execute_query(query, value_map=values)
+            if len(data) != 1:
+                return False
+
+            self.requester_uuid = data[0][0]  # One result (0) column external_id (0)
+            self.requester_is_admin = data[0][1]  # One result (0) column is_admin (1)
         except Exception as error:
-            connection.rollback()
             self.errors.append('failed to check permissions for registrant')
             raise Exception('ERROR: failed to check permissions for registrant') from error
         return True
 
-    def check_permission(self, connection):
+    def check_permission(self, db_service):
         try:
             if self.person_flow or self.organisation_flow:
-                (allowed, reason) = self.check_permission_person(connection)
+                (allowed, reason) = self.check_permission_person(db_service)
             elif self.registrant_flow:
-                (allowed, reason) = self.check_permission_registrant(connection)
+                (allowed, reason) = self.check_permission_registrant(db_service)
             else:
                 raise NotImplementedError("Unsupported request flow")
         except Exception as ex:
@@ -179,39 +183,38 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             self.errors.append(reason)
         return allowed, reason
 
-    def check_permission_person(self, connection):
-        return self.check_permission_organisation(connection, self.requester)
+    def check_permission_person(self, db_service):
+        return self.check_permission_organisation(db_service, self.requester)
 
-    def check_permission_organisation(self, connection, requester):
+    def check_permission_organisation(self, db_service, requester):
         logging.debug("Permissions check for organisation with requester %s", requester)
         query = """SELECT a.organisation FROM public.administrators a, public.registrants r
             WHERE a.email = r.email AND r.external_id =
             (SELECT created_by FROM public.registrants WHERE email = %s);"""
         values = [requester]
         try:
-            with connection.cursor() as cursor:
-                cursor.execute(query, values)
-                resp = cursor.fetchone()
-                if not resp:
-                    return False, "No organisation found for requester"
-                org = resp[0]
-                if org != self.organisation:
-                    return False, "Mismatching organisation for requester and person"
-        except Exception as error:
-            connection.rollback()
-            raise Exception('ERROR: failed to check permissions for organisation') from error
-        return True, None # No real check here
+            resp = db_service.execute_query(query, value_map=values, limit=1)
+            if not resp:
+                return False, "No organisation found for requester"
 
-    def check_permission_registrant(self, connection):
+            org = resp[0][0]
+            if org != self.organisation:
+                return False, "Mismatching organisation for requester and person"
+
+        except Exception as error:
+            raise Exception('ERROR: failed to check permissions for organisation') from error
+        return True, None  # No real check here
+
+    def check_permission_registrant(self, db_service):
         if not isinstance(self.requester, str):
             raise ValueError("No requester provided in request")
-        if not self.check_registrant_exists(connection, self.requester):
+        if not self.check_registrant_exists(db_service, self.requester):
             return False, "Access denied, non-existant requester"
         registrants = self.registrant
         if isinstance(registrants, str):
             registrants = [registrants]
         if isinstance(registrants, list):
-            children = self.get_children_of_requester(connection)
+            children = self.get_children_of_requester(db_service)
             for registrant in registrants:
                 if registrant != self.requester and not registrant in children:
                     return False, "Permission denied, one of the requested registrants is not a child of the requester"
@@ -226,7 +229,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
         return result
 
     # Post result
-    def as_dict(self): #pylint: disable=too-many-branches
+    def as_dict(self):  # pylint: disable=too-many-branches
         result = []
         count = 0
         aggregate = {}
@@ -241,8 +244,8 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
                 action_code = row.get("action_code", None)
                 group_count = row.get("grouped_count", None)
                 aggregate[email][event_code][action_code] = {
-                    "count"       : group_count,
-                    "failed_count": row.get("failed_count",  None)
+                    "count": group_count,
+                    "failed_count": row.get("failed_count", None),
                 }
                 if group_count:
                     count += group_count
@@ -253,24 +256,21 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
                     aggregate[event_code] = {}
                 action_code = row.get("action_code", None)
                 if action_code not in aggregate[event_code]:
-                    aggregate[event_code][action_code] = {
-                        "count": 0,
-                        "failed_count": 0
-                    }
+                    aggregate[event_code][action_code] = {"count": 0, "failed_count": 0}
                 aggregate[event_code][action_code]["count"] += 1
                 failed = row.get("failed", None)
                 if failed is not False:
                     aggregate[event_code][action_code]["failed_count"] += 1
 
                 result_row = {
-                    "id"           :               row.uuid                     ,
-                    "user_email"   :               row.get("user_email",   None),
-                    "bsn_external" :               row.get("bsn_external", None),
-                    "event_code"   :               event_code                   ,
-                    "action_code"  :               action_code                  ,
-                    "created_at"   :               row.get("created_at",   None),
-                    "failed"       :               failed                       ,
-                    "request"      : self._decrypt(row.get("request",      None))
+                    "id": row.uuid,
+                    "user_email": row.get("user_email", None),
+                    "bsn_external": row.get("bsn_external", None),
+                    "event_code": event_code,
+                    "action_code": action_code,
+                    "created_at": row.get("created_at", None),
+                    "failed": failed,
+                    "request": self._decrypt(row.get("request", None)),
                 }
                 try:
                     result_row["request"] = json.loads(result_row["request"])
@@ -289,29 +289,19 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             request_type = "person"
         elif self.organisation_flow:
             request_type = "organisation"
-        return {
-            "count": count,
-            "result": result,
-            "aggregate": aggregate,
-            "type": request_type
-        }
+        return {"count": count, "result": result, "aggregate": aggregate, "type": request_type}
 
     def as_json(self):
         is_failed = bool(self.errors)
         if is_failed:
-            data = {
-                "count": 0,
-                "errors": self.errors
-            }
+            data = {"count": 0, "errors": self.errors}
         else:
-            data = self.as_dict() # Get the result
+            data = self.as_dict()  # Get the result
         key = nacl.public.PublicKey(self.public_key, encoder=Base64Encoder)
-        data = self._encrypt(jsonexport.dumps(data), key) # Encrypt the result
-        return jsonexport.dumps({
-            "id": self.uuid,
-            "payload": data,
-            'is_failed': is_failed
-        }) # Return the result as JSON string
+        data = self._encrypt(jsonexport.dumps(data), key)  # Encrypt the result
+        return jsonexport.dumps(
+            {"id": self.uuid, "payload": data, 'is_failed': is_failed}
+        )  # Return the result as JSON string
 
     def _encrypt(self, payload, key):
         box = nacl.public.SealedBox(key)
@@ -321,22 +311,19 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
     def _decrypt(self, value):
         return self.box.decrypt(value.encode(), encoder=HexEncoder).decode()
 
-    def get_children_of_requester(self, connection):
+    def get_children_of_requester(self, db_service):
         if not self.requester_is_admin:
-            return [] # If the requester isn't an admin then there won't be any children
-        query = "SELECT email FROM public.registrants WHERE created_by = %s AND is_admin = false" # nosec
+            return []  # If the requester isn't an admin then there won't be any children
+        query = "SELECT email FROM public.registrants WHERE created_by = %s AND is_admin = false"  # nosec
         values = [self.requester_uuid]
         result = []
         try:
-            with connection.cursor() as cursor:
-                cursor.execute(query, values)
-                for record in cursor.fetchall():
-                    result.append(record[0])
-            connection.commit()
+            records = db_service.execute_query(query, value_map=values)
+            for record in records:
+                result.append(record[0])
         except Exception as error:
-            connection.rollback()
             raise Exception('ERROR: failed to get children of requester') from error
-        return result # List of email addresses
+        return result  # List of email addresses
 
     def aggregate_ids(self, row_bsn):
         ids = []
@@ -366,11 +353,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             else:
                 self.errors.append("Unsupported request flow")
                 raise NotImplementedError("Unsupported request flow")
-            data = {
-                'orig_request': self.orig_request,
-                'filters': self.query_args,
-                'max_id': row.max_id
-            }
+            data = {'orig_request': self.orig_request, 'filters': self.query_args, 'max_id': row.max_id}
             id_hash = None
         else:
             if self.person_flow:
@@ -380,13 +363,13 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
                 access_control = "TFTF"
                 admin_access = False
             elif self.registrant_flow:
-                event_code = "020002" # Inzage-moment-nivo 2
+                event_code = "020002"  # Inzage-moment-nivo 2
                 activity = "Inzage dossier door direct behandelaar"
                 activity_text = "Behandelaar ziet eigen logs in"
                 access_control = "TTTF"
                 admin_access = True
                 if row.user_email != self.requester:
-                    event_code = "020003" # Inzage-moment-nivo 3
+                    event_code = "020003"  # Inzage-moment-nivo 3
                     activity = "Inzage dossier door verantwoordelijke"
                     activity_text = "Administrator ziet logs van behandelaar in"
                     if self.role == "07":
@@ -394,11 +377,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             else:
                 self.errors.append("Unsupported request flow")
                 raise NotImplementedError("Unsupported request flow")
-            data = {
-                'orig_request': self.orig_request,
-                'hash': id_hash,
-                'found_ids': []
-            }
+            data = {'orig_request': self.orig_request, 'hash': id_hash, 'found_ids': []}
 
         oid = config['main']['oid']
 
@@ -412,7 +391,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             "authorization": "DigiD/uzi-pas/client-cert",
             "consent_profile": "Geen bijzonderheden",
             "access_control": access_control,
-            "data": data
+            "data": data,
         }
 
         data = {
@@ -422,7 +401,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             "event_code": event_code,
             "action_code": "READ",
             "allowed_admin_view": admin_access,
-            "failed": bool(self.errors)
+            "failed": bool(self.errors),
         }
         return data
 
@@ -444,13 +423,14 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             row = AuditRow(uuid4(), queue.Queue(), dic)
             ids = []
         else:
-            row = self.rows[0] # The row specific data is all the same here anyway
+            row = self.rows[0]  # The row specific data is all the same here anyway
             ids = self.aggregate_ids(row.bsn_external)
         data = self.sql_data(row)
         data['request']['data']['found_ids'] = ids
         data['request'] = self._encrypt(json.dumps(data['request']), self.key.public_key)
-        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(", ".join(data.keys()), #nosec
-            ", ".join(['%s'] * len(data)))
+        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(  # nosec
+            ", ".join(data.keys()), ", ".join(['%s'] * len(data))  # nosec
+        )
         return sql, list(data.values())
 
     def write_sql_aggregate(self):
@@ -460,8 +440,9 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
         else:
             data = self.sql_data(self.rows[0])
         data['request'] = self._encrypt(json.dumps(data['request']), self.key.public_key)
-        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(", ".join(data.keys()), #nosec
-                ", ".join(['%s'] * len(data)))
+        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(  # nosec
+            ", ".join(data.keys()), ", ".join(['%s'] * len(data))  # nosec
+        )
         return sql, list(data.values())
 
     def write_sql_registrant(self):
@@ -482,7 +463,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             for block in hash_map.values():
                 block['request'] = self._encrypt(json.dumps(block['request']), self.key.public_key)
                 data.extend(block.values())
-            sql = "INSERT INTO audit_trails ({}) VALUES ".format(", ".join(keys)) #nosec
+            sql = "INSERT INTO audit_trails ({}) VALUES ".format(", ".join(keys))  # nosec
             j = len(hash_map)
             for i in range(0, j):
                 sql += "({})".format(", ".join(['%s'] * len(keys)))
@@ -492,8 +473,9 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             row = AuditRow(uuid4(), queue.Queue(), {})
             data = self.sql_data(row)
             data['request'] = self._encrypt(json.dumps(data['request']), self.key.public_key)
-            sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(", ".join(data.keys()), #nosec
-            ", ".join(['%s'] * len(data)))
+            sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(  # nosec
+                ", ".join(data.keys()), ", ".join(['%s'] * len(data))  # nosec
+            )
             data = list(data.values())
         return sql, data
 

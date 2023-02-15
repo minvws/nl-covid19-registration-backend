@@ -8,14 +8,17 @@ import nacl.hash
 from nacl.encoding import Base64Encoder
 from app.harrie5.models.message import Message
 from app.harrie5.modules.thread import HarrieThread
-from app.harrie5.services.hsm import RetrieveHSMKey
+from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 
 
 class Decrypt(HarrieThread):  # pylint: disable=too-many-instance-attributes,too-few-public-methods
-    def __init__(self, cls: Message,
-                 error_queue: Union[queue.Queue, None],
-                 in_queue: Union[queue.Queue, None],
-                 out_queue: Union[queue.Queue, None] = None):
+    def __init__(
+        self,
+        cls: Message,
+        error_queue: Union[queue.Queue, None],
+        in_queue: Union[queue.Queue, None],
+        out_queue: Union[queue.Queue, None] = None,
+    ):
         super().__init__(in_queue, out_queue, error_queue=error_queue)
         # Get encryption key
         self.keyid, self.key = RetrieveHSMKey().retrieve_rawkey(filename='encrypt_key_file')

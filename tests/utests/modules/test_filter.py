@@ -6,6 +6,7 @@ import pytest
 from app.harrie5.modules.filter import Filter
 from app.harrie5.models.model import Model
 
+
 @pytest.fixture
 def filt(model):
     in_queue = Queue()
@@ -14,11 +15,11 @@ def filt(model):
     yield thread
     thread.stop()
 
-def test_invalid_filter(filt, caplog): # pylint: disable=redefined-outer-name
+
+def test_invalid_filter(filt, caplog):  # pylint: disable=redefined-outer-name
     caplog.set_level(logging.DEBUG)
 
     class FalseModel(Model):
-
         def filter(self, _):
             return False
 
@@ -26,11 +27,11 @@ def test_invalid_filter(filt, caplog): # pylint: disable=redefined-outer-name
 
     assert not "passes" in caplog.text
 
-def test_valid_filter(filt, caplog): # pylint: disable=redefined-outer-name
+
+def test_valid_filter(filt, caplog):  # pylint: disable=redefined-outer-name
     caplog.set_level(logging.DEBUG)
 
     class TrueModel(Model):
-
         def filter(self, _):
             return True
 

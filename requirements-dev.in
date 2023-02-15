@@ -3,7 +3,7 @@
 black
 pylint
 bandit
-mypy
+mypy==0.971
 autoflake
 coverage
 coverage-badge
@@ -21,3 +21,4 @@ pyflakes
 rope
 mock
 Flask
+typed-ast==1.5.4

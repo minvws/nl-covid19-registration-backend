@@ -25,14 +25,10 @@ def create_threads():
         Scheduler(ExportToRedisJob, error_queue, create_vaccination_export_jobs),
         # Get PubKey
         DatabaseReaderInput(
-            ExportToRedisJob,
-            error_queue,
-            in_queue=create_vaccination_export_jobs,
-            collection_queue=vaccinations),
-
+            ExportToRedisJob, error_queue, in_queue=create_vaccination_export_jobs, collection_queue=vaccinations
+        ),
         # Redis Export
         RedisExport(ExportToRedisJob, error_queue, in_queue=vaccinations),
-
         # Mark jobs as failed
         ErrorHandler(error_queue),
     ]

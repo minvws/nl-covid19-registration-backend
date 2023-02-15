@@ -7,14 +7,16 @@ from app.harrie5.config import config
 
 from app.harrie5.streams.exportvaccinationstoredis import create_threads
 
+
 def test_stream_setup(backend_db, mocker, wait):
     # pylint: disable=unused-argument
 
     config['scheduler']['disabled'] = "False"
+    config['vaccinations_export']['identity_hash_secret_file'] = "resources/test/identity_hash.secret"
     threads = create_threads()
     wait()
 
-    t0, t1, t2, t3 = threads #pylint: disable=invalid-name
+    t0, t1, t2, t3 = threads  # pylint: disable=invalid-name
 
     assert isinstance(t0, Scheduler)
     assert t0.is_alive()

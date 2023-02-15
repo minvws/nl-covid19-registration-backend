@@ -3,6 +3,7 @@ import sys
 import json
 import codecs
 from codecs import encode
+import argparse
 
 from nacl.encoding import Base64Encoder
 from nacl.public import PrivateKey
@@ -12,7 +13,7 @@ from app.harrie5.config import config
 from app.harrie5.services.hsm.retrievehsmkey import get_key_id_from_public_key
 
 
-def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
+def create_hsm_dbkey(dbkey, label=None, debug=False):  # pylint: disable=too-many-locals
     if debug:
         print("Starting the creation of token for provided dbkey")
 
@@ -28,8 +29,11 @@ def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
 
     naclkey = PrivateKey(dbkey, encoder=Base64Encoder)
     pubkey = encode(naclkey.public_key._public_key, 'hex').decode('ASCII')  # pylint: disable=protected-access
-    data_label = get_key_id_from_public_key(pubkey)
 
+    if label:
+        data_label = label
+    else:
+        data_label = get_key_id_from_public_key(pubkey)
 
     key = session.generate_key(pkcs11.KeyType.AES, 256, label=data_label, store=True)
     initialization_vector = session.generate_random(128)
@@ -40,7 +44,7 @@ def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
 
     data = {
         'encrypted_key': encode(key.encrypt(dbkey, mechanism_param=initialization_vector), 'hex').decode(),
-        'iv': codecs.encode(initialization_vector, 'hex').decode()
+        'iv': codecs.encode(initialization_vector, 'hex').decode(),
     }
 
     objct = {
@@ -62,7 +66,6 @@ def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
         objct[pkcs11.Attribute.VALUE] = json.dumps(data).encode()
         objct[pkcs11.Attribute.APPLICATION] = 'harrie5'
 
-
     session.create_object(objct)
     if debug:
         print("saving key successful")
@@ -71,34 +74,35 @@ def create_hsm_dbkey(dbkey, debug=False):  # pylint: disable=too-many-locals
 
 def create_keypair():
     nacl_keys = PrivateKey.generate()
-    public_key = codecs.encode(nacl_keys.public_key._public_key, 'base64').decode('utf-8')  # pylint: disable=protected-access
-    private_key = codecs.encode(nacl_keys._private_key, 'base64').decode('utf-8')   # pylint: disable=protected-access
+    # pylint: disable=protected-access
+    public_key = codecs.encode(nacl_keys.public_key._public_key, 'base64').decode(
+        'utf-8'
+    )
+    private_key = codecs.encode(nacl_keys._private_key, 'base64').decode('utf-8')  # pylint: disable=protected-access
     return private_key, public_key
 
 
-def main():
-    if len(sys.argv) > 1 and (sys.argv[1] in ["-h", '--help']):
-        print("Usage: %s [base64key]" % sys.argv[0])
-        print("base64key is a 32 byte ec key. If not provided a new key will be created manually and printed")
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(prog=f'{sys.argv[0]}')
+    parser.add_argument(
+        'base64key',
+        help='base64key is a 32 byte ec key. If not provided a new key will be created automatically and printed',
+        nargs='?'
+    )
+    parser.add_argument('-l', '--label', help='Sets the label for the created key')
+    parser.add_argument('-v', '--verbose', action='store_true', help='Makes the output more verbose')
+
+    args = parser.parse_args()
 
     with open('harrie5.conf', 'r') as conffile:
         config.read_file(conffile)
 
-    do_debug = False
-    if sys.argv[-1] == '--verbose':
-        do_debug = True
-        sys.argv = sys.argv[:-1]
-
-    if len(sys.argv) > 1:
-        dbkey = sys.argv[1]
+    if args.base64key:
+        cli_dbkey = args.base64key
     else:
         print('no key provided, generating my own key')
-        dbkey, pubkey = create_keypair()
-        print('Newly created (base64) public key: %s' % pubkey)
+        cli_dbkey, cli_pubkey = create_keypair()
+        print('Newly created (base64) public key: %s' % cli_pubkey)
         print("Save this key in harrie3's ec.pub file")
 
-    create_hsm_dbkey(dbkey, debug=do_debug)
-
-
-if __name__ == "__main__":
-    main()
+    create_hsm_dbkey(dbkey=cli_dbkey, label=args.label, debug=args.verbose)

@@ -9,6 +9,7 @@ regex_digits = re.compile(r'\d+$')
 
 _BSN_SERVICE = BSNOpvragenService()
 
+
 def validateargs():
     """Returns a list of arguments that must be passed to validate.
     Using this construction ensures a validation function only receives
@@ -50,7 +51,7 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
       - 'hendrix' ~ 'van hendrix' (similarity 0.8311688311688311)
     """
     if not type in ["bsn", "dossier_vaccination"]:
-        return False # Registration type is not BSN, do not validate
+        return False  # Registration type is not BSN, do not validate
 
     if not bsn or not year_of_birth or not surname:
         raise Exception('BSN: Received insufficient data to validate against.')
@@ -70,18 +71,21 @@ def validate(bsn: str, surname: str, year_of_birth: str, type: str) -> bool:  # 
     if bsnresult['Geboortedatum'].Werkelijk[:4] != year_of_birth:
         raise Exception('BSN: Failed because year of birth not identical.')
 
-    matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, surname,
-                                         bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
+    matched, _ = fuzzy.match_with_suffix(
+        bsnresult['Geslachtsnaam'].Werkelijk, surname, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk
+    )
     if matched:
         return matched
     pattern = re.compile(r'\w+')
     for namepart in re.findall(pattern, surname) + re.findall(pattern, unidecode(surname)):
-        matched, _ = fuzzy.match_with_suffix(bsnresult['Geslachtsnaam'].Werkelijk, namepart,
-                                             bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
+        matched, _ = fuzzy.match_with_suffix(
+            bsnresult['Geslachtsnaam'].Werkelijk, namepart, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk
+        )
         if matched:
             return matched
-    for namepart in re.findall(pattern, bsnresult['Geslachtsnaam'].Werkelijk) +\
-                    re.findall(pattern, unidecode(bsnresult['Geslachtsnaam'].Werkelijk)):
+    for namepart in re.findall(pattern, bsnresult['Geslachtsnaam'].Werkelijk) + re.findall(
+        pattern, unidecode(bsnresult['Geslachtsnaam'].Werkelijk)
+    ):
         matched, _ = fuzzy.match_with_suffix(namepart, surname, bsnresult['VoorvoegselGeslachtsnaam'].Werkelijk)
         if matched:
             return matched

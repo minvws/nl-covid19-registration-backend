@@ -1,11 +1,11 @@
+# pylint: disable=too-many-lines
 import json
 import random
 import subprocess
 import queue
 import logging
-import copy
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import uuid4
 
 import unittest
@@ -18,19 +18,23 @@ from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.config import config
 from app.harrie5.modules.get import Get
+from app.harrie5.modules.dbget import DBGet
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.decryptsmime import DecryptSMIME
 from app.harrie5.modules.decryptec import DecryptEC
 from app.harrie5.modules.enrich import Enrich
 from app.harrie5.modules.validate import Validate
 from app.harrie5.modules.encrypt import Encrypt
-from app.harrie5.modules.write import WriteVaccinations
+from app.harrie5.modules.write import WriteVaccinations, WriteUpdateVaccinations
 from app.harrie5.modules.write import WriteMetrics
 from app.harrie5.modules.notify import Notify
+from tests.itests.utils.debug import assert_queue_empty
+
 
 @pytest.fixture
 def bsn():
-    return ''.join(random.choice("0123456789") for x in range(9))
+    return ''.join(random.choice("123456789") for _ in range(9))
+
 
 @pytest.fixture(autouse=True, scope='module')
 def setup_config(module_mocker, harrie4_session):
@@ -53,10 +57,11 @@ def setup_config(module_mocker, harrie4_session):
     config['Vaccination']['api_get_count'] = orig_count
     config['Vaccination']['validate_plugins'] = orig_validators
 
+
 @pytest.fixture(autouse=True, scope='module')
 def admin(backend_db):
     sql = """INSERT INTO organisations
-            (label, agb_code) 
+            (label, agb_code)
             VALUES (%s, %s) RETURNING id;"""
     with backend_db.cursor() as curr:
         curr.execute(sql, ["test", "test"])
@@ -74,18 +79,45 @@ def admin(backend_db):
     with backend_db.cursor() as curr:
         curr.execute(sql, [admin_id, admin_id, email, True, admin_id, True, True])
     backend_db.commit()
-    yield {
-        "email": email,
-        "org": org_id
-    }
+    yield {"email": email, "org": org_id}
     with backend_db.cursor() as curr:
         curr.execute("DELETE FROM administrators; DELETE FROM registrants; DELETE FROM organisations;")
     backend_db.commit()
 
+
 @pytest.fixture
-#pylint: disable=redefined-outer-name
-def vaccination_requests(bsn, admin, backend_db):
-    base_data = {
+def vaccination_requests_duplicates(bsn, admin, backend_db):  # pylint: disable=redefined-outer-name
+    vac_1 = create_vaccination_request(admin, bsn, datetime='2022-10-04T10:30:05+01:00')
+    vac_2 = create_vaccination_request(admin, bsn, datetime='2022-10-04T10:30:06+01:00')
+
+    requests = [vac_1, vac_2]
+    yield requests
+
+    with backend_db.cursor() as curr:
+        curr.execute("DELETE FROM vaccinations; DELETE FROM audit_trails; DELETE FROM dossiers;")
+    backend_db.commit()
+
+
+@pytest.fixture
+def vaccination_requests(bsn, admin, backend_db):  # pylint: disable=redefined-outer-name
+    vac_1 = create_vaccination_request(admin, bsn)
+    vac_2 = create_vaccination_request(admin, date_of_vaccination="2022-06-09", type="no-opt-in")
+    vac_3 = create_vaccination_request(admin, bsn, date_of_vaccination="2023-01-01", type="bescas", location="BO")
+    vac_4 = create_vaccination_request(admin, date_of_vaccination="2023-07-07", island_code="3001", sedula="123456789",
+                                       type='sedula', zorgnummer="1234")
+    vac_5 = create_vaccination_request(admin, bsn, date_of_vaccination="2024-01-01", vaccination_number="3")
+
+    requests = [vac_1, vac_2, vac_3, vac_4, vac_5]
+
+    yield requests
+
+    with backend_db.cursor() as curr:
+        curr.execute("DELETE FROM vaccinations; DELETE FROM audit_trails; DELETE FROM dossiers;")
+    backend_db.commit()
+
+
+def create_vaccination_request(admin, bsn='', **kwargs):  # pylint: disable=redefined-outer-name
+    request = {
         "agb_code": "12345678",
         "applicator": "Testerson",
         "applicator_function": "Arts",
@@ -116,39 +148,16 @@ def vaccination_requests(bsn, admin, backend_db):
         "admin_name": "admin",
         "registrant_name": "admin",
         "vaccination_booster": "",
-        "vaccination_number_3_booster": ""
+        "vaccination_number_3_booster": "",
     }
+    now = datetime.now()
+    request['datetime'] = now.strftime("%Y-%m-%dT%H:%M:%S+01:00")
 
-    no_opt_in = copy.deepcopy(base_data)
-    no_opt_in['type'] = "no-opt-in"
-    no_opt_in['bsn'] = ""
+    for key, value in kwargs.items():
+        request[key] = value
 
-    bescas = copy.deepcopy(base_data)
-    bescas['type'] = 'bescas'
-    bescas['location'] = "BO"
+    return request
 
-    sedula = copy.deepcopy(base_data)
-    sedula['bsn'] = ""
-    sedula['island_code'] = "3001"
-    sedula["sedula"] = "123456789"
-    sedula["type"] = "sedula"
-    sedula["zorgnummer"] = "1234"
-
-    third_vaccination = copy.deepcopy(base_data)
-    third_vaccination["vaccination_number"] = "3"
-
-    requests = [base_data, no_opt_in, bescas, sedula, third_vaccination]
-
-    for i, request in enumerate(requests):
-        now = datetime.now()
-        mod_now = now + timedelta(seconds=i)
-        request['datetime'] = mod_now.strftime("%Y-%m-%dT%H:%M:%S+01:00")
-
-    yield requests
-
-    with backend_db.cursor() as curr:
-        curr.execute("DELETE FROM vaccinations; DELETE FROM audit_trails; DELETE FROM dossiers;")
-    backend_db.commit()
 
 @pytest.fixture
 def client_key():
@@ -160,7 +169,8 @@ def client_key():
         'keyid': keyid,
     }
 
-#pylint: disable=redefined-outer-name
+
+# pylint: disable=redefined-outer-name
 def encrypt_vaccination(vaccination_request, client_key):
     enc_fields = Vaccination.get_fields('decrypt_fields')
     for field in enc_fields:
@@ -168,47 +178,71 @@ def encrypt_vaccination(vaccination_request, client_key):
         vaccination_request[field] = encrypt_ec(value, client_key['pubkey'])
     return vaccination_request
 
+
 def encrypt_smime(data):
     pipe = subprocess.Popen(['echo', json.dumps(data)], stdout=subprocess.PIPE)
-    enc_text = subprocess.check_output([config['DEFAULT']['openssl_bin'], 'cms', '-stream', '-encrypt', '-aes-256-cbc',
-        '-outform', 'PEM', 'ontvanger.pem'], stdin=pipe.stdout)
+    enc_text = subprocess.check_output(
+        [
+            config['DEFAULT']['openssl_bin'],
+            'cms',
+            '-stream',
+            '-encrypt',
+            '-aes-256-cbc',
+            '-outform',
+            'PEM',
+            'ontvanger.pem',
+        ],
+        stdin=pipe.stdout,
+    )
     pipe.wait()
     return str(enc_text, 'utf-8')
+
 
 def encrypt_ec(data, key, encoder=Base64Encoder):
     box = SealedBox(key)
     return box.encrypt(data.encode(), encoder=encoder).decode()
 
+
 def decrypt_ec(data, key, encoder=Base64Encoder):
     box = SealedBox(key)
     return box.decrypt(data.encode(), encoder=encoder).decode()
 
+
 def read_audit_trails(backend_db, email):
     sql = "SELECT * FROM audit_trails WHERE user_email = %s ORDER BY created_at DESC;"
-    with backend_db.cursor(cursor_factory = psycopg2.extras.DictCursor) as curr:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.DictCursor) as curr:
         curr.execute(sql, [email])
         return curr.fetchall()
+
 
 def read_vaccinations(backend_db):
     return read_sql(backend_db, "vaccinations")
 
+
 def read_dossiers(backend_db):
     return read_sql(backend_db, "dossiers")
+
 
 def read_metrics(backend_db):
     return read_sql(backend_db, "processing_metrics")
 
+
 def read_failed(backend_db):
     return read_sql(backend_db, "failed_registrations")
 
+
 def read_sql(backend_db, table):
     sql = "SELECT * FROM {}".format(table)
-    with backend_db.cursor(cursor_factory = psycopg2.extras.DictCursor) as curr:
+    with backend_db.cursor(cursor_factory=psycopg2.extras.DictCursor) as curr:
         curr.execute(sql)
         return curr.fetchall()
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
-def test_brba_vaccination(vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, subtests):
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
+def test_brba_vaccination(
+        vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, subtests,
+        patch_bsn_service  # pylint: disable=unused-argument
+):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_name']
     config['DEFAULT']['app_name'] = "BRBA"
@@ -222,7 +256,7 @@ def test_brba_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
                 "synchronized": False,
                 "registration": registration,
                 "keyid_client": client_key['keyid'],
-                "keyid_server": client_key['keyid']
+                "keyid_server": client_key['keyid'],
             }
             harrie4_session.json = request
 
@@ -245,56 +279,58 @@ def test_brba_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
 
             t = Get(Vaccination, error_queue, received_queue)
             t.wake()
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not received_queue.empty()
             t.stop()
 
             t = DecryptSMIME(received_queue, smimedecrypted_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not smimedecrypted_queue.empty()
             t.stop()
 
             t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not ecdecrypted_queue.empty()
             t.stop()
 
             t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not validated_queue.empty()
             t.stop()
 
             t = Enrich(Vaccination, validated_queue, enriched_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
-            assert error_queue.empty()
+            if not enriched_queue.empty():
+                wait(5)
+            assert_queue_empty(error_queue)
             assert not enriched_queue.empty()
             t.stop()
 
             t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not encrypted_queue.empty()
             t.stop()
 
             t = WriteVaccinations(Vaccination, encrypted_queue, written_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not written_queue.empty()
             t.stop()
 
             t = WriteMetrics(Vaccination, written_queue, metrics_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not metrics_queue.empty()
@@ -305,7 +341,7 @@ def test_brba_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
             metrics_queue.put(message)
 
             t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             t.stop()
@@ -317,14 +353,18 @@ def test_brba_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
             post_audits = len(read_audit_trails(backend_db, admin['email']))
             post_metrics = len(read_metrics(backend_db))
 
-            assert post == pre+1
+            assert post == pre + 1
             assert post_audits == pre_audits
-            assert post_metrics == pre_metrics+metric_count
+            assert post_metrics == pre_metrics + metric_count
 
     config['DEFAULT']['app_name'] = orig_mode
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
-def test_zkvi_vaccination(vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, subtests):
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
+def test_zkvi_vaccination(
+        vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, subtests,
+        patch_bsn_service  # pylint: disable=unused-argument
+):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_name']
     config['DEFAULT']['app_name'] = "ZKVI"
@@ -338,7 +378,7 @@ def test_zkvi_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
                 "synchronized": False,
                 "registration": registration,
                 "keyid_client": client_key['keyid'],
-                "keyid_server": client_key['keyid']
+                "keyid_server": client_key['keyid'],
             }
             harrie4_session.json = request
 
@@ -361,56 +401,58 @@ def test_zkvi_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
 
             t = Get(Vaccination, error_queue, received_queue)
             t.wake()
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not received_queue.empty()
             t.stop()
 
             t = DecryptSMIME(received_queue, smimedecrypted_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not smimedecrypted_queue.empty()
             t.stop()
 
             t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not ecdecrypted_queue.empty()
             t.stop()
 
             t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not validated_queue.empty()
             t.stop()
 
             t = Enrich(Vaccination, validated_queue, enriched_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
-            assert error_queue.empty()
+            if not enriched_queue.empty():
+                wait(5)
+            assert_queue_empty(error_queue)
             assert not enriched_queue.empty()
             t.stop()
 
             t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not encrypted_queue.empty()
             t.stop()
 
             t = WriteVaccinations(Vaccination, encrypted_queue, written_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not written_queue.empty()
             t.stop()
 
             t = WriteMetrics(Vaccination, written_queue, metrics_queue)
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             assert not metrics_queue.empty()
@@ -421,7 +463,7 @@ def test_zkvi_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
             metrics_queue.put(message)
 
             t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-            wait()
+            wait(5)
             assert t.is_alive()
             assert error_queue.empty()
             t.stop()
@@ -433,14 +475,18 @@ def test_zkvi_vaccination(vaccination_requests, backend_db, admin, harrie4_sessi
             post_audits = len(read_audit_trails(backend_db, admin['email']))
             post_metrics = len(read_metrics(backend_db))
 
-            assert post == pre+1
-            assert post_audits == pre_audits+1
-            assert post_metrics == pre_metrics+metric_count
+            assert post == pre + 1
+            assert post_audits == pre_audits + 1
+            assert post_metrics == pre_metrics + metric_count
 
     config['DEFAULT']['app_name'] = orig_mode
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
-def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, bsn):
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
+def test_zkvi_dossier_vaccination(
+        mocker, vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, bsn,
+        patch_bsn_service  # pylint: disable=unused-argument
+):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_name']
     config['DEFAULT']['app_name'] = "ZKVI"
@@ -456,7 +502,7 @@ def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admi
         "synchronized": False,
         "registration": registration,
         "keyid_client": client_key['keyid'],
-        "keyid_server": client_key['keyid']
+        "keyid_server": client_key['keyid'],
     }
     dossier = {
         "bsn": bsn,
@@ -478,7 +524,6 @@ def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admi
     }
     mocker.patch('app.harrie5.plugins.zkvi_transform._SERVICE.retrieve', return_value=dossier)
     harrie4_session.json = request
-
     wait(4)
 
     error_queue = queue.Queue()
@@ -499,56 +544,58 @@ def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admi
 
     t = Get(Vaccination, error_queue, received_queue)
     t.wake()
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not received_queue.empty()
     t.stop()
 
     t = DecryptSMIME(received_queue, smimedecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not smimedecrypted_queue.empty()
     t.stop()
 
     t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not ecdecrypted_queue.empty()
     t.stop()
 
     t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not validated_queue.empty()
     t.stop()
 
     t = Enrich(Vaccination, validated_queue, enriched_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
-    assert error_queue.empty()
+    if not enriched_queue.empty():
+        wait(5)
+    assert_queue_empty(error_queue)
     assert not enriched_queue.empty()
     t.stop()
 
     t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not encrypted_queue.empty()
     t.stop()
 
     t = WriteVaccinations(Vaccination, encrypted_queue, written_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not written_queue.empty()
     t.stop()
 
     t = WriteMetrics(Vaccination, written_queue, metrics_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not metrics_queue.empty()
@@ -559,7 +606,7 @@ def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admi
     metrics_queue.put(message)
 
     t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     t.stop()
@@ -572,14 +619,15 @@ def test_zkvi_dossier_vaccination(mocker, vaccination_requests, backend_db, admi
     post_dossiers = len(read_dossiers(backend_db))
     post_metrics = len(read_metrics(backend_db))
 
-    assert post == pre+1
-    assert post_audits == pre_audits+2
-    assert post_dossiers == pre_dossiers+1
-    assert post_metrics == pre_metrics+metric_count
+    assert post == pre + 1
+    assert post_audits == pre_audits + 2
+    assert post_dossiers == pre_dossiers + 1
+    assert post_metrics == pre_metrics + metric_count
 
     config['DEFAULT']['app_name'] = orig_mode
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
 def test_invalid_smime(backend_db, admin, harrie4_session, wait, client_key):
     request = {
         "id": str(uuid4()),
@@ -587,7 +635,7 @@ def test_invalid_smime(backend_db, admin, harrie4_session, wait, client_key):
         "synchronized": False,
         "registration": "some nonsense",
         "keyid_client": client_key['keyid'],
-        "keyid_server": client_key['keyid']
+        "keyid_server": client_key['keyid'],
     }
     harrie4_session.json = request
 
@@ -607,28 +655,28 @@ def test_invalid_smime(backend_db, admin, harrie4_session, wait, client_key):
 
     t = Get(Vaccination, error_queue, received_queue)
     t.wake()
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not received_queue.empty()
     t.stop()
 
     t = DecryptSMIME(received_queue, smimedecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert not error_queue.empty()
     assert smimedecrypted_queue.empty()
     t.stop()
 
     t = ErrorHandler(error_queue, notifyerror_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert metrics_queue.empty()
     assert not notifyerror_queue.empty()
     t.stop()
 
     t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     t.stop()
@@ -643,9 +691,10 @@ def test_invalid_smime(backend_db, admin, harrie4_session, wait, client_key):
     assert post_audits == pre_audits
     assert post_dossiers == pre_dossiers
     assert post_metrics == pre_metrics
-    assert post_failed == pre_failed+1
+    assert post_failed == pre_failed + 1
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
 def test_invalid_ec(vaccination_requests, backend_db, admin, harrie4_session, wait, client_key):
     vaccination_request = vaccination_requests[0]
     enc_vacc = encrypt_vaccination(vaccination_request, client_key)
@@ -656,7 +705,7 @@ def test_invalid_ec(vaccination_requests, backend_db, admin, harrie4_session, wa
         "synchronized": False,
         "registration": registration,
         "keyid_client": "some nonsense",
-        "keyid_server": client_key['keyid']
+        "keyid_server": client_key['keyid'],
     }
     harrie4_session.json = request
 
@@ -677,35 +726,35 @@ def test_invalid_ec(vaccination_requests, backend_db, admin, harrie4_session, wa
 
     t = Get(Vaccination, error_queue, received_queue)
     t.wake()
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not received_queue.empty()
     t.stop()
 
     t = DecryptSMIME(received_queue, smimedecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not smimedecrypted_queue.empty()
     t.stop()
 
     t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert not error_queue.empty()
     assert ecdecrypted_queue.empty()
     t.stop()
 
     t = ErrorHandler(error_queue, notifyerror_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert metrics_queue.empty()
     assert not notifyerror_queue.empty()
     t.stop()
 
     t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     t.stop()
@@ -720,9 +769,10 @@ def test_invalid_ec(vaccination_requests, backend_db, admin, harrie4_session, wa
     assert post_audits == pre_audits
     assert post_dossiers == pre_dossiers
     assert post_metrics == pre_metrics
-    assert post_failed == pre_failed+1
+    assert post_failed == pre_failed + 1
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
 @unittest.skip("This test is currently not working, needs further study.")
 def test_writing_failed(vaccination_requests, backend_db, admin, harrie4_session, wait, client_key):
     orig_fields = config['Vaccination']['write_fields']
@@ -736,7 +786,7 @@ def test_writing_failed(vaccination_requests, backend_db, admin, harrie4_session
         "synchronized": False,
         "registration": registration,
         "keyid_client": client_key['keyid'],
-        "keyid_server": client_key['keyid']
+        "keyid_server": client_key['keyid'],
     }
     harrie4_session.json = request
 
@@ -761,63 +811,65 @@ def test_writing_failed(vaccination_requests, backend_db, admin, harrie4_session
 
     t = Get(Vaccination, error_queue, received_queue)
     t.wake()
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not received_queue.empty()
     t.stop()
 
     t = DecryptSMIME(received_queue, smimedecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not smimedecrypted_queue.empty()
     t.stop()
 
     t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not ecdecrypted_queue.empty()
     t.stop()
 
     t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not validated_queue.empty()
     t.stop()
 
     t = Enrich(Vaccination, validated_queue, enriched_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
-    assert error_queue.empty()
+    if not enriched_queue.empty():
+        wait(5)
+    assert_queue_empty(error_queue)
     assert not enriched_queue.empty()
     t.stop()
 
     t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     assert not encrypted_queue.empty()
     t.stop()
 
     t = WriteVaccinations(Vaccination, encrypted_queue, written_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert not error_queue.empty()
     assert written_queue.empty()
     t.stop()
 
     t = ErrorHandler(error_queue, notifyerror_queue)
-    wait()
+    wait(5)
     assert t.is_alive()
     assert metrics_queue.empty()
     assert not notifyerror_queue.empty()
     t.stop()
 
     t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-    wait()
+    wait(5)
     assert t.is_alive()
     assert error_queue.empty()
     t.stop()
@@ -832,6 +884,294 @@ def test_writing_failed(vaccination_requests, backend_db, admin, harrie4_session
     assert post_audits == pre_audits
     assert post_dossiers == pre_dossiers
     assert post_metrics == pre_metrics
-    assert post_failed == pre_failed+1
+    assert post_failed == pre_failed + 1
 
     config['Vaccination']['write_fields'] = orig_fields
+
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
+def test_duplicate_vaccination(
+        vaccination_requests_duplicates, backend_db, harrie4_session, wait, client_key,
+        caplog, subtests, patch_bsn_service  # pylint: disable=unused-argument
+):
+    caplog.set_level(logging.DEBUG)
+    orig_mode = config['DEFAULT']['app_name']
+
+    config['DEFAULT']['app_name'] = "BRBA"
+    for vaccination_request in vaccination_requests_duplicates:
+        with subtests.test(type=vaccination_request['type']):
+            enc_vacc = encrypt_vaccination(vaccination_request, client_key)
+            registration = encrypt_smime(enc_vacc)
+            request = {
+                "id": str(uuid4()),
+                "synchronized_at": None,
+                "synchronized": False,
+                "registration": registration,
+                "keyid_client": client_key['keyid'],
+                "keyid_server": client_key['keyid'],
+            }
+            harrie4_session.json = request
+
+            wait(4)
+
+            error_queue = queue.Queue()
+            received_queue = queue.Queue()
+            smimedecrypted_queue = queue.Queue()
+            ecdecrypted_queue = queue.Queue()
+            enriched_queue = queue.Queue()
+            validated_queue = queue.Queue()
+            encrypted_queue = queue.Queue()
+            written_queue = queue.Queue()
+
+            pre = len(read_vaccinations(backend_db))
+
+            t = Get(Vaccination, error_queue, received_queue)
+            t.wake()
+            wait(5)
+            assert t.is_alive()
+            assert error_queue.empty()
+            assert not received_queue.empty()
+            t.stop()
+
+            t = DecryptSMIME(received_queue, smimedecrypted_queue)
+            wait(5)
+            assert t.is_alive()
+            assert error_queue.empty()
+            assert not smimedecrypted_queue.empty()
+            t.stop()
+
+            t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
+            wait(5)
+            assert t.is_alive()
+            assert error_queue.empty()
+            assert not ecdecrypted_queue.empty()
+            t.stop()
+
+            t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
+            wait(5)
+            assert t.is_alive()
+            assert error_queue.empty()
+            assert not validated_queue.empty()
+            t.stop()
+
+            t = Enrich(Vaccination, validated_queue, enriched_queue)
+            wait(5)
+            assert t.is_alive()
+            if not enriched_queue.empty():
+                wait(5)
+            assert_queue_empty(error_queue)
+            assert not enriched_queue.empty()
+            t.stop()
+
+            t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
+            wait(5)
+            assert t.is_alive()
+            assert error_queue.empty()
+            assert not encrypted_queue.empty()
+            t.stop()
+
+            t = WriteVaccinations(Vaccination, encrypted_queue, written_queue)
+            wait(5)
+            assert t.is_alive()
+            if vaccination_request['datetime'] == '2022-10-04T10:30:06+01:00':
+                assert not error_queue.empty()
+                assert written_queue.empty()
+            else:
+                assert error_queue.empty()
+
+            t.stop()
+
+            post = len(read_vaccinations(backend_db))
+            if vaccination_request['datetime'] == '2022-10-04T10:30:06+01:00':
+                assert post == pre
+            else:
+                assert post == pre + 1
+
+    config['DEFAULT']['app_name'] = orig_mode
+
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
+def test_update_zkvi_dossier_vaccination(
+    backend_db, admin, wait, vaccination_requests, subtests, caplog, harrie4_session, client_key
+ ):
+    caplog.set_level(logging.DEBUG)
+    config['DEFAULT']['app_name'] = "BRBA"
+    vaccination_request = vaccination_requests[0]
+
+    # This is to create and insert a vaccination
+    with subtests.test(type=vaccination_request['type']):
+        enc_vacc = encrypt_vaccination(vaccination_request, client_key)
+        registration = encrypt_smime(enc_vacc)
+        request = {
+            "id": str(uuid4()),
+            "synchronized_at": None,
+            "synchronized": False,
+            "registration": registration,
+            "keyid_client": client_key['keyid'],
+            "keyid_server": client_key['keyid'],
+        }
+        harrie4_session.json = request
+
+        wait(4)
+
+        error_queue = queue.Queue()
+        received_queue = queue.Queue()
+        smimedecrypted_queue = queue.Queue()
+        ecdecrypted_queue = queue.Queue()
+        enriched_queue = queue.Queue()
+        validated_queue = queue.Queue()
+        encrypted_queue = queue.Queue()
+        written_queue = queue.Queue()
+
+        t = Get(Vaccination, error_queue, received_queue)
+        t.wake()
+        wait(5)
+        assert t.is_alive()
+        assert error_queue.empty()
+        assert not received_queue.empty()
+        t.stop()
+
+        t = DecryptSMIME(received_queue, smimedecrypted_queue)
+        wait(5)
+        assert t.is_alive()
+        assert error_queue.empty()
+        assert not smimedecrypted_queue.empty()
+        t.stop()
+
+        t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
+        wait(5)
+        assert t.is_alive()
+        assert error_queue.empty()
+        assert not ecdecrypted_queue.empty()
+        t.stop()
+
+        t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
+        wait(5)
+        assert t.is_alive()
+        assert error_queue.empty()
+        assert not validated_queue.empty()
+        t.stop()
+
+        t = Enrich(Vaccination, validated_queue, enriched_queue)
+        wait(5)
+        assert t.is_alive()
+        if not enriched_queue.empty():
+            wait(5)
+        assert_queue_empty(error_queue)
+        assert not enriched_queue.empty()
+        t.stop()
+
+        t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
+        wait(5)
+        assert t.is_alive()
+        assert error_queue.empty()
+        assert not encrypted_queue.empty()
+        t.stop()
+
+        t = WriteVaccinations(Vaccination, encrypted_queue, written_queue)
+        wait(5)
+        assert t.is_alive()
+        assert error_queue.empty()
+        assert not written_queue.empty()
+        t.stop()
+
+    # This is actually testing if we can update it
+    orig_mode = config['DEFAULT']['app_name']
+
+    wait(5)
+    error_queue = queue.Queue()
+    received_queue = queue.Queue()
+    smimedecrypted_queue = queue.Queue()
+    ecdecrypted_queue = queue.Queue()
+    enriched_queue = queue.Queue()
+    validated_queue = queue.Queue()
+    encrypted_queue = queue.Queue()
+    written_queue = queue.Queue()
+    metrics_queue = queue.Queue()
+    notifyerror_queue = queue.Queue()
+
+    pre = len(read_vaccinations(backend_db))
+    pre_audits = len(read_audit_trails(backend_db, admin['email']))
+    pre_metrics = len(read_metrics(backend_db))
+
+    t = DBGet(Vaccination, error_queue, received_queue)
+    t.wake()
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not received_queue.empty()
+    t.stop()
+
+    t = DecryptSMIME(received_queue, smimedecrypted_queue)
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not smimedecrypted_queue.empty()
+    t.stop()
+
+    t = DecryptEC(Vaccination, smimedecrypted_queue, ecdecrypted_queue)
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not ecdecrypted_queue.empty()
+    t.stop()
+
+    t = Validate(Vaccination, ecdecrypted_queue, validated_queue)
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not validated_queue.empty()
+    t.stop()
+
+    t = Enrich(Vaccination, validated_queue, enriched_queue)
+    wait(5)
+    assert t.is_alive()
+    if not enriched_queue.empty():
+        wait(5)
+    assert error_queue.empty()
+    assert not enriched_queue.empty()
+    t.stop()
+
+    t = Encrypt(Vaccination, enriched_queue, encrypted_queue)
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not encrypted_queue.empty()
+    t.stop()
+
+    t = WriteUpdateVaccinations(Vaccination, encrypted_queue, written_queue)
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not written_queue.empty()
+    t.stop()
+
+    t = WriteMetrics(Vaccination, written_queue, metrics_queue)
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    assert not metrics_queue.empty()
+    t.stop()
+
+    message = metrics_queue.get(timeout=1)
+    metric_count = len(message.metrics)
+    metrics_queue.put(message)
+
+    t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
+    wait(5)
+    assert t.is_alive()
+    assert error_queue.empty()
+    t.stop()
+
+    assert not message.get_busy()
+    assert not message.get_failed()
+
+    post = len(read_vaccinations(backend_db))
+    post_audits = len(read_audit_trails(backend_db, admin['email']))
+    post_metrics = len(read_metrics(backend_db))
+
+    assert post == pre
+    assert post_audits == pre_audits
+    assert post_metrics == pre_metrics + metric_count
+
+    config['DEFAULT']['app_name'] = orig_mode

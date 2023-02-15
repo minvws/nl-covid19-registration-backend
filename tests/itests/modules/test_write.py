@@ -11,6 +11,7 @@ from ...resources.mock_prewrite_vaccinations import dossier_vaccination_write_en
 
 QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
 
+
 @pytest.fixture
 def write_vaccinations():
     test_queue = queue.Queue()
@@ -18,30 +19,33 @@ def write_vaccinations():
     yield write_vac
     write_vac.stop()
 
+
 def vaccination_message(enc_json):
     msg = Vaccination(
         uuid=enc_json['uuid'],
         error_queue=queue.Queue(QUEUE_LIMIT),
-        payload= enc_json['payload'],
+        payload=enc_json['payload'],
         rsa_decrypted=enc_json['rsa_decrypted'],
         ec_decrypted=enc_json['ec_decrypted'],
         validations=enc_json['validations'],
-        stage=enc_json['stage']
+        stage=enc_json['stage'],
     )
     setattr(msg, 'orig_message', enc_json['orig_message'])
     return msg
+
 
 @pytest.fixture
 def dossier_vaccination():
     return vaccination_message(dossier_vaccination_write_entry_json)
 
+
 # pylint: disable=redefined-outer-name, too-many-locals
 def test_write_integration(write_vaccinations, monkeypatch, dossier_vaccination, backend_db):
     monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
 
-    bsn_external = compute_identity_hash(dossier_vaccination.bsn,
-                                           dossier_vaccination.date_of_birth,
-                                           dossier_vaccination.surname)
+    bsn_external = compute_identity_hash(
+        dossier_vaccination.bsn, dossier_vaccination.date_of_birth, dossier_vaccination.surname
+    )
 
     pre = 0
     log_sql = "SELECT * FROM audit_trails WHERE bsn_external=%s"

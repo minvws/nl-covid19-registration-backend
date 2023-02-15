@@ -4,7 +4,7 @@ from app.harrie5.utils import jsonexport
 
 
 class ApiJsonPost(Model):
-    post_endpoint = "/" # Note: including a {} in the post endpoint will insert the UUID (see post module)
+    post_endpoint = "/"  # Note: including a {} in the post endpoint will insert the UUID (see post module)
     uuid_field = "id"
     _config_section = "main"
 

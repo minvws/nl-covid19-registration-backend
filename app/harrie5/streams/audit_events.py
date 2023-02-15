@@ -21,17 +21,15 @@ def create_threads():
 
     return [
         # Get events from Redis DB
-        RedisReader     (AuditEvent, error_queue, audit_events_redis),
-
+        RedisReader(AuditEvent, error_queue, audit_events_redis),
         # Write audit trails to backend DB
-        DatabaseWriter (AuditEvent, error_queue, audit_events_redis, written_audit_events),
-
+        DatabaseWriter(AuditEvent, error_queue, audit_events_redis, written_audit_events),
         # Remove events from Redis DB
-        RedisDelete     (AuditEvent, error_queue, written_audit_events),
-
+        RedisDelete(AuditEvent, error_queue, written_audit_events),
         # Mark jobs as failed
         ErrorHandler(error_queue),
     ]
+
 
 def start(_stream_args: list = None):
     threads = create_threads()

@@ -9,6 +9,7 @@ import importlib
 from typing import List
 from app.harrie5.config import config
 
+
 class ColorFormatter(logging.Formatter):
     """Logging Formatter to add colors and count warning / errors"""
 
@@ -31,8 +32,9 @@ class ColorFormatter(logging.Formatter):
             logging.INFO: self.blue + fmt + self.reset,
             logging.WARNING: self.yellow + fmt + self.reset,
             logging.ERROR: self.red + fmt + self.reset,
-            logging.CRITICAL: self.bold_red + fmt + self.reset
+            logging.CRITICAL: self.bold_red + fmt + self.reset,
         }
+
 
 def configure_application():
     parser = argparse.ArgumentParser(prog='Harrie5')
@@ -41,9 +43,7 @@ def configure_application():
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
     )
-    parser.add_argument(
-        '-H', '--streamhelp', help='Print help text for the chosen stream', action='store_true'
-    )
+    parser.add_argument('-H', '--streamhelp', help='Print help text for the chosen stream', action='store_true')
     args, mystream_args = parser.parse_known_args()
 
     if args.streamhelp:
@@ -53,7 +53,6 @@ def configure_application():
 
     # setup logging
     logger = logging.getLogger()  # Get the 'root' logger
-
 
     if 'logcolor' in config['main'] and config['main']['logcolor'] == '1':
         color_log = logging.StreamHandler()
@@ -75,14 +74,14 @@ def configure_application():
     logging.getLogger("urllib3").setLevel(logging.CRITICAL)
     logging.getLogger("requests").setLevel(logging.CRITICAL)
 
-    #urllib uses warnings instead of the logger sometimes, this should move all warnings to the logger
+    # urllib uses warnings instead of the logger sometimes, this should move all warnings to the logger
     logging.captureWarnings(True)
 
     # sanity check requested stream
     streams = available_streams()
 
     logging.debug('Welcome to Harrie5!')
-    #logging.debug("Available streams are: %s", streams)
+    # logging.debug("Available streams are: %s", streams)
     if args.stream not in streams:
         raise ValueError(f'Requested stream {args.stream} does not exist. Available streams: {streams}.')
 
@@ -113,6 +112,7 @@ def available_streams() -> List[str]:
     return [
         f.replace('.py', '') for f in files if not f.startswith('.') and not f.startswith('_') and f.endswith('.py')
     ]
+
 
 if __name__ == '__main__':
     requested_stream, stream_args = configure_application()  # pylint: disable=invalid-name

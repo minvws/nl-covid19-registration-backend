@@ -26,6 +26,7 @@ class Vaccination(Message):
         ]
         return query, values
 
+
 class VaccinationRow(DatabaseRow):
 
     skip_export = []
@@ -58,7 +59,7 @@ class VaccinationRow(DatabaseRow):
         "digest",
         "type_of_identification",
         "validated",
-        "version"
+        "version",
     ]
 
     def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
@@ -66,21 +67,22 @@ class VaccinationRow(DatabaseRow):
 
     @classmethod
     def sql(cls, *args):
-        sql = ("SELECT {} FROM {}".format(  # nosec
-            ", ".join(cls.table_columns),
-            cls.table
-        ), [])
+        sql = ("SELECT {} FROM {}".format(", ".join(cls.table_columns), cls.table), [])  # nosec
         return sql
 
-class VaccinationNotExportedRow(VaccinationRow):
 
+class VaccinationNotExportedRow(VaccinationRow):
     def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
         super().__init__(uuid, error_queue, row, **kwargs)
 
     @classmethod
     def sql(cls, *args):
-        sql = ('select {} from {} vaccination left join exported export '  # nosec
-               'on export.vaccinations_id = vaccination.id where '
-               'export.vaccinations_id is null'.format(
-                ", ".join(["vaccination." + column for column in cls.table_columns]), cls.table), [])
+        sql = (
+            'select {} from {} vaccination left join exported export '  # nosec
+            'on export.vaccinations_id = vaccination.id where '
+            'export.vaccinations_id is null'.format(
+                ", ".join(["vaccination." + column for column in cls.table_columns]), cls.table
+            ),
+            [],
+        )
         return sql

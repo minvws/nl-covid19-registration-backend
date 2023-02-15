@@ -3,7 +3,7 @@ from typing import List, Union
 from .model import Model
 
 
-class Message(Model): #pylint: disable=too-many-instance-attributes
+class Message(Model):  # pylint: disable=too-many-instance-attributes
     _config_section = "Message"
 
     def __init__(self, uuid: str, error_queue: queue.Queue, payload: dict, **kwargs):

@@ -25,21 +25,20 @@ def delete_hsm_dbkey(dbkey, debug=False):
     key_attr = {
         pkcs11.Attribute.CLASS: pkcs11.ObjectClass.SECRET_KEY,
         pkcs11.Attribute.KEY_TYPE: pkcs11.KeyType.AES,
-        pkcs11.Attribute.LABEL: data_label
+        pkcs11.Attribute.LABEL: data_label,
     }
 
-    data_attr = {
-        pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA,
-        pkcs11.Attribute.LABEL: data_label
-    }
+    data_attr = {pkcs11.Attribute.CLASS: pkcs11.ObjectClass.DATA, pkcs11.Attribute.LABEL: data_label}
 
     try:
         next(session.get_objects(key_attr))
         next(session.get_objects(data_attr))
     except StopIteration:
         if debug:
-            print("Trying to delete non-existing dbkey objects for %s. "
-                  "Either key or data object does not exist. Quitting." % data_label)
+            print(
+                "Trying to delete non-existing dbkey objects for %s. "
+                "Either key or data object does not exist. Quitting." % data_label
+            )
         return
 
     # Remove keys

@@ -7,17 +7,18 @@ import logging
 import getpass
 from logging.handlers import SysLogHandler  # noqa: F401
 from logging import Formatter
-import psycopg2
 import nacl.secret
 import nacl.hash
 from nacl.encoding import Base64Encoder, HexEncoder
 
-import app.harrie5.modules #pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
+import app.harrie5.modules  # pylint: disable=unused-import #noqa: F401 Need to import modules because of circular dependencies
 
 from app.harrie5.services.bsn import BSNOpvragenService
 from app.harrie5.config import config
 from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.utils.format import compute_identity_hash
+from app.harrie5.cli.logevent import LogEvent
+from app.harrie5.modules.dbservice import DatabaseService
 
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -73,15 +74,20 @@ class Row:
                 del mysearch[item]
 
         if is_exported is not None:
-            wheres += [(" " if is_exported else "NOT ") +\
-                        "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"]
+            wheres += [
+                (" " if is_exported else "NOT ")
+                + "EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id)"
+            ]
 
         wheres += ["version is not null"]
 
-        return ("SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} "
-                "ORDER BY id ASC LIMIT {};".format(", ".join(cls.table_columns),
-                                                   "WHERE " if wheres else "", " AND ".join(wheres), myamount),
-                mysearch)
+        return (
+            "SELECT {} FROM vaccinations v LEFT JOIN exported ON exported.vaccinations_id = v.id {}{} "
+            "ORDER BY id ASC LIMIT {};".format(
+                ", ".join(cls.table_columns), "WHERE " if wheres else "", " AND ".join(wheres), myamount
+            ),
+            mysearch,
+        )
 
     def __init__(self, mybox: nacl.secret.SecretBox, mybsn_service: BSNOpvragenService, row_data):
         self._bsn_service = mybsn_service
@@ -104,53 +110,55 @@ class Row:
         # Dit moet hier, want anders heeft die nog geen config
         # Onderstaande variable bijwerken als je het toch weer naar boven hebt gedaan en het ging stuk.
         # hourswasted = 2
-        from app.harrie5.plugins.bsn import validate as BSNValidate # pylint: disable=import-outside-toplevel
+        from app.harrie5.plugins.bsn import validate as BSNValidate  # pylint: disable=import-outside-toplevel
+
         try:
-            return BSNValidate(self.decrypted['bsn'], self.decrypted['surname'],
-                               self.decrypted['date_of_birth'], self.row["type_of_identification"])
+            return BSNValidate(
+                self.decrypted['bsn'],
+                self.decrypted['surname'],
+                self.decrypted['date_of_birth'],
+                self.row["type_of_identification"],
+            )
         except Exception as error:  # pylint: disable=broad-except
             return False, str(error)
 
 
 class Query:
-    #pylint: disable=too-many-arguments, redefined-outer-name
-    def __init__(self, mykeyid, mybox, myconn, mybsn_service: BSNOpvragenService, audit_box):
+    # pylint: disable=too-many-arguments, redefined-outer-name
+    def __init__(self, mykeyid, mybox, db_service: DatabaseService, mybsn_service: BSNOpvragenService, audit_box):
         self.keyid = mykeyid
         self.box = mybox
         self.audit_box = audit_box
-        self.conn = myconn
+        self.db_service = db_service
         self.bsn_service = mybsn_service
         self.updated_hashes = set()
 
     def export(self, mysearch, myamount, is_exported):
         rows = []
-        with self.conn.cursor() as cursor:
-            (mysql, mysearch) = Row.sql(mysearch, myamount, is_exported)
-            values = tuple(mysearch.values())
-            cursor.execute(mysql, values)
-            for row_data in cursor.fetchall():
-                try:
-                    rows.append(Row(self.box, self.bsn_service, row_data))
-                except Exception as error:  # pylint: disable=broad-except
-                    logging.warning("could not process vaccination with id %s: %s",row_data[0],
-                        str(error))
-        self.conn.commit()
+
+        (mysql, mysearch) = Row.sql(mysearch, myamount, is_exported)
+        values = tuple(mysearch.values())
+
+        results = self.db_service.execute_query(mysql, value_map=values)
+        for row_data in results:
+            try:
+                rows.append(Row(self.box, self.bsn_service, row_data))
+            except Exception as error:  # pylint: disable=broad-except
+                logging.warning("could not process vaccination with id %s: %s", row_data[0], str(error))
         return rows
 
     def updaterecord(self, myfield, primaryid, validated):
-        with self.conn.cursor() as cursor:
-            mysql="UPDATE vaccinations set {} = %s where id = %s".format(myfield)
-            cursor.execute(mysql, (validated, primaryid))
-        self.conn.commit()
+        query = "UPDATE vaccinations set %s = %s where id = %s"
+        self.db_service.execute_query(query, value_map=(myfield, validated, primaryid))
 
     def nen_log(self):
         oid = config['main']['oid']
+
         event_code = "070001"
         request = {
             "relation": "Geen",
             "user": getpass.getuser(),
-            "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code,
-                "aanvullen geboortejaar + postcode4"),
+            "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code, "aanvullen geboortejaar + postcode4"),
             "activity": "Reparatieslag, aanvulling van data",
             "user_role": "07",
             "source": "prod/harrie-5",
@@ -181,9 +189,9 @@ class Query:
             if i != j - 1:
                 log_sql += ","
         log_sql += ";"
-        with self.conn.cursor() as curr:
-            curr.execute(log_sql, all_values)
-        self.conn.commit()
+
+        self.db_service.execute_query(log_sql, value_map=all_values)
+
 
 def filter_decrypted(mydata, mysearch):
     output = []
@@ -199,7 +207,6 @@ def filter_decrypted(mydata, mysearch):
 
 
 if __name__ == '__main__':
-
     parser = argparse.ArgumentParser(prog='check')
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
@@ -209,7 +216,9 @@ if __name__ == '__main__':
     parser.add_argument('-X', '--private', help='Use private information', action='store_true')
     parser.add_argument('-XXX', '--showprivate', help='Show private information', action='store_true')
     parser.add_argument('-x', '--checkbsn', help='Check BSN online', action='store_true')
-    parser.add_argument('-u', '--uncheckedrecords', help='only unchecked records', default=None, type=str, required=False)
+    parser.add_argument(
+        '-u', '--uncheckedrecords', help='only unchecked records', default=None, type=str, required=False
+    )
     parser.add_argument('-U', '--updatevalided', help='Update validated (needs -x explicitly set)', action='store_true')
     parser.add_argument('-E', '--exported', help='Only return exported records', action='store_true')
     parser.add_argument('-N', '--notexported', help='Only return non-exported records', action='store_true')
@@ -224,13 +233,22 @@ if __name__ == '__main__':
     parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
     parser.add_argument('-p', '--postal', help='Postal code digits', default=None, type=int, required=False)
     parser.add_argument('-1', '--first', help='First vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
-    parser.add_argument('-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False)
-    parser.add_argument('-ad', '--additional', help='Additional vaccination (YYYY-MM-DD)', default=None, type=str,
-                        required=False)
+    parser.add_argument(
+        '-2', '--second', help='Second vaccination (YYYY-MM-DD)', default=None, type=str, required=False
+    )
+    parser.add_argument(
+        '-ad', '--additional', help='Additional vaccination (YYYY-MM-DD)', default=None, type=str, required=False
+    )
     parser.add_argument('-nu', '--number', help='Vaccination number', default=None, type=str, required=False)
     parser.add_argument('-g', '--gender', help='Gender', default=None, type=str, required=False)
-    parser.add_argument('-P', '--locationpostal', help='Postal code digits of vaccination location',
-                        default=None, type=int, required=False)
+    parser.add_argument(
+        '-P',
+        '--locationpostal',
+        help='Postal code digits of vaccination location',
+        default=None,
+        type=int,
+        required=False,
+    )
     parser.add_argument('-C', '--city', help='City', default=None, type=str, required=False)
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
@@ -240,16 +258,27 @@ if __name__ == '__main__':
     # Decrypted fields
     parser.add_argument('-b', '--bsn', help='BSN (decrypted) will be read from input', action='store_true')
     parser.add_argument('-z', '--zorgnummer', help='Zorgnummer (decrypted)', action='store_true')
-    parser.add_argument('-V', '--dateofvaccination', help='Date of vaccination (YYYY-MM-DD) (decrypted)',
-                        default=None, type=str, required=False)
-    parser.add_argument('-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)',
-                        default=None, type=str, required=False)
+    parser.add_argument(
+        '-V',
+        '--dateofvaccination',
+        help='Date of vaccination (YYYY-MM-DD) (decrypted)',
+        default=None,
+        type=str,
+        required=False,
+    )
+    parser.add_argument(
+        '-B', '--dateofbirth', help='Date of birth (YYYY-MM-DD) (decrypted)', default=None, type=str, required=False
+    )
     parser.add_argument('-n', '--note', help='Note (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-S', '--surname', help='Surname (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-L', '--location', help='Location (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-D', '--dossierid', help='Dossier ID (decrypted)', default=None, type=str, required=False)
+    parser.add_argument('--ticket', help="Verwijzing naar een ticket in welk kader de inzage of mutatie wordt gedaan.",
+        default=None, type=str, required=False)
 
     args = parser.parse_args()
+    config.read_file(args.config)  # Load configuration file into the global configuration object
+    database_service = DatabaseService(config)
 
     exported = True if args.exported else (False if args.notexported else None)
     showprivate = bool(args.showprivate)
@@ -261,41 +290,45 @@ if __name__ == '__main__':
     search = {}
     decrypted_search = {}
 
-    searchlist = {"id": "id",
-                  "external_id": "external",
-                  "lot_number": "lot",
-                  "vaccine_name": "vaccinename",
-                  "applicator": "applicator",
-                  "agb_code": "agb",
-                  "selection_criterion": "selection",
-                  "year_of_birth": "year",
-                  "first_vaccination": "first",
-                  "second_vaccination": "second",
-                  "vaccination_number": "number",
-                  "gender": "gender",
-                  "postal_code_digits": "postal",
-                  "vaccination_location_postal_code_digits": "locationpostal",
-                  "city": "city",
-                  "region": "region",
-                  "type_of_identification": "identification",
-                  "validated": "uncheckedrecords",
-                  "additional_vaccination": "additional",
-                  "created_at": "createdat",
-                  "updated_at": "updatedat",
-                  }
-    decsearchlist = {"date_of_vaccination": "dateofvaccination",
-                     "date_of_birth": "dateofbirth",
-                     "note": "note",
-                     "surname": "surname",
-                     "location": "location",
-                     "registrant": "registrant",
-                     "dossier_id": "dossierid",
-                     }
+    searchlist = {
+        "id": "id",
+        "external_id": "external",
+        "lot_number": "lot",
+        "vaccine_name": "vaccinename",
+        "applicator": "applicator",
+        "agb_code": "agb",
+        "selection_criterion": "selection",
+        "year_of_birth": "year",
+        "first_vaccination": "first",
+        "second_vaccination": "second",
+        "vaccination_number": "number",
+        "gender": "gender",
+        "postal_code_digits": "postal",
+        "vaccination_location_postal_code_digits": "locationpostal",
+        "city": "city",
+        "region": "region",
+        "type_of_identification": "identification",
+        "validated": "uncheckedrecords",
+        "additional_vaccination": "additional",
+        "created_at": "createdat",
+        "updated_at": "updatedat",
+    }
+    decsearchlist = {
+        "date_of_vaccination": "dateofvaccination",
+        "date_of_birth": "dateofbirth",
+        "note": "note",
+        "surname": "surname",
+        "location": "location",
+        "registrant": "registrant",
+        "dossier_id": "dossierid",
+    }
 
     # First the specials
     if args.idfromfile:
         # pylint: disable=consider-using-generator
-        search["id"] = tuple([x.rstrip() for x in open(args.idfromfile, "r").readlines()])  # pylint: disable=consider-using-generator
+        search["id"] = tuple(
+            [x.rstrip() for x in open(args.idfromfile, "r").readlines()]
+        )  # pylint: disable=consider-using-generator
     if args.bsn:
         decrypted_search["bsn"] = input('Please enter BSN: ')
     if args.zorgnummer:
@@ -311,7 +344,6 @@ if __name__ == '__main__':
         if value:
             decrypted_search[key] = value
 
-    config.read_file(args.config)  # Load configuration file into the global configuration object
     # Setup logging
     logger = logging.getLogger()  # Get the 'root' logger
     logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
@@ -319,10 +351,12 @@ if __name__ == '__main__':
     logger.addHandler(logHandler)
 
     logHandler.setFormatter(Formatter(fmt=config['main']['logformat']))
-    logging.warning("Tools/check started in %s mode with search %s and private_search %s",
-                    "private" if private else "unprivileged",
-                    str(search),
-                    str(decrypted_search.keys()))
+    logging.warning(
+        "Tools/check started in %s mode with search %s and private_search %s",
+        "private" if private else "unprivileged",
+        str(search),
+        str(decrypted_search.keys()),
+    )
 
     if showprivate:
         logging.warning("Tools/check showing private data.")
@@ -336,23 +370,15 @@ if __name__ == '__main__':
     audit_pubkey = nacl.public.PublicKey(audit_rawkey, encoder=Base64Encoder)
     audit_box = nacl.public.SealedBox(audit_pubkey)
 
-    # fmt: off
-    # Connect to the database
-    conn = psycopg2.connect(**{
-        k: v
-        for k, v
-        in config['database'].items()
-        if k not in config.defaults()
-    })
-    # fmt: on
-
     bsn_service = BSNOpvragenService()
 
-    exporter = Query(keyid, box, conn, bsn_service, audit_box)
+    encrypter = lambda x: box.encrypt(x.encode('utf-8'), encoder=HexEncoder).decode()
+    exporter = Query(keyid, box, database_service, bsn_service, audit_box)
     data = exporter.export(search, args.maximum + 1, exported)
+
     sql = Row.sql(search, args.maximum, exported)
 
-    too_many_results = (len(data) > args.maximum)
+    too_many_results = len(data) > args.maximum
     if too_many_results:
         _ = data.pop()
 
@@ -378,15 +404,18 @@ if __name__ == '__main__':
             try:
                 before_fill_bsn = data[index].decrypted['bsn']
                 after_fill = data[index].decrypted['bsn'].zfill(9)
+
                 if before_fill_bsn != after_fill:
-                    logging.warning('Found case with leading zero issues. Please report: %s', data[index].get_field('external_id')) # pylint: disable=line-too-long
+                    logging.warning(
+                        'Found case with leading zero issues. Please report: %s', data[index].get_field('external_id')
+                    )  # pylint: disable=line-too-long
 
                 bsn = bsn_service.request(after_fill)
                 if bsn['Geboortedatum'] is not None and bsn['Geslachtsnaam'] is not None:
                     data[index].decrypted['bsn_date_of_birth'] = bsn['Geboortedatum'].Werkelijk
                     data[index].decrypted['bsn_surname'] = bsn['Geslachtsnaam'].Werkelijk
                 if updatevalided:
-                    bsn_external = None # pylint: disable=invalid-name
+                    bsn_external = None  # pylint: disable=invalid-name
                     dob = data[index].decrypted.get('bsn_date_of_birth', None)
                     surname = data[index].decrypted.get('bsn_surname', None)
                     if dob and surname:
@@ -394,14 +423,22 @@ if __name__ == '__main__':
                     exporter.updated_hashes.add(bsn_external)
                     if bsn['Woonplaatsnaam'] and data[index].row['city'] is not bsn['Woonplaatsnaam'].Werkelijk:
                         exporter.updaterecord('city', data[index].row['id'], bsn['Woonplaatsnaam'].Werkelijk)
-                    if bsn['GemeenteVanInschrijving'] and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk:  # pylint: disable=line-too-long
+                    if (
+                        bsn['GemeenteVanInschrijving']
+                        and data[index].row['region'] is not bsn['GemeenteVanInschrijving'].Werkelijk
+                    ):  # pylint: disable=line-too-long
                         exporter.updaterecord('region', data[index].row['id'], bsn['GemeenteVanInschrijving'].Werkelijk)
                     if bsn['Postcode'].Werkelijk:
                         postal_code_int = int(bsn['Postcode'].Werkelijk[:4])
                         if postal_code_int and data[index].row['postal_code_digits'] != postal_code_int:
                             exporter.updaterecord('postal_code_digits', data[index].row['id'], postal_code_int)
-                    if bsn['Geslachtsaanduiding'] and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower():  # pylint: disable=line-too-long
-                        exporter.updaterecord('gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower())
+                    if (
+                        bsn['Geslachtsaanduiding']
+                        and data[index].row['gender'] is not bsn['Geslachtsaanduiding'].Werkelijk.lower()
+                    ):  # pylint: disable=line-too-long
+                        exporter.updaterecord(
+                            'gender', data[index].row['id'], bsn['Geslachtsaanduiding'].Werkelijk.lower()
+                        )
             except ValueError:  # bsn voldoet niet aan formaat
                 pass
 
@@ -409,6 +446,26 @@ if __name__ == '__main__':
         exporter.nen_log()
 
     amount = len(data)  # pylint: disable=invalid-name
+
+    # Insert the audit trail into the database
+    if private:
+        ids = [row.row['external_id'] for row in data]
+        while not args.ticket:
+            args.ticket = input(
+                'Personal data requested. Please enter the ticket number corresponding with this request:\n'
+            )
+
+        batch = None  # pylint: disable=invalid-name
+        for external_id in ids:
+            log_event = LogEvent(args, event_code='090001', config=config, external_id=external_id)
+            sql, value_map = log_event.sql(encrypter)
+
+            if not batch:
+                batch = database_service.create_batch(sql)
+            batch.add_values(value_map)
+
+        if not batch:
+            database_service.execute_batch(batch)
 
     fields = [
         "id",
@@ -460,7 +517,7 @@ if __name__ == '__main__':
             'rivm_opt_in',
             'doctor_opt_in',
             'vaccination_complete',
-            'dossier_id'
+            'dossier_id',
         ]
     else:
         decrypted_fields = [
@@ -472,7 +529,7 @@ if __name__ == '__main__':
             'rivm_opt_in',
             'doctor_opt_in',
             'vaccination_complete',
-            'dossier_id'
+            'dossier_id',
         ]
 
     print()
@@ -489,12 +546,22 @@ if __name__ == '__main__':
         print()
 
     print()
-    print("Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount))
-    logging.warning("Tools/check ended records read from the database: %s, records remaining after filter: %s",amount_unfiltered, amount)  # pylint: disable=line-too-long
+    print(
+        "Total records read from the database: {}, records remaining after filter: {}".format(amount_unfiltered, amount)
+    )
+    logging.warning(
+        "Tools/check ended records read from the database: %s, records remaining after filter: %s",
+        amount_unfiltered,
+        amount,
+    )  # pylint: disable=line-too-long
 
     if too_many_results:
         print()
-        print("<<<<<< Too many results, increase the limit ({}) or be more specific inn your query! >>>>>>".format(args.maximum))  # pylint: disable=line-too-long
+        print(
+            "<<<<<< Too many results, increase the limit ({}) or be more specific inn your query! >>>>>>".format(
+                args.maximum
+            )
+        )  # pylint: disable=line-too-long
 
     print()
 

@@ -365,7 +365,7 @@ ALTER SEQUENCE public.personal_access_tokens_id_seq OWNED BY public.personal_acc
 
 CREATE TABLE public.processing_metrics (
     id bigint NOT NULL,
-    source character varying(20) NOT NULL,
+    source character varying(25) NOT NULL,
     runtime bigint,
     created_at timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
@@ -7320,7 +7320,9 @@ CREATE TYPE public.type_audit_trail_event_code AS ENUM (
     '020003',
     '020012',
     '020013',
-    '050001'
+    '050001',
+    '090001',
+    '090002'
 );
 
 -- Handeling (bijvoorbeeld: inzage, verwijdering, mutatie) (7.2.2) CRUDE (create, read, update, delete, execute)
@@ -7538,3 +7540,14 @@ ALTER TABLE public.vaccine_batches ADD CONSTRAINT vaccine_batches_unique_lot_num
 ALTER TABLE public.vaccinations
 	ALTER COLUMN booster DROP DEFAULT,
 	ALTER COLUMN booster TYPE INTEGER USING CASE WHEN booster THEN 1 ELSE 0 END;
+
+-- Datum: 9-1-2023
+-- Waarom: Zodat we niet de gehele payload moeten decrypten om persoongebonden data na een tijd te verwijderen (logging)
+-- Wie: Ruben van der Knaap
+alter table public.vaccinations add column registrant varchar(255) NULL;
+
+-- Datum: 26-1-2023
+-- Waarom: Zodat we kunnen queryen op geëxporteerde vaccinaties
+-- Wie: Ruben van der Knaap
+alter table public.vaccinations add column cims_id varchar(255) NULL;
+

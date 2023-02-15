@@ -1,12 +1,14 @@
 import pytest
 from app.harrie5.modules.heartbeat import HeartBeat
 
+
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 @pytest.mark.usefixtures("fake_backend_db")
 def test_heartbeat_no_connection(wait):
     thread = HeartBeat()
     wait()
     assert not thread.is_alive()
+
 
 def test_heartbeat(backend_db, wait):
     thread = HeartBeat()

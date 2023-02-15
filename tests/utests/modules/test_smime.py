@@ -46,11 +46,12 @@ class TestSMIME(unittest.TestCase):
         message = Message(ciphertext['id'], self.error_queue, ciphertext)
         # put encrypted message on the queue
         self.test_queue.put(message)
+        out_queue = queue.Queue()
         # Create the RSA decryptor
-        decryptor = DecryptSMIME(self.test_queue)
+        decryptor = DecryptSMIME(self.test_queue, out_queue)
         try:
             # Get decoded message from the out_queue
-            new_message = decryptor.out_queue.get(timeout=5)
+            new_message = out_queue.get(timeout=5)
         except queue.Empty:
             print('\n{}\n\n'.format('=' * 80), message.error, file=sys.stderr)
             print(message.exception, file=sys.stderr)

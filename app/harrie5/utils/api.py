@@ -1,6 +1,7 @@
 import re
+import time
 from requests import Session
-from requests.exceptions import HTTPError
+from requests.exceptions import HTTPError, ChunkedEncodingError
 import urllib3
 from app.harrie5.config import config
 
@@ -36,3 +37,14 @@ class HarrieSession(Session):
                 msg = "Got an error response from {}: {}".format(path, content)
                 raise HTTPError(msg, response=ex.response, request=ex.request) from ex
             raise ex
+
+    def post(self, url, data=None, json=None, **kwargs):
+        for attemt_no in range(25):
+            try:
+                return super().post(url, data=data, json=json, **kwargs)
+            except ChunkedEncodingError as encoding_error:
+                stw = str(encoding_error)[2:45]
+                if stw != "Connection broken: ConnectionResetError(54,":
+                    raise encoding_error
+                time.sleep(attemt_no / 100)
+        return super().post(url, data=data, json=json, **kwargs)

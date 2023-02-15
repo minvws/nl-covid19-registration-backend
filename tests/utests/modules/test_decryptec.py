@@ -22,6 +22,7 @@ def mock_get_all_keys(self, *args, **kwargs):
     keyid, key = self.rawkey_from_file(filename_ini_value='ec_priv_key_file')
     return {keyid: key}
 
+
 @pytest.fixture
 def vaccination_decryptor(mocker, eckeyfile):
     mocker.patch.dict(config['DEFAULT'], {'ec_priv_key_file': eckeyfile.name})
@@ -33,6 +34,7 @@ def vaccination_decryptor(mocker, eckeyfile):
     yield decrypt_ec
     decrypt_ec.stop()
     decrypt_ec.join()
+
 
 @pytest.fixture
 def account_decryptor(mocker, eckeyfile):
@@ -46,6 +48,7 @@ def account_decryptor(mocker, eckeyfile):
     decrypt_ec.stop()
     decrypt_ec.join()
 
+
 def test_ec_key(eckey):
     text = 'This text will be encrypted'
     enc_box = nacl.public.SealedBox(eckey.public_key)
@@ -54,6 +57,7 @@ def test_ec_key(eckey):
     text_dec = dec_box.decrypt(encrypted)
 
     assert text_dec.decode() == text
+
 
 # pylint: disable=redefined-outer-name
 def test_decrypt_vaccination(vaccination_decryptor, eckey):
@@ -73,6 +77,7 @@ def test_decrypt_vaccination(vaccination_decryptor, eckey):
     # ec_decrypted should contain the decoded text
     assert message.ec_decrypted['note'] == text
 
+
 # pylint: disable=redefined-outer-name
 def test_decrypt_account_request(account_decryptor, eckey):
     # test text
@@ -89,7 +94,9 @@ def test_decrypt_account_request(account_decryptor, eckey):
             {'empty': 'dict'},
         ]
     }
-    message.keyid_client = get_key_id_from_private_key(b64encode(eckey._private_key)) # pylint: disable=protected-access
+    message.keyid_client = get_key_id_from_private_key(
+        b64encode(eckey._private_key)  # pylint: disable=protected-access
+    )
 
     account_decryptor.process(message)
 

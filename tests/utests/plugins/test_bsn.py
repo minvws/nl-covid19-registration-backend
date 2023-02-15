@@ -1,17 +1,12 @@
 # pylint: disable=invalid-name
 import pytest
 
-from app.harrie5.services.bsn.mock_services import BSNOpvragenMock
 from app.harrie5.plugins.bsn import validate, validateargs
 from app.harrie5.exceptions.nosyncexception import NoSyncException
 
-@pytest.fixture
-def patch_bsn_service(mocker):
-    mocker.patch('app.harrie5.plugins.bsn._BSN_SERVICE', BSNOpvragenMock())
 
 @pytest.mark.usefixtures('patch_bsn_service')
 class TestBsn:
-
     def test_no_args(self):
         """validate without arguments raises TypeError"""
         with pytest.raises(TypeError):
@@ -50,6 +45,7 @@ class TestBsn:
         with pytest.raises(Exception):
             validate('123456782', None, '2000', 'bsn')
 
+
 def test_validate_args():
     args = validateargs()
     assert "bsn" in args
@@ -57,9 +53,11 @@ def test_validate_args():
     assert "surname" in args
     assert "date_of_birth" in args
 
+
 def test_failed_request(mocker):
     def fun(_):
         raise NoSyncException
+
     mocker.patch('app.harrie5.plugins.bsn._BSN_SERVICE.request', fun)
     with pytest.raises(NoSyncException) as ex:
         validate('123456782', 'Test_Geslachtsnaam', '2000', 'bsn')

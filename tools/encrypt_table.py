@@ -10,6 +10,7 @@ from nacl.encoding import Base64Encoder
 
 from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 
+
 def encrypt(mybox, item):
     if isinstance(item, str):
         item = item.encode()
@@ -18,15 +19,16 @@ def encrypt(mybox, item):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(prog='Decode')
-    parser.add_argument('-c', '--config', help='Configuration file', default='harrie5.conf',
-                        type=argparse.FileType('r'))
+    parser.add_argument(
+        '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
+    )
 
     args = parser.parse_args()
     config = configparser.ConfigParser()
     config.read_file(args.config)
 
     # Support old style config
-    config_section = 'DecryptEC' if 'DecryptEC' in config else 'DEFAULT' # pylint: disable=invalid-name
+    config_section = 'DecryptEC' if 'DecryptEC' in config else 'DEFAULT'  # pylint: disable=invalid-name
     keyid, rawkey = RetrieveHSMKey().rawkey_from_file('ec_priv_key_file', section=config_section)
     private = nacl.public.PrivateKey(rawkey, encoder=Base64Encoder)
     key = private.public_key
@@ -47,7 +49,7 @@ if __name__ == '__main__':
                 big = encrypt(box, str(big).encode())
                 with connection.cursor() as insCursor:
                     insCursor.execute(sql_insert, (bsn, big, keyid))
-    except Exception:   # pylint: disable=broad-except
+    except Exception:  # pylint: disable=broad-except
         connection.rollback()
     else:
         connection.commit()

@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta
-from app.harrie5.utils import vaccinebatches
+from app.harrie5.services.zkvi.vaccinebatchservice import VaccinationBatchService
 from app.harrie5.config import config
 
 _FIRST_EVER = datetime.strptime(config['main']['first_vaccination_date'], "%Y-%m-%d").date()
-_service = vaccinebatches.ChargeNumberService()
+_service = VaccinationBatchService()
 
 
 def validateargs():
@@ -24,7 +24,7 @@ def validate(date_enc, lot_number):
         raise Exception("Vaccination date is before the date on which vaccinations started")
     if not date_enc < (datetime.now() + timedelta(days=1)).date():
         raise Exception("Vaccination date is after tomorrow")
-    if not _service.get_first_delivery_date(lot_number) <= date_enc:
+    if not _service.get_batch(lot_number).entry_date <= date_enc:
         raise Exception("Vaccination date is before lot delivery date")
 
     return True
@@ -40,8 +40,5 @@ def transformargs():
 
 def transform(lot_number):
     lot_number = _service.to_valid_lot_number(lot_number)
-    hpk_code = _service.get_hpk_code(lot_number)
-    return {
-        'lot_number': lot_number,
-        'hpk_code': hpk_code
-    }
+    hpk_code = _service.get_batch(lot_number).hpk_code
+    return {'lot_number': lot_number, 'hpk_code': hpk_code}

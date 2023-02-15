@@ -43,7 +43,7 @@ def start(_stream_args: list = None, dbconfig=None):
         Validate(VaccinationRedo, ecdecrypted_queue, validated_queue),
         Enrich(VaccinationRedo, validated_queue, enriched_queue),
         Encrypt(VaccinationRedo, enriched_queue, encrypted_queue),
-        WriteUpdateVaccinations(VaccinationRedo, encrypted_queue)
+        WriteUpdateVaccinations(VaccinationRedo, encrypted_queue),
     ]
 
     threads = {t.name: (t, t.__initargs__) for t in threads}  # pylint: disable=no-member

@@ -7,7 +7,7 @@ from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.models.message import Message
 
 # pylint: disable=too-few-public-methods
-class TestErrorMessage():
+class TestErrorMessage:
 
     query = "INSERT INTO test_data (data) VALUES (%s);"
     uuid = str(uuid.uuid4())
@@ -15,6 +15,7 @@ class TestErrorMessage():
 
     def query_log_error(self):
         return self.query, ["error handler test"]
+
 
 @pytest.mark.usefixtures('backend_db')
 def test_no_query(caplog, wait):
@@ -27,6 +28,7 @@ def test_no_query(caplog, wait):
     assert str(mess.uuid) in caplog.text
     assert thread.is_alive()
     thread.stop()
+
 
 ###
 # It is impossible for pytest to assert on exceptions raised by threads
@@ -50,6 +52,7 @@ def test_invalid_query(wait):
     wait()
     assert not thread.is_alive()
 
+
 def test_vaccination(backend_db):
     out_queue = queue.Queue()
     in_queue = queue.Queue()
@@ -69,6 +72,7 @@ def test_vaccination(backend_db):
         post = cursor.fetchone()[0]
     assert post > pre
     thread.stop()
+
 
 @pytest.mark.usefixtures('backend_db')
 def test_no_out_queue(wait):

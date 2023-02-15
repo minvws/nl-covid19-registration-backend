@@ -4,6 +4,7 @@ import configparser
 
 from app.harrie5.services.kvk.mock_services import KvKOphalenInschrijvingServiceMock
 
+
 class TestKVKOpvragenVerifieren(unittest.TestCase):
     def setUp(self) -> None:
         config = configparser.ConfigParser()

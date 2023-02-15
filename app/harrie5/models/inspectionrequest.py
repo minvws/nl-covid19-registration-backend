@@ -28,10 +28,10 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
         super().__init__(uuid, error_queue, get_response, **kwargs)
         self.app_name = config['DEFAULT']['app_name']
         self.orig_request = get_response
-        self.registration = get_response['registration'].encode("ascii") # Input for decrypt SMIME
+        self.registration = get_response['registration'].encode("ascii")  # Input for decrypt SMIME
         self.public_key = get_response.get("public_key", None)
-        self._rsa_decrypted = None # Output of decrypt SMIME
-        self._ec_decrypted = None # Output of decrypy EC
+        self._rsa_decrypted = None  # Output of decrypt SMIME
+        self._ec_decrypted = None  # Output of decrypy EC
 
         _, audit_db_raw_key = RetrieveHSMKey().retrieve_rawkey(filename='audit_db_private_key')
         self.audit_db_private_key = nacl.public.PrivateKey(audit_db_raw_key, encoder=Base64Encoder)
@@ -74,38 +74,33 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
     def ec_decrypted(self, data):
         self._ec_decrypted = data
 
-    def check_permission_administrator(self, connection, administrator):
+    def check_permission_administrator(self, db_service, administrator):
         logging.debug("Permission check for administrator {}".format(administrator))
         query = "SELECT id FROM public.administrators WHERE email = %s \
         AND is_auditor = true"  # nosec
         values = [administrator]
         try:
-            with connection.cursor() as cursor:
-                cursor.execute(query, values)
-                data = cursor.fetchall()
-                if len(data) != 1:
-                    connection.commit()
-                    return False
-            connection.commit()
+            data = db_service.execute_query(query, value_map=values)
+            return len(data) == 1
         except Exception as error:
-            connection.rollback()
             self.errors.append('Failed to check permissions for registrant')
             raise Exception('ERROR: failed to check permissions for administrator') from error
         return True
 
-    def check_permission(self, connection):
-        if not self.check_permission_administrator(connection, self.requester):
+    def check_permission(self, db_service):
+        if not self.check_permission_administrator(db_service, self.requester):
             self.errors.append('Administrator is not allowed to create inspection requests')
-            return False, "Permission check failed because the administrator isn't permitted \
-            to execute inspection requests (is_auditor role is not set)"
+            return (
+                False,
+                "Permission check failed because the administrator isn't permitted \
+            to execute inspection requests (is_auditor role is not set)",
+            )
         return True, None
 
     @property
     def filters(self):
         # These filters will be used to search in the encrypted payload from each vaccination row
-        return {
-            "bsn": self.bsn
-        }
+        return {"bsn": self.bsn}
 
     def _encrypt(self, payload, key):
         if not payload:
@@ -196,8 +191,8 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
                 "admin_email": self.convert_to_string(self.admin_email),
                 "admin_name": self.convert_to_string(self.admin_name),
                 "activity": 'Inzage eerdere vaccinatie',
-                "reason": self.convert_to_string(self.reason)
-            }
+                "reason": self.convert_to_string(self.reason),
+            },
         }
         values = {
             'bsn_external': self.personhash,
@@ -205,10 +200,11 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
             'request': self._encrypt_audit_db(json.dumps(log), HexEncoder),
             'event_code': "030001",
             'action_code': "READ",
-            'allowed_admin_view': True
+            'allowed_admin_view': True,
         }
-        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(", ".join(values.keys()), #nosec
-            ", ".join(['%s'] * len(values)))
+        sql = "INSERT INTO audit_trails ({}) VALUES ({})".format(  # nosec
+            ", ".join(values.keys()), ", ".join(['%s'] * len(values))  # nosec
+        )
         return sql, list(values.values())
 
     def as_json(self, *args, **kwargs):

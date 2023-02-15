@@ -8,16 +8,19 @@ from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.models.model import Model
 from app.harrie5.models.classproperty import classproperty
 
+
 def test_notify_no_queue(wait):
     thread = Notify(Vaccination, [])
     wait()
     assert not thread.is_alive()
+
 
 def test_notify_empty_queue(wait):
     thread = Notify(Vaccination, [Queue()])
     wait()
     assert thread.is_alive()
     thread.stop()
+
 
 def test_notify_remove_queue_single(wait):
     in_queue = Queue()
@@ -27,6 +30,7 @@ def test_notify_remove_queue_single(wait):
     wait()
     assert in_queue not in thread.queues
     assert not thread.is_alive()
+
 
 def test_notify_remove_queue_multi(wait):
     in_queue = Queue()
@@ -38,13 +42,12 @@ def test_notify_remove_queue_multi(wait):
     assert thread.is_alive()
     thread.stop()
 
-class MockModel(Model):
 
+class MockModel(Model):
     @classproperty
-    def config(cls) -> str: #pylint: disable=no-self-argument
-        return {
-            'api_post_sync': "/echo?key=success&value=False"
-        }
+    def config(cls) -> str:  # pylint: disable=no-self-argument
+        return {'api_post_sync': "/echo?key=success&value=False"}
+
 
 @pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_notify_failed(mocker, model, caplog, harrie4_session, wait):
@@ -60,6 +63,7 @@ def test_notify_failed(mocker, model, caplog, harrie4_session, wait):
     assert str(model.uuid) in caplog.text
     assert thread.is_alive()
     thread.stop()
+
 
 @pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_notify_process(mocker, model, harrie4_session):
@@ -88,6 +92,7 @@ def test_notify_process(mocker, model, harrie4_session):
     assert thread.is_alive()
     thread.stop()
 
+
 @pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_notify_process_html(mocker, model, harrie4_session):
     mocker.patch('app.harrie5.modules.notify.HarrieSession', harrie4_session)
@@ -114,6 +119,7 @@ def test_notify_process_html(mocker, model, harrie4_session):
     thread.process(model)
     assert thread.is_alive()
     thread.stop()
+
 
 def test_notify_nosync(mocker, model, harrie4_session):
     mocker.patch('app.harrie5.modules.notify.HarrieSession', harrie4_session)

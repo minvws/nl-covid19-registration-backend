@@ -32,12 +32,14 @@ from app.harrie5.utils.format import compute_identity_hash
 
 config.read('harrie5.conf')
 
+
 def rawkey_from_file(filename_ini_value: str = "audit_db_private_key"):
     keyfile = config["DEFAULT"][filename_ini_value]
     with open(keyfile, "r") as infile:
         rawkey = infile.read().strip()
 
     return rawkey
+
 
 @pytest.fixture(autouse=True)
 def setup_config(mocker, harrie4_session):
@@ -56,16 +58,30 @@ def setup_config(mocker, harrie4_session):
     config['Inspections']['api_post_response'] = orig_post
     config['DEFAULT']['app_name'] = orig_app_name
 
+
 def encrypt_smime(data):
     pipe = subprocess.Popen(['echo', json.dumps(data)], stdout=subprocess.PIPE)
-    enc_text = subprocess.check_output([config['DEFAULT']['openssl_bin'], 'cms', '-stream', '-encrypt', '-aes-256-cbc',
-        '-outform', 'PEM', 'ontvanger.pem'], stdin=pipe.stdout)
+    enc_text = subprocess.check_output(
+        [
+            config['DEFAULT']['openssl_bin'],
+            'cms',
+            '-stream',
+            '-encrypt',
+            '-aes-256-cbc',
+            '-outform',
+            'PEM',
+            'ontvanger.pem',
+        ],
+        stdin=pipe.stdout,
+    )
     pipe.wait()
     return str(enc_text, 'utf-8')
+
 
 def decrypt_audit_trail_request(value):
     box = nacl.public.SealedBox(nacl.public.PrivateKey(rawkey_from_file("audit_db_private_key"), encoder=Base64Encoder))
     return box.decrypt(value, encoder=HexEncoder)
+
 
 @pytest.fixture
 def client_key():
@@ -77,16 +93,20 @@ def client_key():
         'keyid': keyid,
     }
 
+
 def encrypt_ec(data, key, encoder=Base64Encoder):
     box = SealedBox(key)
     return box.encrypt(data.encode(), encoder=encoder).decode()
+
 
 def decrypt_ec(data, key):
     box = SealedBox(key)
     return box.decrypt(data.encode(), encoder=HexEncoder).decode()
 
+
 def random_bytes(amount):
     return bytearray(random.getrandbits(8) for i in range(amount))
+
 
 @pytest.fixture
 def encrypt_key_file():
@@ -99,6 +119,7 @@ def encrypt_key_file():
     config['DEFAULT']['encrypt_key_file'] = current_value
     os.remove('test.key')
 
+
 def encrypt_secretbox(value):
     keyid, key = RetrieveHSMKey().retrieve_rawkey(filename='encrypt_key_file')
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
@@ -108,14 +129,15 @@ def encrypt_secretbox(value):
     ctext = ctext.ciphertext.decode()
     return json.dumps({'nonce': nonce, 'ctext': ctext, 'keyid': keyid})
 
-#pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
+
+# pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, unused-argument
 def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, caplog, encrypt_key_file):
     with backend_db.cursor() as cursor:
-        sql = ("DELETE FROM public.administrators")
+        sql = "DELETE FROM public.administrators"
         cursor.execute(sql)
 
     with backend_db.cursor() as cursor:
-        sql = ("DELETE FROM public.audit_trails")
+        sql = "DELETE FROM public.audit_trails"
         cursor.execute(sql)
     backend_db.commit()
 
@@ -144,15 +166,19 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
             "second_vaccination": None,
             "gender": None,
             "vaccination_location_postal_code_digits": "0",
-            "payload": encrypt_secretbox(json.dumps({
-                "registrant": "test-inspections-registrant@test.com",
-                "version": "test-dev",
-                "surname": "test-surname",
-                "date_of_birth": "1970",
-                "validated": True,
-                "bsn": "000000012",
-                "note": "This is a note about this vaccination"
-            })),
+            "payload": encrypt_secretbox(
+                json.dumps(
+                    {
+                        "registrant": "test-inspections-registrant@test.com",
+                        "version": "test-dev",
+                        "surname": "test-surname",
+                        "date_of_birth": "1970",
+                        "validated": True,
+                        "bsn": "000000012",
+                        "note": "This is a note about this vaccination",
+                    }
+                )
+            ),
             "orig_message": json.dumps({}),
             "created_at": timestamp,
             "updated_at": None,
@@ -161,11 +187,12 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
             "digest": "9c90b140742746f9b610b611b9e58fb9c1bace095675f5c4e9562f7a5b7443a7",
             "type_of_identification": "bsn",
             "validated": True,
-            "version": "test-dev"
+            "version": "test-dev",
         }
 
-        sql = "INSERT INTO vaccinations ({}) VALUES ({})".format(", ".join(values.keys()), #nosec
-        ", ".join(['%s'] * len(values)))
+        sql = "INSERT INTO vaccinations ({}) VALUES ({})".format(
+            ", ".join(values.keys()), ", ".join(['%s'] * len(values))  # nosec
+        )
 
         curr.execute(sql, list(values.values()))
 
@@ -175,32 +202,34 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
     test_uuid_vaccination = str(uuid4())
     request = {
         "id": test_uuid_vaccination,
-        "created_at":timestamp,
-        "updated_at":timestamp,
-        "requester":"admin-inspections-user@test.com",
+        "created_at": timestamp,
+        "updated_at": timestamp,
+        "requester": "admin-inspections-user@test.com",
         "keyid_client": client_key['keyid'],
         "keyid_server": client_key["keyid"],
-        "registration": encrypt_smime({
-            "lot_number": encrypt_ec("EJ6795", client_key["pubkey"]),
-            "bsn": encrypt_ec("000000012", client_key["pubkey"]),
-            "date_of_birth": encrypt_ec("1970", client_key["pubkey"]),
-            "version": encrypt_ec("yolo-dev", client_key["pubkey"]),
-            "date_of_vaccination": encrypt_ec("2021-05-01", client_key["pubkey"]),
-            "location": encrypt_ec("Ergens", client_key["pubkey"]),
-            "reason": encrypt_ec("for testing", client_key["pubkey"]),
-            "registrant": "admin-inspections-user@test.com",
-            "registrant_name": "admin-inspections-user",
-            "user_role": "administrator",
-            "admin_name": "admin-name",
-            "admin_email": "admin-email",
-            "organisation": "12345678",
-            "datetime": timestamp,
-            "validated": True
-        }),
-        "response":None,
-        "read":False,
-        "read_at":None,
-        "resolved":False,
+        "registration": encrypt_smime(
+            {
+                "lot_number": encrypt_ec("EJ6795", client_key["pubkey"]),
+                "bsn": encrypt_ec("000000012", client_key["pubkey"]),
+                "date_of_birth": encrypt_ec("1970", client_key["pubkey"]),
+                "version": encrypt_ec("yolo-dev", client_key["pubkey"]),
+                "date_of_vaccination": encrypt_ec("2021-05-01", client_key["pubkey"]),
+                "location": encrypt_ec("Ergens", client_key["pubkey"]),
+                "reason": encrypt_ec("for testing", client_key["pubkey"]),
+                "registrant": "admin-inspections-user@test.com",
+                "registrant_name": "admin-inspections-user",
+                "user_role": "administrator",
+                "admin_name": "admin-name",
+                "admin_email": "admin-email",
+                "organisation": "12345678",
+                "datetime": timestamp,
+                "validated": True,
+            }
+        ),
+        "response": None,
+        "read": False,
+        "read_at": None,
+        "resolved": False,
         "public_key": Base64Encoder.encode(bytes(client_key['pubkey'])).decode(),
     }
     mocker.patch.object(harrie4_session, 'get', lambda self, x: self.request("GET", x, json=request))
@@ -251,7 +280,9 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
     assert not permission_checked_queue.empty()
     thread.stop()
 
-    thread = DatabaseReaderInput(InspectionRequest, error_queue, permission_checked_queue, row_input_queue, processed_rows_queue, row_error_queue) #pylint: disable=line-too-long
+    thread = DatabaseReaderInput(
+        InspectionRequest, error_queue, permission_checked_queue, row_input_queue, processed_rows_queue, row_error_queue
+    )  # pylint: disable=line-too-long
     wait()
 
     assert thread.is_alive()
@@ -259,7 +290,9 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
     assert not processed_rows_queue.empty()
     thread.stop()
 
-    thread = Decrypt(InspectionRow, row_error_queue, row_input_queue, row_decrypted_queue) # Decrypt the encrypted fields
+    thread = Decrypt(
+        InspectionRow, row_error_queue, row_input_queue, row_decrypted_queue
+    )  # Decrypt the encrypted fields
     wait()
 
     assert thread.is_alive()
@@ -267,7 +300,7 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
     assert not row_decrypted_queue.empty()
     thread.stop()
 
-    thread = SetDone(InspectionRow, row_decrypted_queue) # Signal that processing of the row has been completed
+    thread = SetDone(InspectionRow, row_decrypted_queue)  # Signal that processing of the row has been completed
     wait()
     thread.stop()
 
@@ -316,13 +349,13 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
                 "vaccine_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
                 "validated": True,
                 "version": "test-dev",
-                "year_of_birth": 1970
+                "year_of_birth": 1970,
             }
-        }
+        },
     }
 
     # Post the results back to harrie 4:
-    thread = Post (InspectionRequest, error_queue, audit_log_written_queue)
+    thread = Post(InspectionRequest, error_queue, audit_log_written_queue)
     wait()
     assert thread.is_alive()
     assert error_queue.empty()
@@ -331,9 +364,7 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
 
     # Test if the audit trail has been written successfully (also decrypt the audit trail to test the values)
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT id, user_email, request, created_at, bsn_external, event_code, action_code, allowed_admin_view, failed FROM public.audit_trails"
-        )
+        sql = "SELECT id, user_email, request, created_at, bsn_external, event_code, action_code, allowed_admin_view, failed FROM public.audit_trails"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -374,8 +405,8 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
                 "admin_email": "admin-email",
                 "admin_name": "admin-name",
                 "reason": "for testing",
-                "activity": "Inzage eerdere vaccinatie"
-            }
+                "activity": "Inzage eerdere vaccinatie",
+            },
         }
         assert audit_created_at
         assert audit_bsn_external

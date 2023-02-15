@@ -2,6 +2,7 @@ import pytest
 
 from app.harrie5.services.kvk.mock_services import KvKOphalenInschrijvingServiceMock
 
+
 @pytest.fixture
 def patch_mock_service(monkeypatch):
     monkeypatch.setattr('app.harrie5.plugins.kvk._KVK_SERVICE', KvKOphalenInschrijvingServiceMock())
@@ -16,13 +17,17 @@ def patch_mock_service(monkeypatch):
 def transform():
     # pylint: disable=redefined-outer-name, import-outside-toplevel
     from app.harrie5.plugins.kvk import transform
+
     return transform
+
 
 @pytest.fixture
 def validate():
     # pylint: disable=redefined-outer-name, import-outside-toplevel
     from app.harrie5.plugins.kvk import validate
+
     return validate
+
 
 @pytest.mark.usefixtures('patch_mock_service')
 class TestKvK:
@@ -45,5 +50,5 @@ class TestKvK:
 
     # pylint: disable=redefined-outer-name
     def test_updating(self, transform):
-        result = transform("90000552", {'kvk': True})   # pylint: disable=no-value-for-parameter
+        result = transform("90000552", {'kvk': True})  # pylint: disable=no-value-for-parameter
         assert result["kvkNumber"] == "90000552"

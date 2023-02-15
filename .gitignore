@@ -1,6 +1,8 @@
 .venv
 .vscode
 .idea
+.ropeproject
+*.swp
 *.pyc
 __pycache__
 .env

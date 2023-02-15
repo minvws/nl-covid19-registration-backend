@@ -20,20 +20,24 @@ from app.harrie5.config import config
 
 QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
 
+
 @pytest.fixture
 def db_key():
     return b64encode(urandom(32)).decode('ASCII')
 
+
 @pytest.fixture
-def ec_key(db_key): # pylint: disable=redefined-outer-name
+def ec_key(db_key):  # pylint: disable=redefined-outer-name
     return PrivateKey(db_key, Base64Encoder)
 
-@pytest.fixture
-def db_keyid(db_key): # pylint: disable=redefined-outer-name
-    return nacl.hash.blake2b('{}'.format(db_key).encode(), encoder=Base64Encoder).hex()[:32]
 
 @pytest.fixture
-def vaccination_decryptor(db_key): # pylint: disable=redefined-outer-name
+def db_keyid(db_key):  # pylint: disable=redefined-outer-name
+    return nacl.hash.blake2b('{}'.format(db_key).encode(), encoder=Base64Encoder).hex()[:32]
+
+
+@pytest.fixture
+def vaccination_decryptor(db_key):  # pylint: disable=redefined-outer-name
     call(["python", "-m", "tools.create_hsm_key", db_key])
     # Create the EC decryptor
     test_queue = queue.Queue(QUEUE_LIMIT)
@@ -44,7 +48,8 @@ def vaccination_decryptor(db_key): # pylint: disable=redefined-outer-name
     decryptec.stop()
     decryptec.join()
 
-def test_with_hsm_key_and_keyid(ec_key, vaccination_decryptor, db_keyid): # pylint: disable=redefined-outer-name
+
+def test_with_hsm_key_and_keyid(ec_key, vaccination_decryptor, db_keyid):  # pylint: disable=redefined-outer-name
     # test text
     text = 'This text will be encrypted'
     # Create encrypted message
@@ -59,7 +64,8 @@ def test_with_hsm_key_and_keyid(ec_key, vaccination_decryptor, db_keyid): # pyli
     # ec_decrypted should contain the decoded text
     assert message.ec_decrypted['note'] == text
 
-def test_with_hsm_key_and_wrong_keyid(ec_key, vaccination_decryptor): # pylint: disable=redefined-outer-name
+
+def test_with_hsm_key_and_wrong_keyid(ec_key, vaccination_decryptor):  # pylint: disable=redefined-outer-name
     # test text
     text = 'This text will be encrypted'
     # Create encrypted message
@@ -74,7 +80,8 @@ def test_with_hsm_key_and_wrong_keyid(ec_key, vaccination_decryptor): # pylint: 
     # ec_decrypted should contain the decoded text
     assert message.ec_decrypted['note'] == text
 
-def test_with_hsm_key_and_base64_keyid(ec_key, vaccination_decryptor, db_keyid): # pylint: disable=redefined-outer-name
+
+def test_with_hsm_key_and_base64_keyid(ec_key, vaccination_decryptor, db_keyid):  # pylint: disable=redefined-outer-name
     # test text
     text = 'This text will be encrypted'
     # Create encrypted message
