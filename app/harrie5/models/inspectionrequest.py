@@ -26,7 +26,7 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
 
     def __init__(self, uuid: str, error_queue: queue.Queue, get_response: str, **kwargs):
         super().__init__(uuid, error_queue, get_response, **kwargs)
-        self.app_name = config['DEFAULT']['app_name']
+        self.app_mode = config['DEFAULT']['app_mode']
         self.orig_request = get_response
         self.registration = get_response['registration'].encode("ascii")  # Input for decrypt SMIME
         self.public_key = get_response.get("public_key", None)
@@ -159,7 +159,7 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
         return txt
 
     def write_sql(self):
-        if not self.app_name == 'ZKVI':
+        if not self.app_mode == 'ZKVI':
             return "", []
 
         oid = config['main']['oid']
@@ -177,7 +177,7 @@ class InspectionRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseColle
             "user": self.convert_to_string(self.requester),
             "activity_code": "{},Harrie-5,030001,'Inzage eerdere vaccinatie'".format(oid),
             "user_role": "05",
-            "source": "gebruikersinvoer+prod/harrie-5",
+            "source": f"gebruikersinvoer+{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}",
             "authorization": "uzi-pas/client-cert",
             "consent_profile": "Geen bijzonderheden",
             "access_control": "TTTF",

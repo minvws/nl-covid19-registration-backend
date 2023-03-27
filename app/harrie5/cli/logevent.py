@@ -23,7 +23,7 @@ class LogEvent:
     activity_code: str
     activity: str
     application: str
-    role: str
+    user_role: str
     log_action: str
     source: str
     authorization: str
@@ -36,8 +36,8 @@ class LogEvent:
         self.consent_profile = self.logging_config['consent_profile']
         self.access_control = self.logging_config['access_control']
         self.authorization = self.logging_config['authorization']
-        self.source = self.logging_config['source']
-        self.role = self.logging_config['role']
+        self.source = f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}/{config['DEFAULT']['app_mode']}"
+        self.user_role = self.logging_config['user_role']
         self.application = self.logging_config['application']
         self.relation = self.logging_config['relation']
 
@@ -97,7 +97,7 @@ class LogEvent:
             ('user', self.get_user()),
             ('activity_code', self.activity_code),
             ('activity', self.activity),
-            ('user_role', self.role),
+            ('user_role', self.user_role),
             ('source', self.source),
             ('authorization', self.authorization),
             ('consent_profile', self.consent_profile),

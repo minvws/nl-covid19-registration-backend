@@ -387,7 +387,7 @@ class AuditRequest(ApiJsonGet, ApiJsonPost, DatabaseLogEntry, DatabaseCollection
             "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code, activity),
             "activity": activity_text,
             "user_role": self.role,
-            "source": "prod/harrie-5",
+            "source": f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}",
             "authorization": "DigiD/uzi-pas/client-cert",
             "consent_profile": "Geen bijzonderheden",
             "access_control": access_control,

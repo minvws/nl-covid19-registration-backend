@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Set env
         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v3
 
       - name: prep
         run: sudo mkdir -p /usr/local/harrie5/current/
@@ -31,7 +31,7 @@ jobs:
         run: cd /usr/local/harrie5/current/; tar -czf $GITHUB_WORKSPACE/harrie5_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
 
       - name: Upload venv tar
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v3
         with:
           name: harrie5_venv_${{ env.RELEASE_VERSION }}
           path: harrie5_venv_${{ env.RELEASE_VERSION }}.tar.gz

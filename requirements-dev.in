@@ -3,7 +3,7 @@
 black
 pylint
 bandit
-mypy==0.971
+mypy==1.0.1
 autoflake
 coverage
 coverage-badge

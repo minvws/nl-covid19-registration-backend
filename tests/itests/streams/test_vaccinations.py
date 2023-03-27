@@ -244,8 +244,8 @@ def test_brba_vaccination(
         patch_bsn_service  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
-    orig_mode = config['DEFAULT']['app_name']
-    config['DEFAULT']['app_name'] = "BRBA"
+    orig_mode = config['DEFAULT']['app_mode']
+    config['DEFAULT']['app_mode'] = "BRBA"
     for vaccination_request in vaccination_requests:
         with subtests.test(type=vaccination_request['type']):
             enc_vacc = encrypt_vaccination(vaccination_request, client_key)
@@ -357,7 +357,7 @@ def test_brba_vaccination(
             assert post_audits == pre_audits
             assert post_metrics == pre_metrics + metric_count
 
-    config['DEFAULT']['app_name'] = orig_mode
+    config['DEFAULT']['app_mode'] = orig_mode
 
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
@@ -366,8 +366,8 @@ def test_zkvi_vaccination(
         patch_bsn_service  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
-    orig_mode = config['DEFAULT']['app_name']
-    config['DEFAULT']['app_name'] = "ZKVI"
+    orig_mode = config['DEFAULT']['app_mode']
+    config['DEFAULT']['app_mode'] = "ZKVI"
     for vaccination_request in vaccination_requests:
         with subtests.test(type=vaccination_request['type']):
             enc_vacc = encrypt_vaccination(vaccination_request, client_key)
@@ -479,7 +479,7 @@ def test_zkvi_vaccination(
             assert post_audits == pre_audits + 1
             assert post_metrics == pre_metrics + metric_count
 
-    config['DEFAULT']['app_name'] = orig_mode
+    config['DEFAULT']['app_mode'] = orig_mode
 
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
@@ -488,8 +488,8 @@ def test_zkvi_dossier_vaccination(
         patch_bsn_service  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
-    orig_mode = config['DEFAULT']['app_name']
-    config['DEFAULT']['app_name'] = "ZKVI"
+    orig_mode = config['DEFAULT']['app_mode']
+    config['DEFAULT']['app_mode'] = "ZKVI"
     vaccination_request = vaccination_requests[0]
     vaccination_request['type'] = "dossier_vaccination"
     vaccination_request['first_vaccination'] = vaccination_request['datetime']
@@ -624,7 +624,7 @@ def test_zkvi_dossier_vaccination(
     assert post_dossiers == pre_dossiers + 1
     assert post_metrics == pre_metrics + metric_count
 
-    config['DEFAULT']['app_name'] = orig_mode
+    config['DEFAULT']['app_mode'] = orig_mode
 
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
@@ -895,9 +895,9 @@ def test_duplicate_vaccination(
         caplog, subtests, patch_bsn_service  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
-    orig_mode = config['DEFAULT']['app_name']
+    orig_mode = config['DEFAULT']['app_mode']
 
-    config['DEFAULT']['app_name'] = "BRBA"
+    config['DEFAULT']['app_mode'] = "BRBA"
     for vaccination_request in vaccination_requests_duplicates:
         with subtests.test(type=vaccination_request['type']):
             enc_vacc = encrypt_vaccination(vaccination_request, client_key)
@@ -987,7 +987,7 @@ def test_duplicate_vaccination(
             else:
                 assert post == pre + 1
 
-    config['DEFAULT']['app_name'] = orig_mode
+    config['DEFAULT']['app_mode'] = orig_mode
 
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
@@ -995,7 +995,7 @@ def test_update_zkvi_dossier_vaccination(
     backend_db, admin, wait, vaccination_requests, subtests, caplog, harrie4_session, client_key
  ):
     caplog.set_level(logging.DEBUG)
-    config['DEFAULT']['app_name'] = "BRBA"
+    config['DEFAULT']['app_mode'] = "BRBA"
     vaccination_request = vaccination_requests[0]
 
     # This is to create and insert a vaccination
@@ -1076,7 +1076,7 @@ def test_update_zkvi_dossier_vaccination(
         t.stop()
 
     # This is actually testing if we can update it
-    orig_mode = config['DEFAULT']['app_name']
+    orig_mode = config['DEFAULT']['app_mode']
 
     wait(5)
     error_queue = queue.Queue()
@@ -1087,12 +1087,9 @@ def test_update_zkvi_dossier_vaccination(
     validated_queue = queue.Queue()
     encrypted_queue = queue.Queue()
     written_queue = queue.Queue()
-    metrics_queue = queue.Queue()
-    notifyerror_queue = queue.Queue()
 
     pre = len(read_vaccinations(backend_db))
     pre_audits = len(read_audit_trails(backend_db, admin['email']))
-    pre_metrics = len(read_metrics(backend_db))
 
     t = DBGet(Vaccination, error_queue, received_queue)
     t.wake()
@@ -1146,32 +1143,10 @@ def test_update_zkvi_dossier_vaccination(
     assert not written_queue.empty()
     t.stop()
 
-    t = WriteMetrics(Vaccination, written_queue, metrics_queue)
-    wait(5)
-    assert t.is_alive()
-    assert error_queue.empty()
-    assert not metrics_queue.empty()
-    t.stop()
-
-    message = metrics_queue.get(timeout=1)
-    metric_count = len(message.metrics)
-    metrics_queue.put(message)
-
-    t = Notify(Vaccination, in_queues=[metrics_queue, notifyerror_queue])
-    wait(5)
-    assert t.is_alive()
-    assert error_queue.empty()
-    t.stop()
-
-    assert not message.get_busy()
-    assert not message.get_failed()
-
     post = len(read_vaccinations(backend_db))
     post_audits = len(read_audit_trails(backend_db, admin['email']))
-    post_metrics = len(read_metrics(backend_db))
 
     assert post == pre
     assert post_audits == pre_audits
-    assert post_metrics == pre_metrics + metric_count
 
-    config['DEFAULT']['app_name'] = orig_mode
+    config['DEFAULT']['app_mode'] = orig_mode

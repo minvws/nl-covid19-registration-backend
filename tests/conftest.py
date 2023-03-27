@@ -127,15 +127,25 @@ def clear_audits_table(backend_db_connection):
 @pytest.fixture(scope='session')
 def backend_db(backend_db_connection):
     backend_db_connection.autocommit = True  # We need to set this to autocommit to create the DB properly
-    role_sql = "CREATE USER postgres;"
+    role_sql = "CREATE USER postgres"
     cursor = backend_db_connection.cursor()
     cursor.execute(role_sql)
     cursor.close()
-    sql_file = open('tests/itests/backend_db_merged.sql')
-    cursor = backend_db_connection.cursor()
-    cursor.execute(sql_file.read())
-    cursor.close()
-    sql_file.close()
+
+    with open('tests/itests/backend_db_merged.sql') as sql_file, backend_db_connection.cursor() as cursor:
+        sql = ""
+        for line in sql_file:
+            comment_index = line.find("--")
+            block_index = sql.find('$$')
+            if comment_index != -1:
+                line = line[:comment_index]
+            sql = sql + line
+            line = line.rstrip()
+            if len(line) > 0 and line[-1] == ";":
+                if block_index == -1 or (block_index != -1 and sql.find('$$', block_index + 1) != -1):
+                    cursor.execute(sql)
+                    sql = ""
+
     test_table = "CREATE TABLE test_data (id SERIAL PRIMARY KEY, data TEXT);"
     cursor = backend_db_connection.cursor()
     cursor.execute(test_table)
@@ -150,4 +160,6 @@ def get_vaccination_batches():
 
 @pytest.fixture(autouse=True)
 def patch_get_vaccination_batches(monkeypatch):
-    monkeypatch.setattr('app.harrie5.services.zkvi.vaccinebatchservice.get_vaccination_batches', get_vaccination_batches)
+    monkeypatch.setattr(
+        'app.harrie5.services.zkvi.vaccinebatchservice.get_vaccination_batches', get_vaccination_batches
+    )

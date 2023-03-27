@@ -41,7 +41,7 @@ def dossier_vaccination():
 
 # pylint: disable=redefined-outer-name, too-many-locals
 def test_write_integration(write_vaccinations, monkeypatch, dossier_vaccination, backend_db):
-    monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
+    monkeypatch.setattr(write_vaccinations, "app_mode", "ZKVI")
 
     bsn_external = compute_identity_hash(
         dossier_vaccination.bsn, dossier_vaccination.date_of_birth, dossier_vaccination.surname

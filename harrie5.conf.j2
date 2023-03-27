@@ -1,6 +1,14 @@
 [DEFAULT]
-# App name
-app_name = {{ app.name }}
+# App envs. This
+
+# App name = Harrie5. Used to identify this service in things like logging
+app_name = {{ app.app_name }}
+
+# App mode = ZKVI/BRBA. In what mode the app is running
+app_mode = {{ app.app_mode }}
+
+# App environment = development/acceptance.. In what environment the service is running.
+app_env = {{ app.app_env }}
 
 # Communication with Harrie4
 # https://github.com/91divoc-ln/harrie-4/blob/main/docs/REQUIREMENTS.md
@@ -317,9 +325,10 @@ filename_default = B0001
 
 [Logging]
 relation = Geen
-application = Harrie-5
-role = 07
-source = prod/harrie-5
+
+# 07 = supporting healthcare party
+user_role = 07
+
 authorization = ssh-login,vier-ogen
 consent_profile = Geen bijzonderheden
 access_control: str = TFFT

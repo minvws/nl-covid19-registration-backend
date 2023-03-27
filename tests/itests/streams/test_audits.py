@@ -316,7 +316,7 @@ def test_nivo_1(
     assert request["user_role"] == "01"
     assert request["relation"] == "Geen"
     assert request["user"] == user_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TFTF"
     assert len(request["data"]["found_ids"]) == 2
 
@@ -452,7 +452,7 @@ def test_nivo_2(
     assert request["user_role"] == "05"
     assert request["relation"] == "Geen"
     assert request["user"] == user_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
     assert len(request["data"]["found_ids"]) == 2
 
@@ -467,7 +467,7 @@ def test_nivo_2(
     assert request["user_role"] == "05"
     assert request["relation"] == "Geen"
     assert request["user"] == user_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
     assert len(request["data"]["found_ids"]) == 1
 
@@ -606,7 +606,7 @@ def test_nivo_3(
     assert request["user_role"] == "06"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
     assert len(request["data"]["found_ids"]) == 2
 
@@ -621,7 +621,7 @@ def test_nivo_3(
     assert request["user_role"] == "06"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
     assert len(request["data"]["found_ids"]) == 3
 
@@ -758,7 +758,7 @@ def test_organisation_flow(harrie4_session, backend_db, ec_keys, wait, client_ke
     assert request["user_role"] == "06"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
 
     t = Post(AuditRequest, error_queue, post_queue)
@@ -893,7 +893,7 @@ def test_aggregate_flow(harrie4_session, backend_db, ec_keys, wait, client_key, 
     assert request["user_role"] == "05"
     assert request["relation"] == "Geen"
     assert request["user"] == user_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
 
     t = Post(AuditRequest, error_queue, post_queue)
@@ -1641,7 +1641,7 @@ def test_no_logs_person(harrie4_session, backend_db, ec_keys, wait, client_key, 
     assert request["user_role"] == "01"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TFTF"
     assert len(request["data"]["found_ids"]) == 0
 
@@ -1767,7 +1767,7 @@ def test_no_logs_registrant(harrie4_session, backend_db, ec_keys, wait, client_k
     assert request["user_role"] == "06"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
     assert len(request["data"]["found_ids"]) == 0
 
@@ -1877,7 +1877,7 @@ def test_wrong_organisation(harrie4_session, backend_db, ec_keys, wait, client_k
     assert request["user_role"] == "01"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TFTF"
     assert len(request["data"]["found_ids"]) == 0
 
@@ -1986,7 +1986,7 @@ def test_wrong_admin(harrie4_session, backend_db, ec_keys, wait, client_key, bsn
     assert request["user_role"] == "06"
     assert request["relation"] == "Geen"
     assert request["user"] == admin_email
-    assert request["source"] == "prod/harrie-5"
+    assert request["source"] == f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}"
     assert request["access_control"] == "TTTF"
     assert len(request["data"]["found_ids"]) == 0
 

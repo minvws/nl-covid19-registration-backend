@@ -1,4 +1,3 @@
-
 CREATE ROLE backend_dba;
 ALTER ROLE backend_dba WITH NOSUPERUSER INHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS ;
 CREATE ROLE keiko;
@@ -22,7 +21,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner:
 --
 
 COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UUIDs)';
@@ -33,10 +32,7 @@ COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UU
 CREATE TYPE public.type_of_ident AS ENUM (
     'bsn',
     'zorgnummer',
-    'no-opt-in',
-    'bescas',
-    'sedula',
-    'dossier_vaccination'
+    'no-opt-in'
 );
 
 
@@ -365,7 +361,7 @@ ALTER SEQUENCE public.personal_access_tokens_id_seq OWNED BY public.personal_acc
 
 CREATE TABLE public.processing_metrics (
     id bigint NOT NULL,
-    source character varying(25) NOT NULL,
+    source character varying(20) NOT NULL,
     runtime bigint,
     created_at timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
@@ -2007,7 +2003,7 @@ alter materialized view vw_vaccinations_pre_today owner to backend_dba;
 
 grant select on vw_vaccinations_info to keiko_2;
 
-update vaccinations 
+update vaccinations
    set vaccine_name = 'COVID-19 VACCIN PFIZER INJVLST 0,3ML'
  where vaccine_name = '�COVID-19 VACCIN PFIZER INJVLST 0,3ML�';-- Datum : 2021-02-07
 -- Wie : Renze
@@ -2127,6 +2123,7 @@ end first_block $$;
 -- Wie : Anne Jan
 -- Waarom : Nieuwe waarde
 
+ALTER TYPE type_of_ident  ADD VALUE 'bescas';
 -- Wie: Elger Jonker / Keiko Issue #267 / DB issue #79
 -- Datum : 09-02-2021
 -- Waarom : Ongebruikt onderdeel van de applicatie opschonen in keiko
@@ -2185,7 +2182,7 @@ ALTER TABLE public.registrants OWNER to backend_dba;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.registrants TO zeiko;
 GRANT ALL ON SEQUENCE public.registrants_id_seq to zeiko;
- 
+
 GRANT SELECT, UPDATE ON TABLE public.registrants TO keiko_2;
 GRANT ALL ON SEQUENCE public.registrants_id_seq to keiko_2;
 -- Datum : 2021-03-14
@@ -2207,6 +2204,7 @@ Alter TABLE vaccinations alter column gender set default 'o';
 -- Waarom : Aansluiting eilanden
 -- Datum : 30-03-2021
 
+ALTER TYPE type_of_ident  ADD VALUE 'sedula';
 -- Wie: Yvo von Berg / Keiko Issue #25
 -- Waarom: Account jobs om zeiko admins te beheren
 -- Datum : 30-03-2021
@@ -2247,9 +2245,9 @@ GRANT ALL ON TABLE public.account_jobs TO keiko_2;
 
 ALTER TABLE locations DROP COLUMN pc2;
 ALTER TABLE locations ADD postal_code_digits smallint;
--- Wie : anne Jan 
+-- Wie : anne Jan
 -- Waarom : Issie 114
--- Datum 02-04-2021 
+-- Datum 02-04-2021
 
 INSERT INTO locations (postal_code_digits, location)
 VALUES
@@ -7263,6 +7261,7 @@ GRANT INSERT ON TABLE public.bsn_name_audit_log TO monster;
 -- Datum : 14-04-2021
 -- Waarom : ZKVI type of ident
 
+ALTER TYPE type_of_ident ADD VALUE 'dossier_vaccination';
 
 -- Wie : Yvo von Berg
 -- Datum : 26-04-2021
@@ -7320,9 +7319,7 @@ CREATE TYPE public.type_audit_trail_event_code AS ENUM (
     '020003',
     '020012',
     '020013',
-    '050001',
-    '090001',
-    '090002'
+    '050001'
 );
 
 -- Handeling (bijvoorbeeld: inzage, verwijdering, mutatie) (7.2.2) CRUDE (create, read, update, delete, execute)
@@ -7340,9 +7337,12 @@ ALTER TABLE public.audit_trails ADD event_code type_audit_trail_event_code;
 -- action code
 ALTER TABLE public.audit_trails ADD action_code type_audit_trail_action_code;
 
--- allowed admin view: 
+-- allowed admin view:
 -- N.B. Ook inzage in het log resulteert in een nieuw log-record. Bij inzage door de persoon is deze onzichtbaar voor de verantwoordelijke. Inzage door verantwoordelijke zijn wel zichtbaar voor de persoon.
-ALTER TABLE public.audit_trails ADD allowed_admin_view boolean;
+ALTER TABLE public.audit_trails ADD allowed_admin_view boolean;-- Datum : 15-05-2021
+-- Waarom : Rechten gebruiker monster
+-- Wie : Anne Jan / Herman
+
 
 alter role monster login;
 grant connect on database backend_db to monster;
@@ -7373,20 +7373,27 @@ GRANT INSERT, SELECT ON TABLE public.audit_trails TO zeiko;
 
 CREATE TABLE public.organisations (
     id uuid NOT NULL DEFAULT public.uuid_generate_v4(),
-    label character varying(255) NOT NULL,
+	label character varying(255) NOT NULL,
         created_at timestamp(0) default current_timestamp,
         updated_at timestamp(0) default current_timestamp,
-    resolved_at timestamp(0),
-    agb_code character varying(255) NOT NULL,
+	resolved_at timestamp(0),
+	agb_code character varying(255) NOT NULL,
     PRIMARY KEY (id)
 );
 
-ALTER TABLE public.organisations OWNER TO postgres;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.organisations TO postgres;
-GRANT INSERT, SELECT ON TABLE public.organisations TO keiko_2;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.organisations TO zeiko;
+ALTER table public.organisations owner TO backend_dba;
 
+REVOKE ALL ON TABLE public.organisations FROM monster;
+GRANT SELECT ON TABLE public.organisations TO monster;
+
+GRANT INSERT,SELECT ON TABLE public.organisations TO zeiko;
+GRANT INSERT,SELECT ON TABLE public.organisations TO keiko_2;
 -- Wie : Yvo von Berg
+-- Datum : 17-05-2021
+-- Waarom : ZKVI organisations relation
+
+ALTER TABLE public.administrators ADD organisation uuid;
+ALTER TABLE public.administrators ADD FOREIGN KEY (organisation) REFERENCES public.organisations(id);-- Wie : Yvo von Berg
 -- Datum : 17-05-2021
 -- Waarom : ZKVI added indexes audit trails
 
@@ -7401,15 +7408,18 @@ CREATE INDEX idx_audit_trails_event_code
 
 CREATE INDEX idx_audit_trails_action_code
     ON public.audit_trails (action_code);
-
--- Wie : Yvo von Berg
--- Datum : 17-05-2021
--- Waarom : ZKVI organisations relation
-
-ALTER TABLE public.administrators ADD organisation uuid;
-ALTER TABLE public.administrators ADD FOREIGN KEY (organisation) REFERENCES public.organisations(id);
+-- Datum : 18-05-2021
+-- Wie : Anne Jan
+-- Waarom : rechten.
 
 
+Grant all on sequence audit_trails_id_seq to monster;
+ -- Datum : 19-05-2021
+-- Waarom : rechten
+-- Wie : Yvo
+
+REVOKE ALL ON TABLE public.organisations FROM zeiko;
+GRANT INSERT,SELECT,UPDATE ON TABLE public.organisations TO zeiko;
 -- Datum : 20-05-2021
 -- Waarom : Addressgegevens voor administrators zijn optioneel
 -- Wie : Yvo von Berg
@@ -7417,7 +7427,6 @@ ALTER TABLE public.administrators ADD FOREIGN KEY (organisation) REFERENCES publ
 ALTER TABLE public.administrators ALTER COLUMN street_address drop not null;
 ALTER TABLE public.administrators ALTER COLUMN zipcode drop not null;
 ALTER TABLE public.administrators ALTER COLUMN city drop not null;
-
 -- Datum : 20-05-2021
 -- Waarom : Audit roles
 -- Wie : Yvo von Berg
@@ -7426,21 +7435,11 @@ ALTER TABLE public.administrators ADD COLUMN is_admin boolean default false;
 ALTER TABLE public.administrators ADD COLUMN is_auditor boolean default false;
 
 -- De functie van een gebruiker
-ALTER TABLE public.administrators ADD COLUMN user_function varchar(255);
-
--- Wie : Yvo von Berg
--- Datum : 21-05-2021
--- Waarom: Updated at
-
-alter table public.dossiers ADD COLUMN updated_at timestamp(0) DEFAULT current_timestamp; 
-
--- Datum : 25-05-2021
+ALTER TABLE public.administrators ADD COLUMN user_function varchar(255);-- Datum : 25-05-2021
 -- Waarom : Audit trails failed status, zodat we daar straks op kunnen zoeken
 -- Wie : Yvo von Berg
 
-ALTER TABLE public.audit_trails ADD COLUMN failed boolean default false; 
-
--- Datum : 29-05-2021
+ALTER TABLE public.audit_trails ADD COLUMN failed boolean default false;-- Datum : 29-05-2021
 -- Waarom : Last vaccination number, zodat de vaccinatiestatus kan worden bepaald in DPV_210 exports
 -- Wie : Renze Nicolai
 
@@ -7450,7 +7449,6 @@ ALTER TABLE public.vaccine_batches ADD COLUMN last_vaccination_number bigint NOT
 -- Wie : Renze Nicolai
 
  ALTER TABLE public.exported ADD COLUMN dpv210 boolean NOT NULL DEFAULT false;
-
 -- Datum: 31-05-2021
 -- Waarom: Extra event code voor redis audit trail events (Inge-7)
 -- Wie: Yvo von Berg
@@ -7459,14 +7457,10 @@ ALTER TYPE public.type_audit_trail_event_code ADD VALUE '060001';
 -- Datum: 01-06-2021
 -- Waarom: log_time voor audit trails, deze kunnen van externe services komen e.g. Inge-7
 -- Wie: Yvo von Berg
-ALTER table public.audit_trails add log_time timestamp(0) NOT NULL DEFAULT CURRENT_TIMESTAMP;
-
--- Datum: 10-06-2021
+ALTER table public.audit_trails ADD COLUMN log_time timestamp(0) NOT NULL DEFAULT CURRENT_TIMESTAMP;-- Datum: 10-06-2021
 -- Waarom: failed_at voor organisation create. Dan kan Harrie-5 alles wat gefailed is niet meer syncen, en kunnen we het terug vinden
 -- Wie: Gerbrand Bosch
-ALTER table public.organisations ADD COLUMN failed bool;
-
--- Datum: 15-06-2021
+ALTER table public.organisations ADD COLUMN failed bool;-- Datum: 15-06-2021
 -- Waarom: Keiko moet organisations kunnen updaten zodat Harrie-5 deze update kan doorsturen.
 -- Column failed wordt vervangen met een status column
 -- Wie: Gerbrand Bosch
@@ -7480,7 +7474,30 @@ ALTER TABLE  public.organisations DROP COLUMN failed;
 
 ALTER TABLE  public.organisations ADD COLUMN status organisation_status default 'created' NOT NULL;
 
-UPDATE public.organisations set status = 'ready';
+UPDATE public.organisations set status = 'ready';-- Datum: 15-07-2021
+-- Waarom: Harrie-5 kan een source opslaan die langer is dan 20 tekens
+-- Wie: Yvo von Berg
+
+ALTER TABLE public.failed_registrations ALTER source type varchar(120);
+-- Datum : 21-07-2021
+-- Waarom : Create/update release table
+-- Wie   : DBA / DEVOPS / DEVELOPMENT
+
+create table deploy_releases
+(
+        version varchar(255),
+        deployed_at timestamp default now()
+);
+
+alter table deploy_releases owner to backend_dba;
+
+
+--- insert into deploy_releases(version) values ('1.5.0');
+
+grant select on deploy_releases to public;
+-- Datum: 23-07-2021
+-- Waarom: Harrie-5 account job requests table, verzoeken om account jobs te maken vanuit frontend via Keiko
+-- Wie: Yvo von Berg
 
 alter table public.account_jobs add column email varchar(120);
 
@@ -7500,54 +7517,110 @@ CREATE TABLE public.account_job_requests (
 	rejected_at date NULL
 );
 
--- Permissions
-
-ALTER TABLE public.account_job_requests OWNER TO postgres;
-GRANT ALL ON TABLE public.account_job_requests TO postgres;
-GRANT ALL ON TABLE public.account_job_requests TO keiko_2;
-GRANT ALL ON TABLE public.account_job_requests TO backend_dba;
-GRANT ALL ON TABLE public.account_job_requests TO zeiko;
-
+ALTER TABLE public.account_job_requests OWNER TO backend_dba;
+GRANT SELECT, UPDATE ON TABLE public.account_job_requests TO keiko_2;
+GRANT INSERT, UPDATE, DELETE , SELECT ON TABLE public.account_job_requests TO zeiko;
 -- Datum: 27-07-2021
 -- Waarom: Administrators uitschakelen / inschakelen feature vanuit Keiko
 -- Wie: Yvo von Berg
 
-alter table public.administrators add column active boolean default true;
+alter table public.administrators add column active boolean default true;-- Datum: 29-07-2021
+-- Waarom: Registrants updated_at column om registrants in en uit te schakelen via bestaande activate/deactivate stream
+-- Wie: Yvo von Berg
 
+ALTER TABLE public.registrants ADD COLUMN updated_at timestamp(0) DEFAULT NULL;-- Datum: 05-08-2021
 -- Waarom: Batch codes kunnen worden ingevoerd via Keiko in backend_db en worden door harrie-5 gesynced naar harrie-4 / frontend-db.
 -- Wie: Yvo von Berg
 
 alter table public.vaccine_batches add column synced boolean default false;
 GRANT UPDATE, SELECT ON TABLE public.vaccine_batches TO zeiko;
+-- Datum: 06-08-2021
+-- Waarom: Batch codes zijn uniek
+-- Wie: Yvo von Berg
 
+ALTER TABLE public.vaccine_batches ADD CONSTRAINT vaccine_batches_unique_lot_number UNIQUE (lot_number);
 -- Datum: 19-10-2021
 -- Waarom: Meerdere vaccinaties (derde prik en meer)
 -- Wie: Yvo von Berg
-alter table public.vaccinations add column vaccination_number int NULL DEFAULT 0;
-alter table public.vaccinations add column additional_vaccination date null;
-alter table public.vaccinations add column booster bool DEFAULT false;
+alter table public.vaccinations add column vaccination_number int NOT NULL DEFAULT 0;
+alter table public.vaccinations add column additional_vaccination date DEFAULT NULL;
+alter table public.vaccinations add column booster bool NOT NULL DEFAULT false;
 
+-- Populate the vaccination number for existing vaccinations
+UPDATE public.vaccinations as vaccination
+SET vaccination_number = CASE
+	WHEN vaccination.first_vaccination IS NOT NULL THEN 1
+	WHEN vaccination.second_vaccination IS NOT NULL THEN 2
+    ELSE 0
+END;
 -- Wie : Rob
 -- Datum : 24-11-2021
 -- Waarom : Code synchroon te houden
 
-ALTER TABLE public.vaccine_batches ADD CONSTRAINT vaccine_batches_unique_lot_number_hpk_code UNIQUE (lot_number, hpk_code);
 
--- Wie : Max
+ALTER TABLE public.vaccine_batches dROP CONSTRAINT vaccine_batches_unique_lot_number ;
+
+
+ALTER TABLE public.vaccine_batches ADD CONSTRAINT vaccine_batches_unique_lot_number_hpk_code UNIQUE (lot_number, hpk_code);
+-- Datum : 20-12-2021
+-- Wie : Mike
+-- Waarom : Performance
+
+create index CONCURRENTLY IF NOT EXISTS  vaccinations_external_id on public.vaccinations (external_id);-- Wie : Max
 -- Waarom : Datatype veranderen
 -- Datum : 13-1-2022
 
 ALTER TABLE public.vaccinations
 	ALTER COLUMN booster DROP DEFAULT,
 	ALTER COLUMN booster TYPE INTEGER USING CASE WHEN booster THEN 1 ELSE 0 END;
+-- Wie : Rick Lambrechts
+-- Waarom : Vaccinatie applicator kan null zijn
+-- Datum : 09-12-2022
 
--- Datum: 9-1-2023
--- Waarom: Zodat we niet de gehele payload moeten decrypten om persoongebonden data na een tijd te verwijderen (logging)
+ALTER TABLE public.vaccinations
+	ALTER COLUMN applicator DROP NOT NULL;
+-- Wie : Gerbrand Bosch
+-- Waarom : Drop NULL constraint on multiple columns to be able to archive data
+-- Datum : 02-02-2023
+
+ALTER TABLE public.vaccinations
+	ALTER COLUMN lot_number DROP NOT NULL,
+    ALTER COLUMN vaccine_name DROP NOT NULL,
+    ALTER COLUMN vaccination_location_postal_code_digits DROP NOT NULL,
+    ALTER COLUMN payload DROP NOT NULL,
+    ALTER COLUMN orig_message DROP NOT NULL,
+    ALTER COLUMN vaccination_number DROP NOT NULL,
+    ALTER COLUMN booster DROP NOT NULL;
+-- Datum: 26-1-2023
+-- Waarom: Zodat we niet de gehele payload hoeven te decrypten om persoongebonden data na een tijd te verwijderen (logging)
 -- Wie: Ruben van der Knaap
 alter table public.vaccinations add column registrant varchar(255) NULL;
 
 -- Datum: 26-1-2023
+-- Waarom: Zodat we de juiste log events kunnen loggen
+-- Wie: Ruben van der Knaap
+ALTER TYPE type_audit_trail_event_code ADD VALUE '090001';
+ALTER TYPE type_audit_trail_event_code ADD VALUE '090002';
+
+-- Datum: 27-1-2023
 -- Waarom: Zodat we kunnen queryen op geëxporteerde vaccinaties
 -- Wie: Ruben van der Knaap
 alter table public.vaccinations add column cims_id varchar(255) NULL;
-
+-- Datum: 22-3-2023
+-- Waarom: de materialized views worden niet langer gebruikt
+-- https://github.com/minvws/nl-covid19-registration-backend/issues/716
+-- Wie: Ruben van der Knaap
+drop materialized view if exists vw_vaccinations_info cascade;
+drop materialized view if exists vw_vaccinations_today_new cascade;
+drop materialized view if exists vw_vaccinations_pre_today cascade;
+drop materialized view if exists vw_vaccinations_lastweek cascade;
+drop materialized view if exists vw_vaccinations_static_pre_week cascade;
+drop materialized view if exists vw_vaccinations_static cascade;
+drop materialized view if exists vw_vaccinations_today cascade;
+drop materialized view if exists vw_vaccinations_yesterday cascade;
+drop materialized view if exists vw_vaccinations_last_2_days cascade;
+drop materialized view if exists vw_vaccinations_lastweek_days cascade;-- Datum: 22-3-2023
+-- Waarom: Safety region is niet langer nodig:
+-- https://github.com/minvws/nl-covid19-registration-backend/issues/676
+-- Wie: Ruben van der Knaap
+drop table public.savety_region cascade;

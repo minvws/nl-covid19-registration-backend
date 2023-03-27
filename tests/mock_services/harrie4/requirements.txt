@@ -1,2 +1,2 @@
 flask==2.1.2
-cryptography==3.4.6
+cryptography==39.0.1

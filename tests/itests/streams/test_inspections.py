@@ -49,14 +49,14 @@ def setup_config(mocker, harrie4_session):
     mocker.patch('app.harrie5.modules.post.HarrieSession', harrie4_session)
     orig_get = config['Inspections']['api_get_request']
     orig_post = config['Inspections']['api_post_response']
-    orig_app_name = config['DEFAULT']['app_name']
+    orig_app_mode = config['DEFAULT']['app_mode']
     config['Inspections']['api_get_request'] = 'echo'
     config['Inspections']['api_post_response'] = 'echo'
-    config['DEFAULT']['app_name'] = "ZKVI"
+    config['DEFAULT']['app_mode'] = "ZKVI"
     yield
     config['Inspections']['api_get_request'] = orig_get
     config['Inspections']['api_post_response'] = orig_post
-    config['DEFAULT']['app_name'] = orig_app_name
+    config['DEFAULT']['app_mode'] = orig_app_mode
 
 
 def encrypt_smime(data):
@@ -391,7 +391,7 @@ def test_inspections(mocker, backend_db, wait, harrie4_session, client_key, capl
             "user": "admin-inspections-user@test.com",
             "activity_code": "{},Harrie-5,030001,'Inzage eerdere vaccinatie'".format(oid),
             "user_role": "05",
-            "source": "gebruikersinvoer+prod/harrie-5",
+            "source": f"gebruikersinvoer+{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}",
             "authorization": "uzi-pas/client-cert",
             "consent_profile": "Geen bijzonderheden",
             "access_control": "TTTF",

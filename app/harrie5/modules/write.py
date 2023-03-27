@@ -23,7 +23,7 @@ class WriteVaccinations(DBThread):
         super().__init__(in_queue, out_queue)
         # Get fields that should be stored encrypted
         self.fields = cls.get_fields('write_fields')
-        self.app_name = config['DEFAULT']['app_name']
+        self.app_mode = config['DEFAULT']['app_mode']
         self.keyid, rawkey = RetrieveHSMKey().retrieve_rawkey(filename='dossier_db_key')
         self.key = nacl.public.PublicKey(rawkey, encoder=Base64Encoder)
         self.box = nacl.public.SealedBox(self.key)
@@ -116,7 +116,7 @@ class WriteVaccinations(DBThread):
             "user": convert(message.registrant),
             "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code, activity),
             "user_role": "05",
-            "source": "gebruikersinvoer+prod/harrie-5",
+            "source": f"gebruikersinvoer+{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}",
             "authorization": "uzi-pas/client-cert",
             "consent_profile": "Geen bijzonderheden",
             "access_control": "TTTF",
@@ -143,7 +143,7 @@ class WriteVaccinations(DBThread):
         self._write_to_db(message.external_id, 'audit_trails', values)
 
     def process(self, message: Message):
-        if self.app_name == 'ZKVI':
+        if self.app_mode == 'ZKVI':
             res = self._write_vaccinations(message, True)
             key = compute_identity_hash(message.bsn, message.date_of_birth, message.surname)
             if message.type_of_identification == 'dossier_vaccination':

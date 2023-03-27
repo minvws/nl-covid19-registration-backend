@@ -45,7 +45,7 @@ def dossier_vaccination():
 
 # pylint: disable=redefined-outer-name
 def test_write_message(write_vaccinations, monkeypatch, wait, mocker):
-    monkeypatch.setattr(write_vaccinations, "app_name", "BRBA")
+    monkeypatch.setattr(write_vaccinations, "app_mode", "BRBA")
     mock_db = mocker.patch('app.harrie5.modules.write.WriteVaccinations.db')
 
     error_queue = queue.Queue()
@@ -83,7 +83,7 @@ def test_write_message_zkvi(mock_conn, write_vaccinations, monkeypatch, wait):
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
     cursor.fetchall.return_value = []
-    monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
+    monkeypatch.setattr(write_vaccinations, "app_mode", "ZKVI")
     monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
     error_queue = queue.Queue()
@@ -143,7 +143,7 @@ def test_write_message_zkvi_full_data(mock_conn, write_vaccinations, monkeypatch
     mock_conn = mock_conn()
     cursor = mock_conn.cursor().__enter__()
     cursor.fetchall.return_value = []
-    monkeypatch.setattr(write_vaccinations, "app_name", "ZKVI")
+    monkeypatch.setattr(write_vaccinations, "app_mode", "ZKVI")
     monkeypatch.setattr("app.harrie5.modules.write.json.dumps", lambda x: "a string")
 
     write_vaccinations.process(dossier_vaccination)
