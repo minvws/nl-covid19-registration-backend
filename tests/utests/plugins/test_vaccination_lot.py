@@ -111,7 +111,7 @@ def test_get_new_vaccination_batches(mocker, monkeypatch, transform):
             hpk_code=1234567,
             product_name="New batch",
             lot_number="AB0987",
-            entry_date=datetime.strptime("2023-02-07", "%Y-%m-%d").date(),
+            entry_date="2023-02-07",
             expiration_date="2024-01-01",
         )]
     )

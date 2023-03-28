@@ -11,5 +11,5 @@ class VaccinationBatch(Model):
         self.hpk_code = hpk_code
         self.product_name = product_name
         self.lot_number = lot_number
-        self.entry_date = entry_date
-        self.expiration_date = expiration_date
+        self.entry_date = datetime.strptime(entry_date, "%Y-%m-%d").date()
+        self.expiration_date = datetime.strptime(expiration_date, "%Y-%m-%d").date()
