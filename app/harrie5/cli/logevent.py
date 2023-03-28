@@ -38,7 +38,7 @@ class LogEvent:
         self.authorization = self.logging_config['authorization']
         self.source = f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}/{config['DEFAULT']['app_mode']}"
         self.user_role = self.logging_config['user_role']
-        self.application = self.logging_config['application']
+        self.app_name = config['DEFAULT']['app_name']
         self.relation = self.logging_config['relation']
 
         self.args = args
@@ -88,7 +88,7 @@ class LogEvent:
 
     def set_activity_code(self, oid: str) -> None:
         """Construct the activity code using an Object Identifier (OID)."""
-        self.activity_code = f"{oid},{self.application},{self.event_code},{self.activity}"
+        self.activity_code = f"{oid},{self.app_name},{self.event_code},{self.activity}"
 
     def dict(self) -> OrderedDict:
         """Return the parameters of the event as an ordered dictionary."""
