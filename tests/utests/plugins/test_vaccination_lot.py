@@ -108,14 +108,11 @@ def test_get_new_vaccination_batches(mocker, monkeypatch, transform):
     mocker.patch(
         "app.harrie5.services.zkvi.vaccinebatchservice.get_vaccination_batches",
         return_value=[VaccinationBatch(
-            id=1,
             hpk_code=1234567,
             product_name="New batch",
             lot_number="AB0987",
             entry_date=datetime.strptime("2023-02-07", "%Y-%m-%d").date(),
             expiration_date="2024-01-01",
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
         )]
     )
 
