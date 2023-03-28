@@ -79,8 +79,6 @@ jobs:
                         "audit_db_private_key": "secrets/audit_db_key.priv",
                         "audit_event_public_key": "secrets/audit_events.pub",
                         "audit_event_private_key": "secrets/audit_events.priv",
-                        "inspections_public_key": "secrets/inspections.pub",
-                        "inspections_private_key": "secrets/inspections.priv",
                         "harriecrypto_port": "46845",
                         "h4_url": "https://harrie4.localdev:8444",
                         "h4_cert_file": "secrets/harrie4.localdev.crt",
@@ -170,7 +168,6 @@ jobs:
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/audit_events.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/audit_events.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
-          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/inspections.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/inspections.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_export_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_export_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
           php -r '$key = base64_encode(random_bytes(32)); file_put_contents("secrets/db.key", $key);'
       - name: Test with unittest

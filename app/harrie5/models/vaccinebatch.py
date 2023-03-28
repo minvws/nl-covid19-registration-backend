@@ -6,7 +6,7 @@ from .model import Model
 class VaccinationBatch(Model):
     def __init__(
             self, hpk_code: int, product_name: str, lot_number: str, entry_date: datetime.date,
-            expiration_date: str
+            expiration_date: datetime.date
     ):
         self.hpk_code = hpk_code
         self.product_name = product_name

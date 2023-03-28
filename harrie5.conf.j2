@@ -74,9 +74,6 @@ audit_db_key = {{ app.audit_db_key }}
 audit_db_private_key = {{ app.audit_db_private_key }}
 audit_event_private_key = {{ app.audit_event_private_key }}
 audit_event_public_key = {{ app.audit_event_public_key }}
-# Inspections
-inspections_private_key = {{ app.inspections_private_key }}
-inspections_public_key = {{ app.inspections_public_key }}
 redis_export_public_key = {{ app.redis_export_public_key }}
 
 [main]
@@ -250,20 +247,6 @@ wsdl_environment = dev
 
 [export]
 certificate = {{ app.rivm_export.certificate }}
-
-[Inspections]
-# Path to get a random audit request
-api_get_request = audit-trails/random
-# Path to post response to
-api_post_response = audit-trails
-api_get_random = inspection-requests/random
-api_inspections = inspection-requests
-decrypt_fields = source, bsn, zorgnummer, surname, date_of_birth,
-                 date_of_vaccination, lot_number, location, vaccine_name,
-                 vaccination_number, agb_code, applicator, 
-                 applicator_function, selection_criterion, note, filename,
-                 row_number, type, health_declaration_notes, reason
-enrich_plugins =
 
 [Registrants]
 api_registrants_get = registrants/random

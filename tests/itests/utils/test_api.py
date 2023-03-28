@@ -64,7 +64,7 @@ def test_valid_endpoint_no_json(harrie4_session):
 
 @pytest.mark.filterwarnings("ignore::urllib3.exceptions.InsecureRequestWarning::")
 def test_valid_endpoint_json(harrie4_session):
-    dic = make_get(harrie4_session, "inspection_request")
+    dic = make_get(harrie4_session, "/registrants/random")
     assert dic['id']
 
 

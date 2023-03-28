@@ -8,21 +8,19 @@ from nacl.encoding import Base64Encoder
 
 import pytest
 from app.harrie5.models.message import Message
-from app.harrie5.models.inspectionrequest import InspectionRequest
+from app.harrie5.models.accountrequest import AccountRequest
 from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.modules.decrypt import Decrypt
 from app.harrie5.config import config
-
 
 @pytest.fixture
 def decryptor(eckeyfile):
     orig = config['DEFAULT']['encrypt_key_file']
     config['DEFAULT']['encrypt_key_file'] = eckeyfile.name
-    thread = Decrypt(InspectionRequest, Queue(), Queue(), Queue())
+    thread = Decrypt(AccountRequest, Queue(), Queue(), Queue())
     yield thread
     thread.stop()
     config['DEFAULT']['encrypt_key_file'] = orig
-
 
 @pytest.fixture
 def rnonce():

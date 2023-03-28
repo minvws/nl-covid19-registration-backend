@@ -6,7 +6,7 @@ import pytest
 
 from app.harrie5.__main__ import configure_application, available_streams, start_stream
 
-DEFINED_STREAMS = ["account_requests", "administrators", "dummy", "inspections", "redo", "registrants", "vaccinations"]
+DEFINED_STREAMS = ["account_requests", "administrators", "dummy", "redo", "registrants", "vaccinations"]
 
 
 def set_stream_arg(mocker, arg):
