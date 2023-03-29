@@ -517,7 +517,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         except Exception as error:  # pylint: disable=broad-except
             raise Exception("Marking the exported records as exported failed!", error) from error
 
-    def update_vaccinations(self, output_filename: str, exported_result: ExportResult):
+    def update_vaccinations(self, output_filename: str, exported_result: List[ExportResultVaccination]):
         batch = self.db.create_batch('UPDATE vaccinations SET cims_id = %s WHERE id = %s;')
         for result in exported_result:
             batch.add_values((output_filename + ';' + str(result.file_line_number), result.vaccination_id))
@@ -641,8 +641,8 @@ def main():
     with open(output_filename, "w") as output_file:
         output_file.write(data)
 
-    exporter.mark(exported_result, exported_at, args.initiator, args.recipient, args.dpv210)
-    exporter.update_vaccinations(output_filename, exported_result)
+    exporter.mark(exported_result.export_vaccinations, exported_at, args.initiator, args.recipient, args.dpv210)
+    exporter.update_vaccinations(output_filename, exported_result.export_vaccinations)
 
     exported_count = len(exported_result.export_vaccinations)
     missed_vaccinations_export = exported_result.total_rows - exported_count

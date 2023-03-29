@@ -464,7 +464,7 @@ if __name__ == '__main__':
                 batch = database_service.create_batch(sql)
             batch.add_values(value_map)
 
-        if not batch:
+        if batch:
             database_service.execute_batch(batch)
 
     fields = [

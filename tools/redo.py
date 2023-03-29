@@ -53,12 +53,6 @@ if __name__ == "__main__":
     box = config.get_encrypter(RetrieveHSMKey())
     encrypter = lambda x: box.encrypt(x.encode('utf-8'), HexEncoder).decode()
 
-    log_event = LogEvent(args, config=config, event_code='090002')
-    sql, value_map = log_event.sql(encrypter)
-
-    database_service = DatabaseService(config)
-    database_service.execute_query(sql, value_map=value_map)
-
     # Setup logging
     logger = logging.getLogger()  # Get the 'root' logger
     logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
@@ -83,5 +77,8 @@ if __name__ == "__main__":
         stream = start(dbconfig=dbconfig)
 
     finally:
-        query, values = log_event.sql(encrypter=encrypter)
-        database_service.execute_query(query, value_map=values)
+        if args.ticket:
+            log_event = LogEvent(args, config=config, event_code='090002')
+            sql, value_map = log_event.sql(encrypter)
+            database_service = DatabaseService(config)
+            database_service.execute_query(sql, value_map=value_map)
