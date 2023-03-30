@@ -64,12 +64,17 @@ class LogEvent:
                 lookup_params.append(key)
                 params.pop(key)
 
-        return {
-            'external_id': self.external_id,
+        return_obj = {
             'params': params,
             'lookup_params': lookup_params,
             'script': {'name': self.script_name},
         }
+
+        # If we use the Redo tool an external_id is not applicable
+        if self.external_id:
+            return_obj['external_id'] = self.external_id
+
+        return return_obj
 
     @property
     def script_name(self) -> str:

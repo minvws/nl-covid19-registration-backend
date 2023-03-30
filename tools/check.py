@@ -369,10 +369,10 @@ if __name__ == '__main__':
     _, audit_rawkey = retrieve_hsm.rawkey_from_file('audit_db_key')
     audit_pubkey = nacl.public.PublicKey(audit_rawkey, encoder=Base64Encoder)
     audit_box = nacl.public.SealedBox(audit_pubkey)
+    audit_encrypter = lambda x: audit_box.encrypt(x.encode('utf-8'), encoder=HexEncoder).decode()
 
     bsn_service = BSNOpvragenService()
 
-    encrypter = lambda x: box.encrypt(x.encode('utf-8'), encoder=HexEncoder).decode()
     exporter = Query(keyid, box, database_service, bsn_service, audit_box)
     data = exporter.export(search, args.maximum + 1, exported)
 
@@ -458,7 +458,7 @@ if __name__ == '__main__':
         batch = None  # pylint: disable=invalid-name
         for external_id in ids:
             log_event = LogEvent(args, event_code='090001', config=config, external_id=external_id)
-            sql, value_map = log_event.sql(encrypter)
+            sql, value_map = log_event.sql(audit_encrypter)
 
             if not batch:
                 batch = database_service.create_batch(sql)
