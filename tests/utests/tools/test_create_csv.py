@@ -395,11 +395,11 @@ def test_export(exporter, backend_db, mocker, clear_vaccinations_table, clear_au
 
     exporter.mark(
         [
-            dut.ExportResultVaccination(1, 1),
-            dut.ExportResultVaccination(2, 2),
-            dut.ExportResultVaccination(3, 3),
-            dut.ExportResultVaccination(4, 4),
-            dut.ExportResultVaccination(5, 5),
+            dut.ExportResultVaccination(1, 1, 'fake_hash'),
+            dut.ExportResultVaccination(2, 2, 'fake_hash'),
+            dut.ExportResultVaccination(3, 3, 'fake_hash'),
+            dut.ExportResultVaccination(4, 4, 'fake_hash'),
+            dut.ExportResultVaccination(5, 5, 'fake_hash'),
         ],
         datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")),
         "testRecipient",
@@ -453,11 +453,11 @@ def test_mark(exporter, backend_db, clear_vaccinations_table):
 
     exporter.mark(
         [
-            dut.ExportResultVaccination(1, 1),
-            dut.ExportResultVaccination(2, 2),
-            dut.ExportResultVaccination(3, 3),
-            dut.ExportResultVaccination(4, 4),
-            dut.ExportResultVaccination(5, 5),
+            dut.ExportResultVaccination(1, 1, 'fake_hash'),
+            dut.ExportResultVaccination(2, 2, 'fake_hash'),
+            dut.ExportResultVaccination(3, 3, 'fake_hash'),
+            dut.ExportResultVaccination(4, 4, 'fake_hash'),
+            dut.ExportResultVaccination(5, 5, 'fake_hash'),
         ],
         datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")),
         "testRecipient",
@@ -466,11 +466,11 @@ def test_mark(exporter, backend_db, clear_vaccinations_table):
     )
 
     assert read_exported_table(backend_db) == [
-        [1, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False],
-        [2, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False],
-        [3, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False],
-        [4, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False],
-        [5, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False],
+        [1, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False, 'fake_hash'],
+        [2, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False, 'fake_hash'],
+        [3, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False, 'fake_hash'],
+        [4, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False, 'fake_hash'],
+        [5, datetime(1970, 1, 1, 0, 0), 'testRecipient', 'testInitiator', False, 'fake_hash'],
     ]
 
 
@@ -481,3 +481,25 @@ def test_encrypt(cert_file, key_file):    # pylint: disable=redefined-outer-name
     decrypted_data = decrypt(result, key_file.name)
 
     assert test_data == decrypted_data
+
+
+def test_hash(exporter, backend_db, mocker, clear_vaccinations_table, clear_audits_table):  # pylint: disable=redefined-outer-name
+    insert_vaccinations(backend_db)
+
+    # @TODO: Get this to work with the MockBox instead of patching
+    mocker.patch('tools.create_csv.ExportRow._encrypt', return_value=json.dumps({}))
+
+    exported_res = exporter.export(
+        datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False, False
+    )
+
+    hashes = [vaccination.sh256 for vaccination in exported_res.export_vaccinations]
+    expected_hashes = [
+        '8de4d614e63f152d901733da0d7fe197b10d0591e7cd0e7544ac14148a169022',
+        '3c9934c7f0723951518db019b5505f17c580745280b5a9283519a0c6f73c3307',
+        '1e447978bb75eab525d188c3f7b6f293342f4b580fb97c832e91ee5a2971e15f',
+        '2c6c7d3a7b6058958eaa980aaef3bba105ebbd23eebd2de06f2888de5a090fb9',
+        'a90bd8f8f37342cc36345feb21bbc1801b5b3710d541c8b4908d3d7004d6050f'
+    ]
+
+    assert hashes == expected_hashes

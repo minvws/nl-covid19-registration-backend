@@ -3,6 +3,7 @@ import json
 import argparse
 import csv
 import io
+from hashlib import sha256
 from datetime import datetime, timedelta
 from subprocess import PIPE, Popen  # nosec: import-subprocess
 from typing import List
@@ -380,10 +381,12 @@ class ExportResultVaccination:
     def __init__(
             self,
             vaccination_id: int,
-            file_line_number: int
+            file_line_number: int,
+            sh256: str,
     ):
         self.vaccination_id = vaccination_id
         self.file_line_number = file_line_number
+        self.sh256 = sh256
 
 
 # pylint: disable=too-few-public-methods
@@ -397,6 +400,15 @@ class ExportResult:
         self.csv_content = csv_content
         self.export_vaccinations = export_vaccinations
         self.total_rows = total_rows
+
+
+class Writer:
+    def __init__(self, *outs):
+        self.outs = outs
+
+    def write(self, row_str):
+        for lambda_f in self.outs:
+            lambda_f(row_str)
 
 
 class Exporter:  # pylint: disable=too-many-instance-attributes
@@ -414,6 +426,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         self.bsn_service = mybsn_service
         self.vaccination_batch_collection = vaccination_batch_collection
         self.postcode2_service = mypostcode2_service
+        self.hashes = {}
         self.log_values = []
         self._db = None
 
@@ -422,6 +435,11 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         if self._db is None:
             self._db = DatabaseService()
         return self._db
+
+    @staticmethod
+    def add_hash_key_value_pair(hashes_dict: dict, hashable_str: str):
+        formatted_str = hashable_str.strip('\r\n').encode()
+        hashes_dict[len(hashes_dict)] = sha256(formatted_str).hexdigest()
 
     # pylint: disable=too-many-locals
     def export(self, myexported_at, dpv210, zkvi_dossier
@@ -433,12 +451,15 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         exported records
         """
         csvfile = io.StringIO()
-        csvwriter = csv.writer(csvfile, delimiter=';')
+        wrapper = Writer(
+            csvfile.write,
+            lambda csv_row_str: self.add_hash_key_value_pair(self.hashes, csv_row_str)
+        )
+        csvwriter = csv.writer(wrapper, delimiter=';')
+
         export_vaccinations = []
         amount = 0
-
         rows = self.db.execute_query(ExportRow.sql(dpv210, zkvi_dossier))
-
         for row_data in rows:
             try:
                 row = ExportRow(
@@ -458,9 +479,11 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
                     continue
                 if row.requires_audit_log():
                     self.log_values.append(row.get_log_values())
-                csvwriter.writerow(row.get_csv_row(dpv210))
+
+                csv_row = row.get_csv_row(dpv210)
+                csvwriter.writerow(csv_row)
                 amount += 1
-                export_vaccinations.append(ExportResultVaccination(row.get_id(), amount))
+                export_vaccinations.append(ExportResultVaccination(row.get_id(), amount, self.hashes[amount - 1]))
             except Exception as error:  # pylint: disable=broad-except
                 error_string = str(error)
                 if len(error_string) > 512:
@@ -487,16 +510,16 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         try:
             self.db.execute_query(
                 "prepare insertexport as "
-                "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator, dpv210) "
-                "VALUES ($1, $2, $3, $4, $5);"
+                "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator, dpv210, sh256) "
+                "VALUES ($1, $2, $3, $4, $5, $6);"
             )
 
-            batch = self.db.create_batch("execute insertexport (%s, %s, %s, %s, %s);")
+            batch = self.db.create_batch("execute insertexport (%s, %s, %s, %s, %s, %s);")
             for vaccination in exported_vaccinations:
                 batch.add_values(
                     value_map=(
                         vaccination.vaccination_id, markexported_at, recipient,
-                        initiator, "true" if is_dpv_210 else "false"
+                        initiator, "true" if is_dpv_210 else "false", vaccination.sh256
                     ),
                 )
             self.db.execute_batch(batch)

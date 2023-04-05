@@ -253,6 +253,7 @@ if __name__ == '__main__':
     parser.add_argument('-r', '--region', help='Region', default=None, type=str, required=False)
     parser.add_argument('-I', '--identification', help='Type of identification', default=None, type=str, required=False)
     parser.add_argument('-R', '--registrant', help='Email of the registrant', default=None, type=str, required=False)
+    parser.add_argument('--cims_id', help='CIMS id', default=None, type=str, required=False)
     parser.add_argument('-t', '--createdat', help='Created at timestamp', default=None, type=str, required=False)
     parser.add_argument('-T', '--updatedat', help='Updated at timestamp', default=None, type=str, required=False)
     # Decrypted fields
@@ -312,6 +313,8 @@ if __name__ == '__main__':
         "additional_vaccination": "additional",
         "created_at": "createdat",
         "updated_at": "updatedat",
+        "registrant": "registrant",
+        "cims_id": "cims_id",
     }
     decsearchlist = {
         "date_of_vaccination": "dateofvaccination",
@@ -319,7 +322,6 @@ if __name__ == '__main__':
         "note": "note",
         "surname": "surname",
         "location": "location",
-        "registrant": "registrant",
         "dossier_id": "dossierid",
     }
 
@@ -494,6 +496,8 @@ if __name__ == '__main__':
         "initiator",
         "version",
         "validated",
+        "registrant",
+        "cims_id",
     ]
 
     if checkbsn:
@@ -512,7 +516,6 @@ if __name__ == '__main__':
             'location',
             'bsn_date_of_birth',
             'bsn_surname',
-            'registrant',
             'datetime',
             'rivm_opt_in',
             'doctor_opt_in',
@@ -524,7 +527,6 @@ if __name__ == '__main__':
             'date_of_vaccination',
             'note',
             'location',
-            'registrant',
             'datetime',
             'rivm_opt_in',
             'doctor_opt_in',

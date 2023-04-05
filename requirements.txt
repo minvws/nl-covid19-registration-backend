@@ -8,6 +8,8 @@ asn1crypto==1.5.1
     # via
     #   -r requirements.in
     #   python-pkcs11
+async-timeout==4.0.2
+    # via redis
 attrs==20.3.0
     # via zeep
 build==0.10.0
@@ -38,7 +40,7 @@ pip-tools==6.12.3
     # via -r requirements.in
 platformdirs==3.1.1
     # via zeep
-psycopg2-binary==2.9.5
+psycopg2-binary==2.9.6
     # via -r requirements.in
 pycparser==2.20
     # via cffi
@@ -52,7 +54,7 @@ python-pkcs11==0.7.0
     # via -r requirements.in
 pytz==2021.1
     # via zeep
-redis==4.5.3
+redis==4.5.4
     # via -r requirements.in
 requests==2.28.2
     # via

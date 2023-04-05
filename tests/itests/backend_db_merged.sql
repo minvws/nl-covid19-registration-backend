@@ -7619,8 +7619,19 @@ drop materialized view if exists vw_vaccinations_static cascade;
 drop materialized view if exists vw_vaccinations_today cascade;
 drop materialized view if exists vw_vaccinations_yesterday cascade;
 drop materialized view if exists vw_vaccinations_last_2_days cascade;
-drop materialized view if exists vw_vaccinations_lastweek_days cascade;-- Datum: 22-3-2023
+drop materialized view if exists vw_vaccinations_lastweek_days cascade;
+-- Datum: 22-3-2023
 -- Waarom: Safety region is niet langer nodig:
 -- https://github.com/minvws/nl-covid19-registration-backend/issues/676
 -- Wie: Ruben van der Knaap
 drop table public.savety_region cascade;
+-- Datum: 31-3-2023
+-- Waarom: We willen een kolom waarin de gehele row van een exported vaccinatie in SHA-256 wordt opgeslagen, in de exported table
+-- https://github.com/minvws/nl-covid19-registration-backend/issues/744
+-- Wie: Ruben van der Knaap
+ALTER TABLE public.exported ADD COLUMN sh256 VARCHAR(255) NULL;
+-- Datum: 31-3-2023
+-- Waarom: Vaccine batches table wordt niet meer gebruikt maar bestaat nog wel
+-- https://github.com/minvws/nl-covid19-registration-backend/issues/653
+-- Wie: Ruben van der Knaap
+DROP TABLE public.vaccine_batches;
