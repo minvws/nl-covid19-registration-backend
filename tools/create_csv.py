@@ -510,7 +510,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         try:
             self.db.execute_query(
                 "prepare insertexport as "
-                "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator, dpv210, sh256) "
+                "INSERT INTO exported(vaccinations_id, exported_at, recipient, initiator, dpv210, export_row_sha256) "
                 "VALUES ($1, $2, $3, $4, $5, $6);"
             )
 

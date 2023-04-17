@@ -60,6 +60,9 @@ class Row:
         "initiator",
         "version",
         "validated",
+        "registrant",
+        "cims_id",
+        "export_row_sha256"
     ]
 
     @classmethod
@@ -315,6 +318,7 @@ if __name__ == '__main__':
         "updated_at": "updatedat",
         "registrant": "registrant",
         "cims_id": "cims_id",
+        "export_row_sha256": "export_row_sha256",
     }
     decsearchlist = {
         "date_of_vaccination": "dateofvaccination",
@@ -498,6 +502,7 @@ if __name__ == '__main__':
         "validated",
         "registrant",
         "cims_id",
+        "export_row_sha256",
     ]
 
     if checkbsn:

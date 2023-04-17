@@ -36,7 +36,7 @@ markupsafe==2.1.1
     # via jinja2
 packaging==23.0
     # via build
-pip-tools==6.12.3
+pip-tools==6.13.0
     # via -r requirements.in
 platformdirs==3.1.1
     # via zeep
@@ -44,7 +44,7 @@ psycopg2-binary==2.9.6
     # via -r requirements.in
 pycparser==2.20
     # via cffi
-pycryptodome==3.9.9
+pycryptodome==3.17
     # via -r requirements.in
 pynacl==1.5.0
     # via -r requirements.in

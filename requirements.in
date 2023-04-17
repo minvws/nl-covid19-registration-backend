@@ -19,7 +19,7 @@ tblib==1.7.0
 # Crypto support
 PyNaCl==1.5.0
 python-pkcs11==0.7.0
-pycryptodome==3.9.9
+pycryptodome==3.17
 asn1crypto==1.5.1
 
 

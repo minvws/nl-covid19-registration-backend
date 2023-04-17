@@ -7635,3 +7635,8 @@ ALTER TABLE public.exported ADD COLUMN sh256 VARCHAR(255) NULL;
 -- https://github.com/minvws/nl-covid19-registration-backend/issues/653
 -- Wie: Ruben van der Knaap
 DROP TABLE public.vaccine_batches;
+-- Datum: 06-04-2023
+-- Waarom: Oude naam was niet duidelijk genoeg
+-- https://github.com/minvws/nl-covid19-registration-backend/issues/755
+-- Wie: Ruben van der Knaap
+ALTER TABLE public.exported RENAME COLUMN sh256 TO export_row_sha256;

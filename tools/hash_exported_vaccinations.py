@@ -24,7 +24,8 @@ class ExportedRow(ExportRow):
             "SELECT {}"  # nosec: hardcoded_sql_expressions
             " FROM vaccinations v"
             " WHERE type_of_identification IN ({})"
-            " AND EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id AND dpv210 = {} AND sh256 IS NULL)"
+            " AND EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id "
+            " AND dpv210 = {} AND export_row_sha256 IS NULL)"
             " AND validated = TRUE;".format(
                 ", ".join(cls.table_columns),
                 "'no-opt-in','bescas','sedula','zorgnummer'"
@@ -99,7 +100,7 @@ def main():
     all_exports = exported_result + exported_result_210 + exported_result_161
 
     db_service = DatabaseService()
-    batch = db_service.create_batch('UPDATE exported SET sh256 = %s where vaccinations_id = %s;')
+    batch = db_service.create_batch('UPDATE exported SET export_row_sha256 = %s where vaccinations_id = %s;')
     for export in all_exports:
         batch.add_values((export.sh256, export.vaccination_id))
     db_service.execute_batch(batch)
