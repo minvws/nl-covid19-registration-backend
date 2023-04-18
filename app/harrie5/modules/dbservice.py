@@ -1,6 +1,6 @@
 from typing import Union, Tuple, List
 import logging
-import psycopg2
+import psycopg2.extras
 from app.harrie5.config import config as default_config
 
 

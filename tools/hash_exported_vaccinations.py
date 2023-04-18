@@ -26,7 +26,7 @@ class ExportedRow(ExportRow):
             " WHERE type_of_identification IN ({})"
             " AND EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id "
             " AND dpv210 = {} AND export_row_sha256 IS NULL)"
-            " AND validated = TRUE;".format(
+            " AND validated = TRUE LIMIT 1000;".format(
                 ", ".join(cls.table_columns),
                 "'no-opt-in','bescas','sedula','zorgnummer'"
                 if dpv210
@@ -34,6 +34,29 @@ class ExportedRow(ExportRow):
                 "true" if dpv210 else "false",
             )
         )
+
+
+def create_exports(exporter):
+    exported_result_210 = exporter.update_export(dpv210=True, zkvi_dossier=False)
+    exported_result_161 = exporter.update_export(dpv210=False, zkvi_dossier=True)
+    exported_result = exporter.update_export(dpv210=False, zkvi_dossier=False)
+
+    return exported_result + exported_result_210 + exported_result_161
+
+
+def update_hashes(exports, db_service):
+    count = 0
+    for export in exports:
+        try:
+            query = "UPDATE exported SET export_row_sha256 = %s WHERE vaccinations_id = %s;"
+            db_service.execute_query(query, value_map=(export.sh256, export.vaccination_id))
+            count += 1
+        except Exception as error:  # pylint: disable=broad-except
+            logging.warning(
+                "Failed to update export_row_sha256 for vaccination_id: %i. Error: %s", export.vaccination_id, error
+            )
+
+    return count
 
 
 class RedoExporter(Exporter):
@@ -79,7 +102,7 @@ class RedoExporter(Exporter):
         return export_vaccinations
 
 
-def main():
+def main():  # pylint: disable=too-many-locals
     parser = argparse.ArgumentParser(prog='Create CSV export')
     parser.add_argument(
         '-c', '--config', help='Configuration file', default='harrie5.conf', type=argparse.FileType('r')
@@ -93,17 +116,12 @@ def main():
     box = nacl.secret.SecretBox(key.encode(), encoder=Base64Encoder)
 
     exporter = RedoExporter(box, first_ever, BSNOpvragenService(), VaccinationBatchService(), Postcode2Service())
-
-    exported_result_210 = exporter.update_export(dpv210=True, zkvi_dossier=False)
-    exported_result_161 = exporter.update_export(dpv210=False, zkvi_dossier=True)
-    exported_result = exporter.update_export(dpv210=False, zkvi_dossier=False)
-    all_exports = exported_result + exported_result_210 + exported_result_161
-
     db_service = DatabaseService()
-    batch = db_service.create_batch('UPDATE exported SET export_row_sha256 = %s where vaccinations_id = %s;')
-    for export in all_exports:
-        batch.add_values((export.sh256, export.vaccination_id))
-    db_service.execute_batch(batch)
+
+    updated = -1
+    while updated != 0:
+        all_exports = create_exports(exporter)
+        updated = update_hashes(all_exports, db_service)
 
 
 if __name__ == '__main__':
