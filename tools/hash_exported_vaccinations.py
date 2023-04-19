@@ -44,17 +44,24 @@ def create_exports(exporter):
     return exported_result + exported_result_210 + exported_result_161
 
 
+def set_export_row_sha256_empty_str(db_service, vaccination_id: int):
+    logging.warning("Setting the export_row_sha256 for vaccination_id=%s to an empty string", vaccination_id)
+    query = "UPDATE exported SET export_row_sha256 = '' WHERE vaccinations_id = %s;"
+    db_service.execute_query(query, value_map=(vaccination_id,))
+
+
 def update_hashes(exports, db_service):
     count = 0
     for export in exports:
+        count += 1
         try:
             query = "UPDATE exported SET export_row_sha256 = %s WHERE vaccinations_id = %s;"
             db_service.execute_query(query, value_map=(export.sh256, export.vaccination_id))
-            count += 1
         except Exception as error:  # pylint: disable=broad-except
             logging.warning(
                 "Failed to update export_row_sha256 for vaccination_id: %i. Error: %s", export.vaccination_id, error
             )
+            set_export_row_sha256_empty_str(db_service, export.vaccination_id)
 
     return count
 
@@ -98,6 +105,7 @@ class RedoExporter(Exporter):
                 if len(error_string) > 512:
                     error_string = error_string[:512] + "..."
                 logging.warning("could not export vaccination with id %s: %s", row_data[0], error_string)
+                set_export_row_sha256_empty_str(self._db, row_data[0])
 
         return export_vaccinations
 
