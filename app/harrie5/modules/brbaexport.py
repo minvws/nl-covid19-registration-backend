@@ -18,7 +18,7 @@ class BrBaExport(DBThread):
     def __init__(
         self, cls: DatabaseCollection, error_queue: Union[queue.Queue, None], in_queue: Union[queue.Queue, None] = None
     ):
-        super().__init__(None)
+        super().__init__(in_queue=None)
         self.in_queue = in_queue
         self.error_queue = error_queue
         self.cls = cls

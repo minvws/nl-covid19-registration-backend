@@ -59,11 +59,31 @@ class DBGet(DBThread):
         while not self.stop_event.is_set():
             try:
                 sql = self.config.sql
-                for (uuid, payload) in self.db.execute_query(sql):
+                result = self.db.execute_query(sql)
+                for (uuid, payload) in result:
                     logging.debug('Processing msg#%s', uuid)
                     message = self.cls(uuid, self.error_queue, payload=payload)
                     logging.debug('Created msg#%s', uuid)
                     self.put_on_out_queue(message)
             except Exception as error:
                 raise Exception('ERROR: Failed to select rows from the vaccinations table') from error
+
             self.sleep(600)
+
+
+class DBGetRedo(DBGet):
+    def run(self):
+        while not self.stop_event.is_set():
+            try:
+                sql = self.config.sql
+                result = self.db.execute_query(sql)
+                for (uuid, payload) in result:
+                    logging.debug('Processing msg#%s', uuid)
+                    message = self.cls(uuid, self.error_queue, payload=payload)
+                    logging.debug('Created msg#%s', uuid)
+                    self.put_on_out_queue(message)
+                while self._out_queue.qsize() > 0:
+                    self.sleep(1)
+                self.stop_event.set()
+            except Exception as error:
+                raise Exception('ERROR: Failed to select rows from the vaccinations table') from error

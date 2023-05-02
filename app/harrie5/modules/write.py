@@ -1,6 +1,8 @@
+import datetime
 import logging
 import json
 import queue
+import traceback
 from typing import Union
 
 import psycopg2
@@ -19,8 +21,11 @@ from app.harrie5.exceptions.duplicatedigest_exception import DuplicateDigestExce
 
 # pylint: disable=too-many-instance-attributes
 class WriteVaccinations(DBThread):
-    def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
-        super().__init__(in_queue, out_queue)
+    def __init__(
+            self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None,
+            out_queue_timeout=None
+    ):
+        super().__init__(in_queue=in_queue, out_queue=out_queue, out_queue_timeout=out_queue_timeout)
         # Get fields that should be stored encrypted
         self.fields = cls.get_fields('write_fields')
         self.app_mode = config['DEFAULT']['app_mode']
@@ -155,6 +160,51 @@ class WriteVaccinations(DBThread):
 
 
 class WriteUpdateVaccinations(WriteVaccinations):
+    def __init__(
+            self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None,
+            out_queue_timeout=None
+    ):
+        self.last_received_at = datetime.datetime.now()
+        super().__init__(cls=cls, in_queue=in_queue, out_queue=out_queue, out_queue_timeout=out_queue_timeout)
+
+    def run(self):
+        while not self.stop_event.is_set():
+            try:
+                message = self.in_queue.get(timeout=self.loop_timeout)
+                if message == 'stop':
+                    self.logging.debug('Stopping')
+                    break
+                self.last_received_at = datetime.datetime.now()
+                self.logging.debug('Processing %s#%s', message.__class__.__name__, message.uuid)
+                try:
+                    message.module_start(self.name)
+                    message.set_processing(self.name)
+                    self.process(message)  # pylint: disable=not-callable
+                    if self.set_finished:
+                        message.set_finished(self.name)
+                    message.module_stop(self.name)
+                    self.put_on_out_queue(message)
+                except DuplicateDigestException as exception:
+                    logging.debug("Creating duplicate digest notification")
+                    self.generate_notification(exception, message)
+                except Exception as exception:  # pylint: disable=broad-except
+                    # This catches almost any thread, when we're debugging, print the stacktrace
+                    logging.debug(traceback.format_exc())
+                    # pylint: disable=line-too-long
+                    self.logging.error(
+                        "An exception occured while processing %s#%s': %s",
+                        message.__class__.__name__,
+                        message.uuid,
+                        str(exception),
+                    )
+                    self.generate_notification(exception, message)
+                finally:
+                    self.in_queue.task_done()
+            except queue.Empty:
+                pass
+            if self.loop_function:
+                self.loop_function()
+
     def process(self, message: Message):
         values = {'version': config['main']['version']}
         logging.debug('msg#%s Get fields', message.uuid)
@@ -235,7 +285,7 @@ class WriteUpdateVaccinations(WriteVaccinations):
 
 class WriteAccountRequests(DBThread):
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
-        super().__init__(in_queue, out_queue)
+        super().__init__(in_queue=in_queue, out_queue=out_queue)
         # Get fields that should be stored encrypted
         self.fields = cls.get_fields('write_fields')
         self.start()
@@ -267,7 +317,7 @@ class WriteAccountRequests(DBThread):
 
 class WriteMetrics(DBThread):
     def __init__(self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None):
-        super().__init__(in_queue, out_queue)
+        super().__init__(in_queue=in_queue, out_queue=out_queue)
         self.cls = cls
         self.start()
 

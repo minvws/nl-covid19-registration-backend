@@ -69,7 +69,7 @@ def update_hashes(exports, db_service):
 class RedoExporter(Exporter):
     def update_export(self, dpv210, zkvi_dossier) -> List[ExportResultVaccination]:
         """
-        Calculate the sh256 for all previously exported vaccinations that don't have this value yet
+        Calculate the sha-256 for all previously exported vaccinations that don't have this value yet
 
         Returns a list of vaccination objects: vaccination_id, sh256, line_number
         """

@@ -23,7 +23,8 @@ class HarrieThread(threading.Thread):
 
     # pylint: disable=too-many-arguments, line-too-long
     def __init__(
-        self, in_queue=None, out_queue=None, loop_function=None, loop_timeout=None, set_finished=True, error_queue=None
+        self, in_queue=None, out_queue=None, loop_function=None, loop_timeout=None, set_finished=True, error_queue=None,
+        out_queue_timeout=None
     ):
         super().__init__(daemon=True)
         self._constructarrgs = [in_queue, out_queue]
@@ -37,6 +38,7 @@ class HarrieThread(threading.Thread):
         self.loop_timeout = loop_timeout if loop_function else None
         self.set_finished = set_finished
         self.error_queue = error_queue
+        self.out_queue_timeout = out_queue_timeout
         self.interval = 1
         self.sleep_cond = threading.Condition()
 
@@ -138,8 +140,8 @@ class HarrieThread(threading.Thread):
 
 
 class DBThread(HarrieThread):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
         self.dbconfig = config['database']
         self._db: DatabaseService = None
 

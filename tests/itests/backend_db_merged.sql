@@ -7640,3 +7640,8 @@ DROP TABLE public.vaccine_batches;
 -- https://github.com/minvws/nl-covid19-registration-backend/issues/755
 -- Wie: Ruben van der Knaap
 ALTER TABLE public.exported RENAME COLUMN sh256 TO export_row_sha256;
+-- Datum: 26-04-2023
+-- Waarom: Inspection & audit requests moeten verwijdert worden
+-- https://github.com/minvws/nl-rdo-databases/issues/580
+-- Wie: Ruben van der Knaap
+DELETE FROM public.audit_trails WHERE event_code in ('020001', '020002', '020012', '020013', '030001');

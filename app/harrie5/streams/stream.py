@@ -1,8 +1,11 @@
+import datetime
 from threading import Event, Lock
 import time
 import logging
 import signal
 import sys
+
+from app.harrie5.modules.dbget import DBGetRedo
 
 
 class Stream:
@@ -92,3 +95,38 @@ class Stream:
             self.monitor_threads()
             time.sleep(0.5)
         self.reset_signal_handling()
+
+
+class RedoStream(Stream):
+    def __init__(self, threads: list = None, signals: list = None):
+        super().__init__(threads=threads, signals=signals)
+        self.db_get_finished = False
+        self.db_update_finished = False
+
+    def monitor_threads(self):
+        if self.db_get_finished and self.db_update_finished:
+            logging.debug("Redo tool run finished, quitting..")
+            self.stop_event.set()
+            self.final_stop.set()
+        for (name, (thread, (args, kwargs))) in self.threads.items():
+            try:
+                if isinstance(thread, DBGetRedo) and thread.stop_event.is_set():
+                    self.db_get_finished = True
+                if thread.out_queue_timeout:
+                    curr_time_min_timeout = datetime.datetime.now() - datetime.timedelta(seconds=thread.out_queue_timeout)
+                    if thread.last_received_at <= curr_time_min_timeout:
+                        self.db_update_finished = True
+                if self.stop_event.is_set():
+                    break
+                thread.check_timeout(timeout=0.0)
+            except TimeoutError:
+                logging.warning("Dead thread detected: %s", name)
+                if args is not None and kwargs is not None:
+                    new_thread = type(thread)(*args, **kwargs)
+                    new_args = new_thread.__initargs__
+                else:
+                    new_thread = type(thread)()
+                    new_args = (None, None)
+                del thread
+                self.threads[name] = (new_thread, new_args)
+                logging.warning("Thread %s was restarted", name)

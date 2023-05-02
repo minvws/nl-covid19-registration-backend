@@ -19,15 +19,9 @@ _ZOEKPADEN = [
 _NAMESPACE = 'ns0'
 
 _RECOVERABLE_CODES = {
-    "OR01": "Er is een fout opgetreden en deze is \
-            opgepakt door SBV-Z. Probeer het later nog \
-            eens.",
-    "MD01": "De zorgadministratie stelt \
-            meer dan het maximum \
-            aantal vragen per dag aan \
-            een webservice.",
-    "MD02": "De zorgadministratie stelt \
-            vragen te snel achter elkaar",
+    "OR01": "Er is een fout opgetreden en deze is opgepakt door SBV-Z. Probeer het later nog eens.",
+    "MD01": "De zorgadministratie stelt meer dan het maximum aantal vragen per dag aan een webservice.",
+    "MD02": "De zorgadministratie stelt vragen te snel achter elkaar",
 }
 
 
