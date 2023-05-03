@@ -65,7 +65,7 @@ class DatabaseReaderInput(DBThread):
 
         if collection_queue:
             if isinstance(cls, DatabaseCollection):
-                raise Exception("Expected class to be a derrivative of the collection model")
+                raise Exception("Expected class to be a derivative of the collection model")
             if (not hasattr(cls, "row_class")) or (not cls.row_class):
                 raise Exception("Expected a row class to be defined in the collection object")
             self.collection_cls = cls

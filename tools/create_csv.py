@@ -426,7 +426,6 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         self.bsn_service = mybsn_service
         self.vaccination_batch_collection = vaccination_batch_collection
         self.postcode2_service = mypostcode2_service
-        self.hashes = {}
         self.log_values = []
         self._db = None
 
@@ -451,9 +450,10 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         exported records
         """
         csvfile = io.StringIO()
+        hashes = {}
         wrapper = Writer(
             csvfile.write,
-            lambda csv_row_str: self.add_hash_key_value_pair(self.hashes, csv_row_str)
+            lambda csv_row_str: self.add_hash_key_value_pair(hashes, csv_row_str)
         )
         csvwriter = csv.writer(wrapper, delimiter=';')
 
@@ -483,7 +483,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
                 csv_row = row.get_csv_row(dpv210)
                 csvwriter.writerow(csv_row)
                 amount += 1
-                export_vaccinations.append(ExportResultVaccination(row.get_id(), amount, self.hashes[amount - 1]))
+                export_vaccinations.append(ExportResultVaccination(row.get_id(), amount, hashes[amount - 1]))
             except Exception as error:  # pylint: disable=broad-except
                 error_string = str(error)
                 if len(error_string) > 512:

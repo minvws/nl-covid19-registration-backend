@@ -74,14 +74,16 @@ class RedoExporter(Exporter):
         Returns a list of vaccination objects: vaccination_id, sh256, line_number
         """
         csvfile = io.StringIO()
+        hashes = {}
         wrapper = Writer(
             csvfile.write,
-            lambda csv_row_str: self.add_hash_key_value_pair(self.hashes, csv_row_str)
+            lambda csv_row_str: self.add_hash_key_value_pair(hashes, csv_row_str)
         )
         csvwriter = csv.writer(wrapper, delimiter=';')
 
         export_vaccinations = []
         amount = 0
+
         ExportedRow.sql(dpv210, zkvi_dossier)
         rows = self.db.execute_query(ExportedRow.sql(dpv210, zkvi_dossier))
         for row_data in rows:
@@ -99,7 +101,7 @@ class RedoExporter(Exporter):
                 csv_row = row.get_csv_row(dpv210)
                 csvwriter.writerow(csv_row)
                 amount += 1
-                export_vaccinations.append(ExportResultVaccination(row.get_id(), amount, self.hashes[amount - 1]))
+                export_vaccinations.append(ExportResultVaccination(row.get_id(), amount, hashes[amount - 1]))
             except Exception as error:  # pylint: disable=broad-except
                 error_string = str(error)
                 if len(error_string) > 512:
