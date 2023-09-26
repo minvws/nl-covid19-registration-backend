@@ -7,7 +7,7 @@ psycopg2-binary==2.9.6
 # Communication with services
 zeep==4.2.1
 unidecode==1.1.2
-requests==2.29.0
+requests==2.31.0
 requests-file==1.5.1
 
 # Configuration support
@@ -28,4 +28,9 @@ textdistance==4.5.0
 Unidecode==1.1.2
 
 # Redis
-redis==4.5.4
+redis==4.5.5
+
+# ZKVI Export packages
+dict2xml==1.7.3
+reportlab==4.0.4
+pikepdf==8.4.1

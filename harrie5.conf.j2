@@ -68,6 +68,7 @@ test_default_wait = 0.05
 # ZKVI only options
 dossier_salt = {{ app.dossier_salt }}
 dossier_db_key = {{ app.dossier_db_key }}
+dossier_db_key_priv = {{ app.dossier_db_key_priv }}
 
 # Audit key
 audit_db_key = {{ app.audit_db_key }}
@@ -151,8 +152,7 @@ write_fields = external_id, lot_number, vaccine_name, applicator, agb_code,
                selection_criterion, year_of_birth, postal_code_digits,
                first_vaccination, second_vaccination, gender, payload,
                orig_message, city, region, digest, type_of_identification,
-               digest, payload, orig_message, vaccination_location_postal_code_digits,
-               additional_vaccination, booster, vaccination_number, registrant
+               vaccination_location_postal_code_digits, additional_vaccination, booster, vaccination_number, registrant
 
 [VaccinationRedo]
 # Fields that are encrypted in input
