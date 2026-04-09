@@ -60,7 +60,7 @@ class DBGet(DBThread):
             try:
                 sql = self.config.sql
                 result = self.db.execute_query(sql)
-                for (uuid, payload) in result:
+                for uuid, payload in result:
                     logging.debug('Processing msg#%s', uuid)
                     message = self.cls(uuid, self.error_queue, payload=payload)
                     logging.debug('Created msg#%s', uuid)
@@ -77,7 +77,7 @@ class DBGetRedo(DBGet):
             try:
                 sql = self.config.sql
                 result = self.db.execute_query(sql)
-                for (uuid, payload) in result:
+                for uuid, payload in result:
                     logging.debug('Processing msg#%s', uuid)
                     message = self.cls(uuid, self.error_queue, payload=payload)
                     logging.debug('Created msg#%s', uuid)

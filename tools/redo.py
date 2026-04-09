@@ -10,7 +10,6 @@ from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.cli.logevent import LogEvent
 from app.harrie5.modules.dbservice import DatabaseService
 
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Redo selected vaccinations')
 
@@ -45,8 +44,13 @@ if __name__ == "__main__":
     parser.add_argument('-V', '--version', type=str, help='Vaccination version`')
     parser.add_argument('-v', '--vaccinename', help='Vaccine name', default=None, type=str, required=False)
     parser.add_argument('-y', '--year', help='Year of birth', default=None, type=str, required=False)
-    parser.add_argument('--ticket', help="Verwijzing naar een ticket in welk kader de inzage of mutatie wordt gedaan.",
-        default=None, type=str, required=False)
+    parser.add_argument(
+        '--ticket',
+        help="Verwijzing naar een ticket in welk kader de inzage of mutatie wordt gedaan.",
+        default=None,
+        type=str,
+        required=False,
+    )
 
     args = parser.parse_args()
     config.read_file(args.config)
@@ -58,22 +62,24 @@ if __name__ == "__main__":
     logger.setLevel(getattr(logging, config['main']['loglevel'].upper()))
 
     try:
-        dbconfig = DBGetConfig({
-            'external_id': args.external,
-            'lot_number': args.lot,
-            'vaccine_name': args.vaccinename,
-            'applicator': args.applicator,
-            'agb_code': args.agb,
-            'selection_criterion': args.selection,
-            'year_of_birth': args.year,
-            'postal_code_digits': args.postal,
-            'first_vaccination': args.first,
-            'second_vaccination': args.second,
-            'gender': args.gender,
-            'vaccination_location_postal_code_digits': args.locationpostal,
-            'version': args.version,
-            'type_of_identification': args.identtype,
-        })
+        dbconfig = DBGetConfig(
+            {
+                'external_id': args.external,
+                'lot_number': args.lot,
+                'vaccine_name': args.vaccinename,
+                'applicator': args.applicator,
+                'agb_code': args.agb,
+                'selection_criterion': args.selection,
+                'year_of_birth': args.year,
+                'postal_code_digits': args.postal,
+                'first_vaccination': args.first,
+                'second_vaccination': args.second,
+                'gender': args.gender,
+                'vaccination_location_postal_code_digits': args.locationpostal,
+                'version': args.version,
+                'type_of_identification': args.identtype,
+            }
+        )
         stream = start(dbconfig=dbconfig)
 
     finally:

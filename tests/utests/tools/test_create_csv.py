@@ -62,8 +62,7 @@ def read_exported_table(backend_db):
 
 
 def read_audit_table(backend_db):
-    sql = "SELECT user_email, request, event_code, " \
-          "action_code, allowed_admin_view, id, failed FROM audit_trails;"
+    sql = "SELECT user_email, request, event_code, action_code, allowed_admin_view, id, failed FROM audit_trails;"
     with backend_db.cursor(cursor_factory=psycopg2.extras.DictCursor) as curr:
         curr.execute(sql)
         return curr.fetchall()
@@ -77,29 +76,33 @@ def read_vaccinations_table_cims_id(backend_db):
 
 
 def insert_vaccinations(backend_db, identification='bsn'):
-    sql = "INSERT INTO vaccinations (external_id, lot_number, agb_code, payload, year_of_birth, selection_criterion," \
-          " first_vaccination, second_vaccination, additional_vaccination, vaccination_number," \
-          " type_of_identification, vaccine_name, applicator, vaccination_location_postal_code_digits, orig_message," \
-          " validated, booster) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);"
+    sql = (
+        "INSERT INTO vaccinations (external_id, lot_number, agb_code, payload, year_of_birth, selection_criterion,"
+        " first_vaccination, second_vaccination, additional_vaccination, vaccination_number,"
+        " type_of_identification, vaccine_name, applicator, vaccination_location_postal_code_digits, orig_message,"
+        " validated, booster) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);"
+    )
     value_maps = [
         [
             # First Vaccination
             "de32bf95-026b-4a7e-b546-c65367c7f24b",  # external_id
             "EJ6795",  # lot_number
             "123456789",  # agb_code
-            json.dumps({  # payload
-                "ctext": json.dumps(
-                    {
-                        "date_of_vaccination": "2021-02-01",
-                        "bsn": "123456789",
-                        "surname": "de Vries",
-                        "date_of_birth": "2021",
-                        "location": "Duckstad",
-                    }
-                ),
-                "nonce": "bW9jawo=",
-                "keyid": "ZHVtbXk=",
-            }),
+            json.dumps(
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-02-01",
+                            "bsn": "123456789",
+                            "surname": "de Vries",
+                            "date_of_birth": "2021",
+                            "location": "Duckstad",
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk=",
+                }
+            ),
             2021,  # year_of_birth
             1,  # selection_criterion
             datetime.strptime("2021-02-01", "%Y-%m-%d").date(),  # first_vaccination
@@ -119,19 +122,21 @@ def insert_vaccinations(backend_db, identification='bsn'):
             "de32bf95-026b-4a7e-b546-c65367c7f25b",  # external_id
             "EJ6796",  # lot_number
             "987654321",  # agb_code
-            json.dumps({  # payload
-                "ctext":  json.dumps(
-                    {
-                        "date_of_vaccination": "2021-01-12",
-                        "bsn": "111111111",
-                        "surname": "Flodder",
-                        "date_of_birth": "2021",
-                        "location": "Zonnedael",
-                    }
-                ),
-                "nonce": "bW9jawo=",
-                "keyid": "ZHVtbXk=",
-            }),
+            json.dumps(
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-12",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael",
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk=",
+                }
+            ),
             2021,  # year_of_birth
             2,  # selection_criterion
             None,  # first_vaccination
@@ -151,19 +156,21 @@ def insert_vaccinations(backend_db, identification='bsn'):
             "de32bf95-026b-4a7e-b546-c65367c7f26b",  # external_id
             "EM0477",  # lot_number
             "987654321",  # agb_code
-            json.dumps({  # payload
-                "ctext":  json.dumps(
-                    {
-                        "date_of_vaccination": "2021-01-12",
-                        "bsn": "111111111",
-                        "surname": "Flodder",
-                        "date_of_birth": "2021",
-                        "location": "Zonnedael",
-                    }
-                ),
-                "nonce": "bW9jawo=",
-                "keyid": "ZHVtbXk=",
-            }),
+            json.dumps(
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-12",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael",
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk=",
+                }
+            ),
             2021,  # year_of_birth
             2,  # selection_criterion
             None,  # first_vaccination
@@ -183,19 +190,21 @@ def insert_vaccinations(backend_db, identification='bsn'):
             "de32bf95-026b-4a7e-b546-c65367c7f27b",  # external_id
             "EJ6134",  # lot_number
             "987654321",  # agb_code
-            json.dumps({  # payload
-                "ctext":  json.dumps(
-                    {
-                        "date_of_vaccination": "2021-01-18",
-                        "bsn": "111111111",
-                        "surname": "Flodder",
-                        "date_of_birth": "2021",
-                        "location": "Zonnedael",
-                    }
-                ),
-                "nonce": "bW9jawo=",
-                "keyid": "ZHVtbXk=",
-            }),
+            json.dumps(
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-18",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael",
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk=",
+                }
+            ),
             2021,  # year_of_birth
             2,  # selection_criterion
             None,  # first_vaccination
@@ -215,19 +224,21 @@ def insert_vaccinations(backend_db, identification='bsn'):
             "de32bf95-026b-4a7e-b546-c65367c7f28b",  # external_id
             "300042698",  # lot_number
             "987654321",  # agb_code
-            json.dumps({  # payload
-                "ctext":  json.dumps(
-                    {
-                        "date_of_vaccination": "2021-01-18",
-                        "bsn": "111111111",
-                        "surname": "Flodder",
-                        "date_of_birth": "1971-12-31",
-                        "location": "Zonnedael",
-                    }
-                ),
-                "nonce": "bW9jawo=",
-                "keyid": "ZHVtbXk=",
-            }),
+            json.dumps(
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-18",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "1971-12-31",
+                            "location": "Zonnedael",
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk=",
+                }
+            ),
             2021,  # year_of_birth
             2,  # selection_criterion
             None,  # first_vaccination
@@ -247,19 +258,21 @@ def insert_vaccinations(backend_db, identification='bsn'):
             "de32bf95-026b-4a7e-b546-c65367c7f29b",  # external_id
             "EJ6788",  # lot_number
             "987654321",  # agb_code
-            json.dumps({  # payload
-                "ctext": json.dumps(
-                    {
-                        "date_of_vaccination": "2021-01-18",
-                        "bsn": "111111111",
-                        "surname": "Flodder",
-                        "date_of_birth": "2021",
-                        "location": "Zonnedael",
-                    }
-                ),
-                "nonce": "bW9jawo=",
-                "keyid": "ZHVtbXk=",
-            }),
+            json.dumps(
+                {  # payload
+                    "ctext": json.dumps(
+                        {
+                            "date_of_vaccination": "2021-01-18",
+                            "bsn": "111111111",
+                            "surname": "Flodder",
+                            "date_of_birth": "2021",
+                            "location": "Zonnedael",
+                        }
+                    ),
+                    "nonce": "bW9jawo=",
+                    "keyid": "ZHVtbXk=",
+                }
+            ),
             2021,  # year_of_birth
             2,  # selection_criterion
             None,  # first_vaccination
@@ -273,7 +286,7 @@ def insert_vaccinations(backend_db, identification='bsn'):
             json.dumps({}),  # orig_message,
             True,  # validated
             None,  # booster
-        ]
+        ],
     ]
 
     with backend_db.cursor(cursor_factory=psycopg2.extras.DictCursor) as curr:
@@ -283,7 +296,7 @@ def insert_vaccinations(backend_db, identification='bsn'):
 
 
 @pytest.fixture
-def exporter():    # pylint: disable=redefined-outer-name
+def exporter():  # pylint: disable=redefined-outer-name
     dut.plugins = MockPlugins({'bsn_transform': MockTransformer({"date_of_birth": "1970-01-01"})})
     mock_box = MockBox()
     mock_bsn = MockBSNOpvragenService()
@@ -368,16 +381,20 @@ ux0zgLEqrs60sQKgD2oJRN6HcJZwvgK/p+Hl6nnNM4cZxThHPkvh
 
 
 # pylint: disable=unused-argument
-def test_export(exporter, backend_db, mocker, clear_vaccinations_table, clear_audits_table):    # pylint: disable=redefined-outer-name
+def test_export(
+    exporter, backend_db, mocker, clear_vaccinations_table, clear_audits_table
+):  # pylint: disable=redefined-outer-name
     insert_vaccinations(backend_db)
 
     # @TODO: Get this to work with the MockBox instead of patching
     mocker.patch('tools.create_csv.ExportRow._encrypt', return_value=json.dumps({}))
 
-    exported_res = exporter.export(
-        datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False, False
+    exported_res = exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False, False)
+    data, export_vaccinations, total_rows = (
+        exported_res.csv_content,
+        exported_res.export_vaccinations,
+        exported_res.total_rows,
     )
-    data, export_vaccinations, total_rows = exported_res.csv_content, exported_res.export_vaccinations, exported_res.total_rows
 
     expected_data = (
         "Header;CIMS-2.0;B0001;197001010000;5\n"
@@ -410,7 +427,12 @@ def test_export(exporter, backend_db, mocker, clear_vaccinations_table, clear_au
 
     # 'None' is a broken vaccination entry so it's correct it won't be updated
     assert read_vaccinations_table_cims_id(backend_db) == [
-        [None], ['somefile;1'], ['somefile;2'], ['somefile;3'], ['somefile;4'], ['somefile;5']
+        [None],
+        ['somefile;1'],
+        ['somefile;2'],
+        ['somefile;3'],
+        ['somefile;4'],
+        ['somefile;5'],
     ]
 
     audits = read_audit_table(backend_db)
@@ -419,18 +441,16 @@ def test_export(exporter, backend_db, mocker, clear_vaccinations_table, clear_au
         ['automated export', '{}', '050001', 'READ', True, 2, False],
         ['automated export', '{}', '050001', 'READ', True, 3, False],
         ['automated export', '{}', '050001', 'READ', True, 4, False],
-        ['automated export', '{}', '050001', 'READ', True, 5, False]
+        ['automated export', '{}', '050001', 'READ', True, 5, False],
     ]
     assert len(audits) == 5
 
 
 # pylint: disable=unused-argument
-def test_export210(exporter, backend_db, clear_vaccinations_table):    # pylint: disable=redefined-outer-name
+def test_export210(exporter, backend_db, clear_vaccinations_table):  # pylint: disable=redefined-outer-name
     insert_vaccinations(backend_db, 'no-opt-in')
 
-    exported_res = exporter.export(
-        datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True, False
-    )
+    exported_res = exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), True, False)
     data, _, total_rows = exported_res.csv_content, exported_res.export_vaccinations, exported_res.total_rows
 
     expected_data = (
@@ -474,7 +494,7 @@ def test_mark(exporter, backend_db, clear_vaccinations_table):
     ]
 
 
-def test_encrypt(cert_file, key_file):    # pylint: disable=redefined-outer-name
+def test_encrypt(cert_file, key_file):  # pylint: disable=redefined-outer-name
     test_data = "The quick brown fox jumps over the lazy cat."
 
     result = dut.encrypt(test_data, cert_file.name)
@@ -483,15 +503,15 @@ def test_encrypt(cert_file, key_file):    # pylint: disable=redefined-outer-name
     assert test_data == decrypted_data
 
 
-def test_hash(exporter, backend_db, mocker, clear_vaccinations_table, clear_audits_table):  # pylint: disable=redefined-outer-name
+def test_hash(
+    exporter, backend_db, mocker, clear_vaccinations_table, clear_audits_table
+):  # pylint: disable=redefined-outer-name
     insert_vaccinations(backend_db)
 
     # @TODO: Get this to work with the MockBox instead of patching
     mocker.patch('tools.create_csv.ExportRow._encrypt', return_value=json.dumps({}))
 
-    exported_res = exporter.export(
-        datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False, False
-    )
+    exported_res = exporter.export(datetime.utcfromtimestamp(0).replace(tzinfo=pytz.timezone("UTC")), False, False)
 
     hashes = [vaccination.sh256 for vaccination in exported_res.export_vaccinations]
     expected_hashes = [
@@ -499,7 +519,7 @@ def test_hash(exporter, backend_db, mocker, clear_vaccinations_table, clear_audi
         '3c9934c7f0723951518db019b5505f17c580745280b5a9283519a0c6f73c3307',
         '1e447978bb75eab525d188c3f7b6f293342f4b580fb97c832e91ee5a2971e15f',
         '2c6c7d3a7b6058958eaa980aaef3bba105ebbd23eebd2de06f2888de5a090fb9',
-        'a90bd8f8f37342cc36345feb21bbc1801b5b3710d541c8b4908d3d7004d6050f'
+        'a90bd8f8f37342cc36345feb21bbc1801b5b3710d541c8b4908d3d7004d6050f',
     ]
 
     assert hashes == expected_hashes

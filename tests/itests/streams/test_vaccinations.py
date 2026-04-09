@@ -103,8 +103,14 @@ def vaccination_requests(bsn, admin, backend_db):  # pylint: disable=redefined-o
     vac_1 = create_vaccination_request(admin, bsn)
     vac_2 = create_vaccination_request(admin, date_of_vaccination="2022-06-09", type="no-opt-in")
     vac_3 = create_vaccination_request(admin, bsn, date_of_vaccination="2023-01-01", type="bescas", location="BO")
-    vac_4 = create_vaccination_request(admin, date_of_vaccination="2023-07-07", island_code="3001", sedula="123456789",
-                                       type='sedula', zorgnummer="1234")
+    vac_4 = create_vaccination_request(
+        admin,
+        date_of_vaccination="2023-07-07",
+        island_code="3001",
+        sedula="123456789",
+        type='sedula',
+        zorgnummer="1234",
+    )
     vac_5 = create_vaccination_request(admin, bsn, date_of_vaccination="2024-01-01", vaccination_number="3")
 
     requests = [vac_1, vac_2, vac_3, vac_4, vac_5]
@@ -240,8 +246,15 @@ def read_sql(backend_db, table):
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
 def test_brba_vaccination(
-        vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, subtests,
-        patch_bsn_service  # pylint: disable=unused-argument
+    vaccination_requests,
+    backend_db,
+    admin,
+    harrie4_session,
+    wait,
+    client_key,
+    caplog,
+    subtests,
+    patch_bsn_service,  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_mode']
@@ -362,8 +375,15 @@ def test_brba_vaccination(
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
 def test_zkvi_vaccination(
-        vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, subtests,
-        patch_bsn_service  # pylint: disable=unused-argument
+    vaccination_requests,
+    backend_db,
+    admin,
+    harrie4_session,
+    wait,
+    client_key,
+    caplog,
+    subtests,
+    patch_bsn_service,  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_mode']
@@ -484,8 +504,16 @@ def test_zkvi_vaccination(
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
 def test_zkvi_dossier_vaccination(
-        mocker, vaccination_requests, backend_db, admin, harrie4_session, wait, client_key, caplog, bsn,
-        patch_bsn_service  # pylint: disable=unused-argument
+    mocker,
+    vaccination_requests,
+    backend_db,
+    admin,
+    harrie4_session,
+    wait,
+    client_key,
+    caplog,
+    bsn,
+    patch_bsn_service,  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_mode']
@@ -891,8 +919,14 @@ def test_writing_failed(vaccination_requests, backend_db, admin, harrie4_session
 
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name, cell-var-from-loop
 def test_duplicate_vaccination(
-        vaccination_requests_duplicates, backend_db, harrie4_session, wait, client_key,
-        caplog, subtests, patch_bsn_service  # pylint: disable=unused-argument
+    vaccination_requests_duplicates,
+    backend_db,
+    harrie4_session,
+    wait,
+    client_key,
+    caplog,
+    subtests,
+    patch_bsn_service,  # pylint: disable=unused-argument
 ):
     caplog.set_level(logging.DEBUG)
     orig_mode = config['DEFAULT']['app_mode']
@@ -993,7 +1027,7 @@ def test_duplicate_vaccination(
 # pylint: disable=redefined-outer-name, too-many-arguments, too-many-statements, too-many-locals, line-too-long, invalid-name
 def test_update_zkvi_dossier_vaccination(
     backend_db, admin, wait, vaccination_requests, subtests, caplog, harrie4_session, client_key
- ):
+):
     caplog.set_level(logging.DEBUG)
     config['DEFAULT']['app_mode'] = "BRBA"
     vaccination_request = vaccination_requests[0]

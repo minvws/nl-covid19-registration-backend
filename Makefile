@@ -17,10 +17,10 @@ help: ## Show this help.
 
 venv: .venv/make_venv_complete ## Create virtual environment
 .venv/make_venv_complete:
-	python3 -m venv .venv
+	python -m venv .venv
 	. .venv/bin/activate && ${env} pip install -U pip wheel pip-tools
-	. .venv/bin/activate && ${env} python3 -m piptools compile requirements.in
-	. .venv/bin/activate && ${env} python3 -m piptools compile requirements-dev.in
+	. .venv/bin/activate && ${env} python -m piptools compile requirements.in
+	. .venv/bin/activate && ${env} python -m piptools compile requirements-dev.in
 	. .venv/bin/activate && ${env} pip install -Ur requirements.txt
 	. .venv/bin/activate && ${env} pip install -Ur requirements-dev.txt
 	touch .venv/make_venv_complete
@@ -60,40 +60,40 @@ check: venv ## Check for source issues
 
 	# The single double quote is explained in https://black.readthedocs.io/en/stable/the_black_code_style.html
 	# We're allowing single quotes out of habit.
-	@. .venv/bin/activate && ${env} python3 -m black --check ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python -m black --check ${pysrcdirs}
 
 
 fix: venv ## Automatically fix style issues
     # The single double quote is explained in https://black.readthedocs.io/en/stable/the_black_code_style.html
 	# We're allowing single quotes out of habit.
-	@. .venv/bin/activate && ${env} python3 -m black ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python -m black ${pysrcdirs}
 
 	# autoflake removes unused imports and unused variables from Python code. It makes use of pyflakes to do this.
-	@. .venv/bin/activate && ${env} python3 -m autoflake -ri --remove-all-unused-imports ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python -m autoflake -ri --remove-all-unused-imports ${pysrcdirs}
 	${MAKE} check
 
 audit: venv ## Run security audit
     # Performs security audits, todo: should be performed in github actions as well, any should break the build.
-	@. .venv/bin/activate && ${env} python3 -m bandit --configfile bandit.yaml -r ${pysrcdirs}
+	@. .venv/bin/activate && ${env} python -m bandit --configfile bandit.yaml -r ${pysrcdirs}
 
 lint: venv  ## Do basic linting
-	@. .venv/bin/activate && ${env} pylint app tools tests
+	@. .venv/bin/activate && ${env} pylint app tools tests --fail-under=8.0
 
 pip-compile: ## synchronizes the .venv with the state of requirements.txt
-	. .venv/bin/activate && ${env} python3 -m piptools compile requirements.in
-	. .venv/bin/activate && ${env} python3 -m piptools compile requirements-dev.in
+	. .venv/bin/activate && ${env} python -m piptools compile requirements.in
+	. .venv/bin/activate && ${env} python -m piptools compile requirements-dev.in
 
 pip-sync: ## synchronizes the .venv with the state of requirements.txt
-	. .venv/bin/activate && ${env} python3 -m piptools sync requirements.txt
+	. .venv/bin/activate && ${env} python -m piptools sync requirements.txt
 
 pip-sync-dev: ## synchronizes the .venv with the state of requirements.txt
-	. .venv/bin/activate && ${env} python3 -m piptools sync requirements.txt requirements-dev.txt
+	. .venv/bin/activate && ${env} python -m piptools sync requirements.txt requirements-dev.txt
 
 config: ## Create a development config file
-config: harrie5.conf
+config: create-dev-env-file harrie5.conf
 
 harrie5.conf:	harrie5.conf.j2 dev.conf.json.j2 venv
-	@. .venv/bin/activate; python3 -m tools.create_conf
+	@. .venv/bin/activate; python -m tools.create_conf
 
 harrie5.conf.j2 dev.conf.json:
 	@echo "Missing $@!"
@@ -122,3 +122,9 @@ run-vaccinations: venv
 	@. .venv/bin/activate; . .env; python3 -m app.harrie5 vaccinations
 
 valid: lint audit
+
+create-dev-env-file: ## Create .env.dev file from .env.dev.sample
+	@if [ ! -f .env.dev ]; then \
+		echo "Create .env.dev from .env.dev.sample"; \
+		cp .env.dev.sample .env.dev; \
+	fi

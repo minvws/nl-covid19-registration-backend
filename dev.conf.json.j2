@@ -2,7 +2,7 @@
   "env": "dev",
   "software_run_dir": "",
   "app": {
-	"app_name": "Harrie5"
+	"app_name": "Harrie5",
 	"app_mode": "ZKVI",
 	"app_env": "development",
     "salt": "XXXX",
@@ -26,8 +26,8 @@
     "db": {
       "host": "{{ environ.DB_HOST|default('localhost') }}",
       "port": {{ environ.DB_PORT|default('5433') }},
-      "username": "{{ environ.DB_USERNAME|default('zeiko') }}",
-      "password": "{{ environ.DB_PASSWORD|default('zeiko') }}",
+      "username": "{{ environ.DB_USERNAME }}",
+      "password": "{{ environ.DB_PASSWORD }}",
       "database": "{{ environ.DB_NAME|default('backend_db') }}",
       "sslmode": false,
       "ssl_root_cert": null,

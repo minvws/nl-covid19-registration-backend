@@ -27,7 +27,6 @@ from app.harrie5.modules.write import WriteVaccinations
 
 from ...utils.regexmatcher import RegexMatcher
 
-
 AESKEY = b'kZXbqaiNff2SGmal+FmHbzDHg22nZm8VM5PSiVZgk98='
 IV = b'7kO9C18UtW7v1kQqqsy1bg=='
 AES_VALUE = AES.new(b64decode(AESKEY), AES.MODE_CBC, b64decode(IV))

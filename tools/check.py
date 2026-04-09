@@ -62,7 +62,7 @@ class Row:
         "validated",
         "registrant",
         "cims_id",
-        "export_row_sha256"
+        "export_row_sha256",
     ]
 
     @classmethod
@@ -139,7 +139,7 @@ class Query:
     def export(self, mysearch, myamount, is_exported):
         rows = []
 
-        (mysql, mysearch) = Row.sql(mysearch, myamount, is_exported)
+        mysql, mysearch = Row.sql(mysearch, myamount, is_exported)
         values = tuple(mysearch.values())
 
         results = self.db_service.execute_query(mysql, value_map=values)
@@ -163,7 +163,7 @@ class Query:
             "user": getpass.getuser(),
             "activity_code": "{},Harrie-5,{},'{}'".format(oid, event_code, "aanvullen geboortejaar + postcode4"),
             "activity": "Reparatieslag, aanvulling van data",
-            "user_role":  config['Logging']['user_role'],
+            "user_role": config['Logging']['user_role'],
             "source": f"{config['DEFAULT']['app_env']}/{config['DEFAULT']['app_name']}",
             "authorization": "VPN+SSH-login",
             "consent_profile": "Noodknop",
@@ -277,8 +277,13 @@ if __name__ == '__main__':
     parser.add_argument('-S', '--surname', help='Surname (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-L', '--location', help='Location (decrypted)', default=None, type=str, required=False)
     parser.add_argument('-D', '--dossierid', help='Dossier ID (decrypted)', default=None, type=str, required=False)
-    parser.add_argument('--ticket', help="Verwijzing naar een ticket in welk kader de inzage of mutatie wordt gedaan.",
-        default=None, type=str, required=False)
+    parser.add_argument(
+        '--ticket',
+        help="Verwijzing naar een ticket in welk kader de inzage of mutatie wordt gedaan.",
+        default=None,
+        type=str,
+        required=False,
+    )
 
     args = parser.parse_args()
     config.read_file(args.config)  # Load configuration file into the global configuration object

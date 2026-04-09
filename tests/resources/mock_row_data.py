@@ -240,5 +240,5 @@ mock_vaccinebatches_data = [
         "lot_number": "ABW0018",
         "entry_date": "2021-03-15",
         "expiration_date": "2021-07-31",
-    }
+    },
 ]

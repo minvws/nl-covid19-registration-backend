@@ -26,9 +26,16 @@ Important notes
 ```bash
 make setup
 ```
+
 For MacOS, in harrie5.conf:
 * update the openssl_bin to the homebrew
 * update the hsm_pkcs_module and yubi_pkcs_module to the homebrew variant 
+
+## Create a development config file
+
+```bash
+make create-dev-env-file
+```
 
 ## Unit testing
 To start testing you need to make sure pytest and testcontainers have been installed (defined in requirements-dev.txt, use `make requirements-dev`). In order to start testing you 
@@ -142,3 +149,10 @@ Saving data object
 
 Step 2: Copy said public key to nl-covid19-registration-web
 
+## Licensing
+
+The source code of this NL COVID19 Registration WEB Portal is released under the [EUPL license](./LICENSES/EUPL-1.2.txt).
+The documentation is released under the [CC0 license](./LICENSES/CC0-1.0.txt).
+The EUPL 1.2 and the CC0 do not apply to photos, videos, infographics, fonts or other forms of media.
+
+Please see the [REUSE.toml](./REUSE.toml) file for more details, which follows the [Reuse specfication](https://reuse.software/spec/).

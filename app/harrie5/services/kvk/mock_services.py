@@ -4,6 +4,7 @@ from typing import Dict, Any, Union
 
 from app.harrie5.services.kvk import KvKOphalenInschrijvingService
 
+
 # pylint: disable=too-few-public-methods
 class ServiceMock:
     def __init__(self, mock_path: str):

@@ -22,8 +22,11 @@ from app.harrie5.exceptions.duplicatedigest_exception import DuplicateDigestExce
 # pylint: disable=too-many-instance-attributes
 class WriteVaccinations(DBThread):
     def __init__(
-            self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None,
-            out_queue_timeout=None
+        self,
+        cls: Message,
+        in_queue: Union[queue.Queue, None],
+        out_queue: Union[queue.Queue, None] = None,
+        out_queue_timeout=None,
     ):
         super().__init__(in_queue=in_queue, out_queue=out_queue, out_queue_timeout=out_queue_timeout)
         # Get fields that should be stored encrypted
@@ -161,8 +164,11 @@ class WriteVaccinations(DBThread):
 
 class WriteUpdateVaccinations(WriteVaccinations):
     def __init__(
-            self, cls: Message, in_queue: Union[queue.Queue, None], out_queue: Union[queue.Queue, None] = None,
-            out_queue_timeout=None
+        self,
+        cls: Message,
+        in_queue: Union[queue.Queue, None],
+        out_queue: Union[queue.Queue, None] = None,
+        out_queue_timeout=None,
     ):
         self.last_received_at = datetime.datetime.now()
         super().__init__(cls=cls, in_queue=in_queue, out_queue=out_queue, out_queue_timeout=out_queue_timeout)
@@ -257,13 +263,15 @@ class WriteUpdateVaccinations(WriteVaccinations):
         old_nonce = Base64Encoder.decode(old_vaccination['payload']['nonce'])
         old_decrypted_json = box.decrypt(old_vaccination['payload']['ctext'], old_nonce, encoder=Base64Encoder).decode()
         new_nonce = Base64Encoder.decode(dict_payload_new_vaccination['nonce'])
-        new_decrypted_json = box.decrypt(dict_payload_new_vaccination['ctext'], new_nonce, encoder=Base64Encoder).decode()
+        new_decrypted_json = box.decrypt(
+            dict_payload_new_vaccination['ctext'], new_nonce, encoder=Base64Encoder
+        ).decode()
 
         if keyid != dict_payload_new_vaccination['keyid']:
             logging.debug(
                 'The current encryption key is different from the key that was used to encrypt Vaccination#%s. '
                 'Field changes can not be checked. Overwriting old vaccination..',
-                dict_payload_new_vaccination['external_id']
+                dict_payload_new_vaccination['external_id'],
             )
             return True
 

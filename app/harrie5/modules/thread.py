@@ -23,8 +23,14 @@ class HarrieThread(threading.Thread):
 
     # pylint: disable=too-many-arguments, line-too-long
     def __init__(
-        self, in_queue=None, out_queue=None, loop_function=None, loop_timeout=None, set_finished=True, error_queue=None,
-        out_queue_timeout=None
+        self,
+        in_queue=None,
+        out_queue=None,
+        loop_function=None,
+        loop_timeout=None,
+        set_finished=True,
+        error_queue=None,
+        out_queue_timeout=None,
     ):
         super().__init__(daemon=True)
         self._constructarrgs = [in_queue, out_queue]

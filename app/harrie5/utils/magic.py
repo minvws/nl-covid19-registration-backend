@@ -2,7 +2,6 @@ import re
 import copy
 from typing import Iterable, Any, Callable
 
-
 PARSE_FIELDS_PATTERN = r'''
     # Look for a pattern of square brackets in string, if found try to determine
     # if it refers to a list or dictionary slice
@@ -26,9 +25,7 @@ RE_PARSE_FIELD_NAME = re.compile(PARSE_FIELDS_PATTERN, re.VERBOSE)
 
 
 # pylint: disable=too-many-return-statements,too-many-branches
-def rewrite_key(
-    key: str, data: Iterable, callback: Callable, *callback_extra_args
-) -> Any:
+def rewrite_key(key: str, data: Iterable, callback: Callable, *callback_extra_args) -> Any:
     """Searches fields in a multidimensional dictionary/list (json)data blob.
     The value found will be passed to function callback and replaced with the return value of callback.
 

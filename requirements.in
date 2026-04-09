@@ -1,36 +1,38 @@
-# Dependency management
-pip-tools>=6.6.2
+lxml==6.0.2
 
 # Database access
-psycopg2-binary==2.9.6
+psycopg2-binary==2.9.10
 
 # Communication with services
-zeep==4.2.1
+zeep==4.3.2
 unidecode==1.1.2
-requests==2.31.0
-requests-file==1.5.1
+requests==2.33.0
+requests-file==3.0.1
+certifi==2026.2.25
+urllib3==2.6.3
+idna==3.10
 
 # Configuration support
 Jinja2>=3.0.0
 
 # HSM Support
-tblib==1.7.0
+tblib==3.1.0
 
 # Crypto support
-PyNaCl==1.5.0
-python-pkcs11==0.7.0
-pycryptodome==3.17
+PyNaCl==1.6.2
+python-pkcs11==0.9.3
+pycryptodome==3.23.0
 asn1crypto==1.5.1
 
 
 # Text matching, normalization
-textdistance==4.5.0
+textdistance==4.6.3
 Unidecode==1.1.2
 
 # Redis
-redis==4.5.5
+redis==7.4.0
 
 # ZKVI Export packages
-dict2xml==1.7.3
-reportlab==4.0.4
-pikepdf==8.4.1
+dict2xml==1.7.7
+reportlab==4.4.1
+pikepdf==10.0.0

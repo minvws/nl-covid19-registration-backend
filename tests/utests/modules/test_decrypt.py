@@ -13,6 +13,7 @@ from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.modules.decrypt import Decrypt
 from app.harrie5.config import config
 
+
 @pytest.fixture
 def decryptor(eckeyfile):
     orig = config['DEFAULT']['encrypt_key_file']
@@ -21,6 +22,7 @@ def decryptor(eckeyfile):
     yield thread
     thread.stop()
     config['DEFAULT']['encrypt_key_file'] = orig
+
 
 @pytest.fixture
 def rnonce():

@@ -49,8 +49,13 @@ class DatabaseService:
             self._connect()
             return self._connection.cursor(cursor_factory=cursor_type)
 
-    def _execute_with_retry(self, cursor_type, query, value_map: Union[Tuple, List] = None,  # pylint: disable=too-many-arguments
-                           limit: int = None):
+    def _execute_with_retry(
+        self,
+        cursor_type,
+        query,
+        value_map: Union[Tuple, List] = None,  # pylint: disable=too-many-arguments
+        limit: int = None,
+    ):
         try:
             with self._create_cursor(cursor_type) as cursor:
                 return DatabaseService._execute_with_cursor(self, cursor, query, value_map, limit)

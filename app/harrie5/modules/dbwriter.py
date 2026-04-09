@@ -24,7 +24,7 @@ class DatabaseWriter(DBThread):
 
     def process(self, message: DatabaseQuery):
         try:
-            (query, values) = message.write_sql()
+            query, values = message.write_sql()
             if not query:
                 return
 
@@ -71,7 +71,7 @@ class DatabaseUpdateWriter(DBThread):
         try:
             record_id = None
             # Check if the record already exists
-            (query, values) = message.find_sql()
+            query, values = message.find_sql()
             row_data = self.db.execute_query(query, value_map=values)
             if len(row_data) > 1:
                 raise Exception("Select query returned multiple records")
@@ -80,11 +80,11 @@ class DatabaseUpdateWriter(DBThread):
 
             # If the record does not exist insert it, if the record exists then update it
             if not record_id:
-                (query, values) = message.insert_sql()
+                query, values = message.insert_sql()
                 self.db.execute_query(query, value_map=values)
                 logging.debug('Inserted %s#%s into the database', self.cls.__name__, message.uuid)
             else:
-                (query, values) = message.update_sql(record_id)
+                query, values = message.update_sql(record_id)
                 self.db.execute_query(query, value_map=values)
                 logging.debug(
                     'Updated record #%s with new values from %s#%s', record_id, self.cls.__name__, message.uuid

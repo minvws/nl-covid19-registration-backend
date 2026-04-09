@@ -30,14 +30,10 @@ class Plugins:
     def validators(self):
         """Plugins that have a validate function"""
         # pylint: disable=no-member
-        return {
-            name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'validate')
-        }
+        return {name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'validate')}
 
     @classproperty
     def transformers(self):
         """Plugins that have a transform function"""
         # pylint: disable=no-member
-        return {
-            name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'transform')
-        }
+        return {name: plugin for name, plugin in self.pluginlist.items() if hasattr(plugin, 'transform')}

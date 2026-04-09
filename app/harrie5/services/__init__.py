@@ -10,7 +10,6 @@ from zeep.wsse.signature import Signature
 
 from app.harrie5.config import config
 
-
 _WSDL_DIRECTORY = 'resources/wsdl'
 _NAMESPACE = 'ns0'
 

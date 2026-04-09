@@ -1,14 +1,14 @@
-from typing import Union
-import queue
-import logging
 import json
+import logging
+import queue
 from datetime import datetime
+from typing import Union
 
 import requests
 
+from app.harrie5.config import config
 from app.harrie5.models.databasecollection import DatabaseCollection
 from app.harrie5.modules.thread import DBThread
-from app.harrie5.config import config
 from app.harrie5.services.encryption.encryption_service import EncryptionService
 
 
@@ -16,14 +16,17 @@ class BrBaExport(DBThread):
     # pylint: disable=too-many-instance-attributes
     # pylint: disable=too-many-arguments
     def __init__(
-        self, cls: DatabaseCollection, error_queue: Union[queue.Queue, None], in_queue: Union[queue.Queue, None] = None
+        self,
+        cls: DatabaseCollection,
+        error_queue: Union[queue.Queue, None],
+        in_queue: Union[queue.Queue, None] = None,
     ):
         super().__init__(in_queue=None)
         self.in_queue = in_queue
         self.error_queue = error_queue
         self.cls = cls
         self.encryption_service = EncryptionService()
-        self.pub_key_url = config[cls.name]['pub_key_endpoint']
+        self.pub_key_url = config[cls.name]["pub_key_endpoint"]
         self._pub_key = None
 
     @property
@@ -31,11 +34,15 @@ class BrBaExport(DBThread):
         if self._pub_key is None:
             res = requests.get(
                 self.pub_key_url,
-                cert=(config[self.cls.name]['client_certificate'], config[self.cls.name]['client_key']),
+                cert=(
+                    config[self.cls.name]["client_certificate"],
+                    config[self.cls.name]["client_key"],
+                ),
+                timeout=60,
             )
             if res.status_code != 200:
                 raise Exception("invalid response: " + str(res.status_code))
-            self._pub_key = json.loads(res.content)['data']
+            self._pub_key = json.loads(res.content)["data"]
         return self._pub_key
 
     def get_exported_row(self, vaccination_id):
@@ -58,7 +65,7 @@ class BrBaExport(DBThread):
                 except Exception as error:  # pylint: disable=broad-except
                     row.error(error)
                     continue
-                query_batch.add_values(self.get_exported_row(row.as_dict()['id']))
+                query_batch.add_values(self.get_exported_row(row.as_dict()["id"]))
                 count += 1
                 if count >= 1000:
                     self.submit(output)
@@ -71,10 +78,10 @@ class BrBaExport(DBThread):
                 self.db.execute_batch(query_batch)
         except Exception as error:
             logging.error("Exception occurred, rolling back transaction: %s", error)
-            raise Exception('Error while processing csv export') from error
+            raise Exception("Error while processing csv export") from error
 
     def process_entry(self, output_array, entry, row_number):
-        decrypted_payload = self.encryption_service.decrypt(entry['payload'])
+        decrypted_payload = self.encryption_service.decrypt(entry["payload"])
         row = self.get_row_from_entry(entry, decrypted_payload, row_number)
         encrypted_row = {}
         for key in row:
@@ -85,35 +92,35 @@ class BrBaExport(DBThread):
         output_array.append(encrypted_row)
 
     def get_row_from_entry(self, entry, decrypted_payload, row_number):
-        type_of_identification = entry['type_of_identification']
-        if entry['first_vaccination'] and (not entry['second_vaccination']):
-            vaccination_date = entry['first_vaccination']
+        type_of_identification = entry["type_of_identification"]
+        if entry["first_vaccination"] and (not entry["second_vaccination"]):
+            vaccination_date = entry["first_vaccination"]
             vaccination_number = 1
-        elif entry['second_vaccination'] and (not entry['first_vaccination']):
-            vaccination_date = entry['second_vaccination']
+        elif entry["second_vaccination"] and (not entry["first_vaccination"]):
+            vaccination_date = entry["second_vaccination"]
             vaccination_number = 2
         else:
             raise Exception(
                 "Record is both or neither first and second vaccination database error?! first: {}, second: {}".format(
-                    entry['first_vaccination'], entry['first_vaccination']
+                    entry["first_vaccination"], entry["first_vaccination"]
                 )
             )
         return {
-            "type": entry['type_of_identification'],
+            "type": entry["type_of_identification"],
             "bsn": (decrypted_payload["bsn"] if type_of_identification.lower() == "bsn" else None),
-            "lot_number": entry['lot_number'],
-            "location": entry['city'],
+            "lot_number": entry["lot_number"],
+            "location": entry["city"],
             "zorgnummer": (decrypted_payload["zorgnummer"] if type_of_identification.lower() == "znr" else None),
             "surname": (decrypted_payload["surname"] if type_of_identification.lower() != "no-opt-in" else None),
             "date_of_birth": self.get_date_of_birth(decrypted_payload["date_of_birth"], type_of_identification.lower()),
             "date_of_vaccination": vaccination_date,
             "note": decrypted_payload["note"],
-            "vaccine_name": entry['vaccine_name'],
+            "vaccine_name": entry["vaccine_name"],
             "vaccination_number": vaccination_number,
-            "agb_code": entry['agb_code'],
-            "applicator": entry['applicator'],
+            "agb_code": entry["agb_code"],
+            "applicator": entry["applicator"],
             "applicator_function": None,  # Functie van de prikker?? Das toch prikker?
-            "selection_criterion": entry['selection_criterion'],
+            "selection_criterion": entry["selection_criterion"],
             "row_number": row_number,
             "pubkey": self.pub_key,
         }
@@ -124,7 +131,10 @@ class BrBaExport(DBThread):
             method="POST",
             # headers=headers,
             url=config[self.cls.name]["upload_endpoint"],
-            cert=(config[self.cls.name]['client_certificate'], config[self.cls.name]['client_key']),
+            cert=(
+                config[self.cls.name]["client_certificate"],
+                config[self.cls.name]["client_key"],
+            ),
             json=data,
         )
 
@@ -139,6 +149,6 @@ class BrBaExport(DBThread):
 
     @staticmethod
     def get_date_of_birth(date_of_birth, type_of_identification):
-        if type_of_identification == 'no-opt-in' and len(date_of_birth) != 4:
+        if type_of_identification == "no-opt-in" and len(date_of_birth) != 4:
             raise Exception("date {} does not concede to {}".format(date_of_birth, type_of_identification))
         return date_of_birth

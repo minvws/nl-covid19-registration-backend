@@ -3,33 +3,41 @@ Module for managing HSMs in the HarryCrypto way. Fairly implementation-specific
 Use the HarrieCrypto class and have it delegate functions to the right HSM.
 
 """
+
 import logging
 import re
-from signal import SIGTERM
+from codecs import decode, encode
+from json import loads as json_loads
 from logging import critical
+from multiprocessing import Lock, Process, Queue
 from os import getpgid, kill
+from pickle import dumps, loads  # nosec: B301:blacklist B403:blacklist
+from queue import Empty
+from signal import SIGTERM
+from socket import AF_INET  # pylint: disable="no-name-in-module"
+from socket import (
+    MSG_DONTWAIT,
+    SHUT_RDWR,
+    SO_REUSEADDR,
+    SOCK_STREAM,
+    SOL_SOCKET,
+    socket,
+)
+from subprocess import PIPE, run  # nosec: ja we weten dat run heel eng is
 from sys import exit as sysexit
 from threading import Thread
-from socket import socket, AF_INET, SOCK_STREAM, SHUT_RDWR, SOL_SOCKET, SO_REUSEADDR, MSG_DONTWAIT  # pylint: disable="no-name-in-module"
-from json import loads as json_loads
-from subprocess import run, PIPE  # nosec: ja we weten dat run heel eng is
-from pickle import loads, dumps  # nosec: B301:blacklist
 
-from multiprocessing import Process, Queue, Lock
-from queue import Empty
-from codecs import encode, decode
-
-from pkcs11 import Object as pkcs11_object, PinIncorrect
+from pkcs11 import Attribute, KeyType, Mechanism
+from pkcs11 import Object as pkcs11_object
+from pkcs11 import ObjectClass, PinIncorrect
 from pkcs11 import lib as pkcs11lib
-from pkcs11 import Attribute, ObjectClass, Mechanism, KeyType
-from pkcs11.exceptions import NoSuchToken, MultipleObjectsReturned
-
+from pkcs11.exceptions import MultipleObjectsReturned, NoSuchToken
 from tblib import pickling_support
 
 from app.harrie5.config import config
-from app.harrie5.plugins.encpin import derive_key_material, read_pinfile
-from app.harrie5.exceptions.nosyncexception import NoSyncException
 from app.harrie5.exceptions.kamikaze_exception import KamikazeException
+from app.harrie5.exceptions.nosyncexception import NoSyncException
+from app.harrie5.plugins.encpin import derive_key_material, read_pinfile
 
 # We need tblibs pickling support in order to pass tracebacks with the
 # exceptions raised in the hsm Processes. Since this is the only part of
@@ -43,7 +51,7 @@ pickling_support.install()
 AESDATA = None
 AESLOCK = Lock()
 
-UNPAD_RE = re.compile(r'^(0{2}){1,}')
+UNPAD_RE = re.compile(r"^(0{2}){1,}")
 
 
 class CannotDecryptException(NoSyncException, KamikazeException):
@@ -57,7 +65,7 @@ class CannotDecryptException(NoSyncException, KamikazeException):
         # super(CannotDecryptException, self).__init__()
         super().__init__(*args, **kwargs)
         try:
-            message = kwargs['message']
+            message = kwargs["message"]
         except KeyError:
             if len(args) > 0:
                 message = args[0]
@@ -65,7 +73,7 @@ class CannotDecryptException(NoSyncException, KamikazeException):
                 message = "Undefined Reasons"
 
         try:
-            self.die_on_crypto_error = config['DEFAULT']['kill_on_crypto_error'].lower() in ['true', 'on', 'yes', '1']
+            self.die_on_crypto_error = config["DEFAULT"]["kill_on_crypto_error"].lower() in ["true", "on", "yes", "1"]
         except KeyError:
             self.die_on_crypto_error = False
         if self.die_on_crypto_error:
@@ -79,29 +87,34 @@ def report_and_kill(reason):
 
 
 def get_pincode(pinfile):
-    global AESLOCK, AESDATA
+    global AESLOCK, AESDATA  # noqa: F824
     try:
-        is_encrypted = config['DEFAULT']['pinfile_encryption'].lower() in ['true', 'on', 'yes', '1']
+        is_encrypted = config["DEFAULT"]["pinfile_encryption"].lower() in [
+            "true",
+            "on",
+            "yes",
+            "1",
+        ]
     except KeyError:
         is_encrypted = False
 
     if is_encrypted:
-        salt_file = config['DEFAULT']['salt_file']
+        salt_file = config["DEFAULT"]["salt_file"]
         with AESLOCK:
             if AESDATA is None:
                 critical("Please give password using systemd-tty-ask-password-agent")
                 passphrase = run(
-                    '/usr/bin/systemd-ask-password', check=True, stdout=PIPE
+                    "/usr/bin/systemd-ask-password", check=True, stdout=PIPE
                 ).stdout.strip()  # nosec: Een hardcoded string kan niet untrusted input geven
                 critical("Password received, thank you")
                 AESDATA = derive_key_material(passphrase, salt_file)
         try:
-            return read_pinfile(pinfile, AESDATA).decode('UTF-8')
+            return read_pinfile(pinfile, AESDATA).decode("UTF-8")
         except UnicodeDecodeError:
             report_and_kill("pincode contains invalid unicode, probably the " "wrong passphrase has been provided")
             raise
 
-    with open(pinfile, 'r') as file_descriptor:
+    with open(pinfile, "r") as file_descriptor:
         try:
             return file_descriptor.read().strip()
         except UnicodeDecodeError:
@@ -135,7 +148,13 @@ class HardwareSecurityModule:
         self.pin = pin_code
 
     @staticmethod
-    def _run(in_queue: Queue, out_queue: Queue, module: str, pincode: str, slot_label: str = None):
+    def _run(
+        in_queue: Queue,
+        out_queue: Queue,
+        module: str,
+        pincode: str,
+        slot_label: str = None,
+    ):
         """
         Gets data from the queue and executes the first element as a function,
         with the rest of the elements as arguments. More or less is a remote
@@ -147,10 +166,10 @@ class HardwareSecurityModule:
             try:
                 queue_entry = in_queue.get()
                 allowed = {
-                    'decrypt': connection.decrypt,
-                    'test_pin': connection.test_pin,
-                    'get_decrypted_object': connection.get_decrypted_object,
-                    'get_key_ids': connection.get_key_ids,
+                    "decrypt": connection.decrypt,
+                    "test_pin": connection.test_pin,
+                    "get_decrypted_object": connection.get_decrypted_object,
+                    "get_key_ids": connection.get_key_ids,
                 }
                 tocall = queue_entry[0]
                 if len(queue_entry) == 1 and tocall in allowed:
@@ -165,13 +184,21 @@ class HardwareSecurityModule:
                 out_queue.put(exception)
 
     @staticmethod
-    def startserver(in_queue: Queue, out_queue: Queue, module: str, pincode: str, slot_label: str = None):
+    def startserver(
+        in_queue: Queue,
+        out_queue: Queue,
+        module: str,
+        pincode: str,
+        slot_label: str = None,
+    ):
         """
         Run as a separate process because pkcs11lib cannot handle two sofiles
         at the same time
         """
         process = Process(
-            target=HardwareSecurityModule._run, args=(in_queue, out_queue, module, pincode, slot_label), daemon=True
+            target=HardwareSecurityModule._run,
+            args=(in_queue, out_queue, module, pincode, slot_label),
+            daemon=True,
         )
         process.start()
         return process
@@ -203,9 +230,12 @@ class HardwareSecurityModule:
         if self.object_label is None:
             # yubikeys have statically named key objects
             # hence we give it the static key here
-            attrs = {Attribute.LABEL: 'KEY MAN key', Attribute.CLASS: self.attr_class}
+            attrs = {Attribute.LABEL: "KEY MAN key", Attribute.CLASS: self.attr_class}
         else:
-            attrs = {Attribute.LABEL: self.object_label, Attribute.CLASS: self.attr_class}
+            attrs = {
+                Attribute.LABEL: self.object_label,
+                Attribute.CLASS: self.attr_class,
+            }
 
         self.session = self.token.open(user_pin=self.pin, rw=False)
         try:
@@ -213,11 +243,11 @@ class HardwareSecurityModule:
             res = next(all_objects)
             try:
                 next(all_objects)
-                raise MultipleObjectsReturned('Multiple objects have been ' 'returned. Only one expected')
+                raise MultipleObjectsReturned("Multiple objects have been " "returned. Only one expected")
             except StopIteration:
                 return res
         except StopIteration as error:
-            raise NoSuchToken('No token exists with specifications: {}'.format(attrs)) from error
+            raise NoSuchToken("No token exists with specifications: {}".format(attrs)) from error
 
         return res
 
@@ -234,7 +264,6 @@ class HardwareSecurityModule:
         ciphertext provided
         """
         try:
-
             hsm_session = self.open_session(label)
             return hsm_session.decrypt(message, mechanism=mechanism)
         finally:
@@ -259,8 +288,8 @@ class HardwareSecurityModule:
             data = hsm_session[Attribute.VALUE]
             jsondata = json_loads(data)
 
-            initialization_vector = decode(jsondata['iv'], 'hex')
-            encrypted_key = decode(jsondata['encrypted_key'], 'hex')
+            initialization_vector = decode(jsondata["iv"], "hex")
+            encrypted_key = decode(jsondata["encrypted_key"], "hex")
         finally:
             self.close_session()
 
@@ -284,7 +313,7 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
                 packet = function_name
             else:
                 packet = function_name + data
-            socket_port = int(config['DEFAULT']['harriecrypto_port'])
+            socket_port = int(config["DEFAULT"]["harriecrypto_port"])
             self.harrie_socket = socket(AF_INET, SOCK_STREAM)
             self.harrie_socket.connect(("127.0.0.1", socket_port))
             self.harrie_socket.send(packet)
@@ -295,7 +324,7 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
                     data.append(self.harrie_socket.recv(4096, MSG_DONTWAIT))
                 except BlockingIOError:
                     break
-            result = loads(b"".join(data))
+            result = loads(b"".join(data))  # nosec: B301:blacklist
 
             self.harrie_socket.close()
         if isinstance(result, Exception):
@@ -303,13 +332,13 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
         return result
 
     def decrypt(self, data):
-        return self.handle_connection(b'decrypt', dumps(data))
+        return self.handle_connection(b"decrypt", dumps(data))
 
     def get_aes_key(self, data):
-        return self.handle_connection(b'get_aes_key', dumps(data))
+        return self.handle_connection(b"get_aes_key", dumps(data))
 
     def get_aes_keys(self):
-        return self.handle_connection(b'get_aes_keys')
+        return self.handle_connection(b"get_aes_keys")
 
 
 class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
@@ -322,13 +351,13 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
     """
 
     def __init__(self):
-        cnf = config['DEFAULT']
+        cnf = config["DEFAULT"]
         try:
-            self.utimaco_disabled = cnf.getboolean('hsm_disabled', fallback=False)
+            self.utimaco_disabled = cnf.getboolean("hsm_disabled", fallback=False)
         except ValueError:
             self.utimaco_disabled = False
         try:
-            self.yubikey_disabled = cnf.getboolean('yubi_disabled', fallback=False)
+            self.yubikey_disabled = cnf.getboolean("yubi_disabled", fallback=False)
         except ValueError:
             self.yubikey_disabled = False
 
@@ -337,7 +366,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
 
         self._utimaco_out_queue = Queue()
         self._yubikey_out_queue = Queue()
-        # locks to ensure only queuepairs are not used simultaniously
+        # locks to ensure only queuepairs are not used simultaneously
 
         if not self.utimaco_disabled:
             self._utimaco_lock = Lock()
@@ -345,20 +374,20 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
                 self.utimacoproc = HardwareSecurityModule.startserver(
                     self._utimaco_in_queue,
                     self._utimaco_out_queue,
-                    cnf['hsm_pkcs_module'],
-                    get_pincode(cnf['hsm_pin_file']),
-                    cnf['hsm_slot_label'],
+                    cnf["hsm_pkcs_module"],
+                    get_pincode(cnf["hsm_pin_file"]),
+                    cnf["hsm_slot_label"],
                 )
         if not self.yubikey_disabled:
-            self.yubi_key_serial = cnf['yubi_key_serial']
+            self.yubi_key_serial = cnf["yubi_key_serial"]
             self._yubikey_lock = Lock()
             with self._yubikey_lock:
                 self.yubiproc = HardwareSecurityModule.startserver(
                     self._yubikey_in_queue,
                     self._yubikey_out_queue,
-                    cnf['yubi_pkcs_module'],
-                    get_pincode(cnf['yubi_pin_file']),
-                    cnf['yubi_slot_label'],
+                    cnf["yubi_pkcs_module"],
+                    get_pincode(cnf["yubi_pin_file"]),
+                    cnf["yubi_slot_label"],
                 )
         if self.utimaco_disabled and self.yubikey_disabled:
             report_and_kill("Both HSM devices have been disabled; you cannot decrypt data without them")
@@ -366,7 +395,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
         self.stop_thread = False
         self.test_pin_else_die()
 
-        self.socket_port = int(config['DEFAULT']['harriecrypto_port'])
+        self.socket_port = int(config["DEFAULT"]["harriecrypto_port"])
 
         self.harrie_socket = socket(AF_INET, SOCK_STREAM)
         self.harrie_socket.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
@@ -381,12 +410,15 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
         connection.close()
 
     def run_connection(self, connection):
-        noarg_function_table = {b'get_aes_keys': self.get_aes_keys}
-        arg_function_table = {b'decrypt': self.decrypt, b'get_aes_key': self.get_aes_key}
+        noarg_function_table = {b"get_aes_keys": self.get_aes_keys}
+        arg_function_table = {
+            b"decrypt": self.decrypt,
+            b"get_aes_key": self.get_aes_key,
+        }
 
         while not self.stop_thread:
             data = connection.recv(65536)
-            if data == b'':
+            if data == b"":
                 self.shutdown_socket(connection)
                 return
             # TODO: call functions
@@ -403,7 +435,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
                     if data.startswith(name):
                         argument = data[len(name) :]
                         try:
-                            data_result = function(loads(argument))
+                            data_result = function(loads(argument))  # nosec: B301:blacklist
                         except Exception as error:  # pylint: disable=broad-except
                             data_result = error
                         break
@@ -418,7 +450,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
         self.harrie_socket.listen(10)
         while not self.stop_thread:
             try:
-                (connection, _) = self.harrie_socket.accept()
+                connection, _ = self.harrie_socket.accept()
                 Thread(target=self.run_connection, args=[connection], daemon=True).start()
             except OSError as error:
                 if error.errno != 22:
@@ -438,11 +470,11 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
             report_and_kill("Both HSM devices have been disabled; you cannot decrypt data without them")
 
         if not self.utimaco_disabled:
-            self._utimaco_in_queue.put(('test_pin',))
+            self._utimaco_in_queue.put(("test_pin",))
             try:
                 plaintext = self._utimaco_out_queue.get(timeout=5)
             except Empty:
-                report_and_kill('Could not test utimaco pin in a reasonable time. Likely the HSM code has crashed')
+                report_and_kill("Could not test utimaco pin in a reasonable time. Likely the HSM code has crashed")
             if isinstance(plaintext, PinIncorrect):
                 # When the pincode is incorrect, this will stay incorrect until
                 # the code has been changed. If we keep trying the same pin over
@@ -452,20 +484,20 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
                 report_and_kill("Utimaco Pin Is Incorrect, please correct the contents in the pinfile")
 
         if not self.yubikey_disabled:
-            self._yubikey_in_queue.put(('test_pin',))
+            self._yubikey_in_queue.put(("test_pin",))
             try:
                 plaintext = self._yubikey_out_queue.get(timeout=0.5)
             except Empty:
-                report_and_kill('Could not test yubico pin in a reasonable time. Likely the HSM code has crashed')
+                report_and_kill("Could not test yubico pin in a reasonable time. Likely the HSM code has crashed")
             if isinstance(plaintext, PinIncorrect):
                 report_and_kill("Yubikey Pin Is Incorrect, please correct the contents in the pinfile")
 
     def decrypt(self, messages, mechanism=Mechanism.RSA_PKCS):
         if not self.utimaco_disabled:
             for key_serial, message in messages.items():
-                key_serial = UNPAD_RE.sub('', key_serial)  # HSM Strips 0x00, so we must also do so.
+                key_serial = UNPAD_RE.sub("", key_serial)  # HSM Strips 0x00, so we must also do so.
                 try:
-                    logging.info("Sucessfully decrypted")
+                    logging.info("Successfully decrypted")
                     return self._utimaco_decrypt(message, key_serial, mechanism)
                 except (NoSuchToken, KeyError):
                     # In this situation the utimaco just doesn't have the key in
@@ -481,10 +513,10 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
                     report_and_kill("Utimaco Pin Is Incorrect")
         # When the key is not in the utimaco, we assume it to be a yubikey key
         if self.yubikey_disabled:
-            raise CannotDecryptException('Utimaco could not decrypt and yubikey is disabled')
+            raise CannotDecryptException("Utimaco could not decrypt and yubikey is disabled")
         with self._yubikey_lock:
             try:
-                self._yubikey_in_queue.put(('decrypt', messages[self.yubi_key_serial], None, mechanism))
+                self._yubikey_in_queue.put(("decrypt", messages[self.yubi_key_serial], None, mechanism))
             except KeyError as error:
                 raise CannotDecryptException("No message with Yubikey serial found") from error
 
@@ -508,7 +540,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
         utimaco doesn't have the key.
         """
         with self._utimaco_lock:
-            self._utimaco_in_queue.put(('decrypt', message, key_serial, mechanism))
+            self._utimaco_in_queue.put(("decrypt", message, key_serial, mechanism))
             plaintext = self._utimaco_out_queue.get()
         if isinstance(plaintext, Exception):
             # Exceptions are returned though the queue the same way as
@@ -519,17 +551,17 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
 
     def get_aes_keys(self):
         with self._utimaco_lock:
-            self._utimaco_in_queue.put(('get_key_ids',))
+            self._utimaco_in_queue.put(("get_key_ids",))
             key_ids = self._utimaco_out_queue.get()
 
-        key_ids = [x for x in key_ids if x != '']
+        key_ids = [x for x in key_ids if x != ""]
 
         keys = {}
 
         for key_id in key_ids:
             key = self.get_aes_key(key_id)
             if len(key) > 63:  # This key is in hex; convert to base64
-                key = encode(decode(key, hex), 'base64').strip()
+                key = encode(decode(key, hex), "base64").strip()
             keys[key_id] = key
         return keys
 
@@ -542,7 +574,7 @@ class HarrieCryptoServer:  # pylint: disable=too-many-instance-attributes
             raise NoSuchToken
 
         with self._utimaco_lock:
-            self._utimaco_in_queue.put(('get_decrypted_object', key_serial))
+            self._utimaco_in_queue.put(("get_decrypted_object", key_serial))
             plaintext = self._utimaco_out_queue.get()
         if isinstance(plaintext, Exception):
             if isinstance(plaintext, PinIncorrect):

@@ -6,6 +6,7 @@ Fuzziness is achieved by using the Jaro-Winkler similarity.
 https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance
 
 """
+
 import logging
 import re
 from typing import Union, Tuple

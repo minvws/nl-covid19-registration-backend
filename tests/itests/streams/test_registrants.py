@@ -42,7 +42,14 @@ def get_all_registrants(backend_db):
 # pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
 def test_insert_registrants(backend_db, harrie4_session, wait, random_uid):
     uid = random_uid
-    request = {'id': uid, 'email': 'test@test.nl', 'is_admin': False, 'created_by': None, 'updated_at': None, 'active': True}
+    request = {
+        'id': uid,
+        'email': 'test@test.nl',
+        'is_admin': False,
+        'created_by': None,
+        'updated_at': None,
+        'active': True,
+    }
     harrie4_session.json = request
 
     pre = len(get_all_registrants(backend_db))
@@ -109,7 +116,14 @@ def test_insert_registrants(backend_db, harrie4_session, wait, random_uid):
 # pylint: disable=redefined-outer-name, line-too-long, invalid-name, cell-var-from-loop, too-many-locals
 def test_update_registrants(backend_db, harrie4_session, wait, random_uid):
     uid = random_uid
-    request = {'id': uid, 'email': 'test2@test.nl', 'is_admin': True, 'created_by': None, 'updated_at': None, 'active': True}
+    request = {
+        'id': uid,
+        'email': 'test2@test.nl',
+        'is_admin': True,
+        'created_by': None,
+        'updated_at': None,
+        'active': True,
+    }
     harrie4_session.json = request
     pre = len(get_all_registrants(backend_db))
 

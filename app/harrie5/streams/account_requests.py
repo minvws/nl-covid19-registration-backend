@@ -14,7 +14,6 @@ from app.harrie5.config import config
 
 from app.harrie5.streams.stream import Stream
 
-
 ##############################################################################
 # Account requests creates new users that are requested through Harrie-7
 # It works like vaccinations more or less, it can not use the Message object

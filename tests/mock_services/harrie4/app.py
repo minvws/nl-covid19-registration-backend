@@ -14,6 +14,7 @@ api = Flask(__name__)
   Below methods define the API endpoints for the harrie4 mocking service
 """
 
+
 @api.route('/response_code/<code>', methods=['GET', 'POST'])
 def get_response_code(code):
     return make_response(code, code)
@@ -22,6 +23,7 @@ def get_response_code(code):
 @api.route('/registrants/random', methods=['GET'])
 def get_random_registrant():
     return jsonify(id=1234), 200
+
 
 @api.route('/echo', methods=['GET', 'POST'])
 def get_echo():

@@ -31,7 +31,7 @@ def signal_test(signal, wait):
 
     stream = start()
 
-    for (_, (thread, (_, _))) in stream.threads.items():
+    for _, (thread, (_, _)) in stream.threads.items():
         assert not thread.is_alive()
     assert stream.stop_event.is_set()
     assert stream.final_stop.is_set()

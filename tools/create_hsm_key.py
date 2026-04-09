@@ -75,9 +75,7 @@ def create_hsm_dbkey(dbkey, label=None, debug=False):  # pylint: disable=too-man
 def create_keypair():
     nacl_keys = PrivateKey.generate()
     # pylint: disable=protected-access
-    public_key = codecs.encode(nacl_keys.public_key._public_key, 'base64').decode(
-        'utf-8'
-    )
+    public_key = codecs.encode(nacl_keys.public_key._public_key, 'base64').decode('utf-8')
     private_key = codecs.encode(nacl_keys._private_key, 'base64').decode('utf-8')  # pylint: disable=protected-access
     return private_key, public_key
 
@@ -87,7 +85,7 @@ if __name__ == "__main__":
     parser.add_argument(
         'base64key',
         help='base64key is a 32 byte ec key. If not provided a new key will be created automatically and printed',
-        nargs='?'
+        nargs='?',
     )
     parser.add_argument('-l', '--label', help='Sets the label for the created key')
     parser.add_argument('-v', '--verbose', action='store_true', help='Makes the output more verbose')

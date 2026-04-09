@@ -1,4 +1,5 @@
 """Declares :class:`LogEvent`."""
+
 import argparse
 import json
 import sys
@@ -56,8 +57,16 @@ class LogEvent:
         # The default params are all booleans and we don't care about what value those have
         lookup_params = []
         default_params = [
-            "maximum", "private", "showprivate", "checkbsn", "updatevalided",
-            "exported", "notexported", "bsn", "zorgnummer", "ticket"
+            "maximum",
+            "private",
+            "showprivate",
+            "checkbsn",
+            "updatevalided",
+            "exported",
+            "notexported",
+            "bsn",
+            "zorgnummer",
+            "ticket",
         ]
         for key in self.script_params.keys():
             if key not in default_params:
@@ -82,10 +91,7 @@ class LogEvent:
 
     @property
     def script_params(self) -> Dict[str, Any]:
-        return {
-            k: v for k, v in vars(self.args).items()
-            if k != 'config' and v is not None
-        }
+        return {k: v for k, v in vars(self.args).items() if k != 'config' and v is not None}
 
     @staticmethod
     def get_user() -> str:
@@ -97,28 +103,32 @@ class LogEvent:
 
     def dict(self) -> OrderedDict:
         """Return the parameters of the event as an ordered dictionary."""
-        return OrderedDict([
-            ('relation', self.relation),
-            ('user', self.get_user()),
-            ('activity_code', self.activity_code),
-            ('activity', self.activity),
-            ('user_role', self.user_role),
-            ('source', self.source),
-            ('authorization', self.authorization),
-            ('consent_profile', self.consent_profile),
-            ('access_control', self.access_control),
-            ('data', self.data)
-        ])
+        return OrderedDict(
+            [
+                ('relation', self.relation),
+                ('user', self.get_user()),
+                ('activity_code', self.activity_code),
+                ('activity', self.activity),
+                ('user_role', self.user_role),
+                ('source', self.source),
+                ('authorization', self.authorization),
+                ('consent_profile', self.consent_profile),
+                ('access_control', self.access_control),
+                ('data', self.data),
+            ]
+        )
 
     def row(self, encrypter: Any) -> OrderedDict:
-        return OrderedDict([
-            ('user_email', self.get_user()),
-            ('request', encrypter(json.dumps(self.dict()))),
-            ('event_code', self.event_code),
-            ('action_code', self.log_action),
-            ('allowed_admin_view', True),
-            ('bsn_external', '')
-        ])
+        return OrderedDict(
+            [
+                ('user_email', self.get_user()),
+                ('request', encrypter(json.dumps(self.dict()))),
+                ('event_code', self.event_code),
+                ('action_code', self.log_action),
+                ('allowed_admin_view', True),
+                ('bsn_external', ''),
+            ]
+        )
 
     def set_activity(self, code) -> None:
         if code == '090001':
@@ -134,7 +144,7 @@ class LogEvent:
         """
         row = self.row(encrypter=encrypter)
         columns = row.keys()
-        sql = "INSERT INTO audit_trails ({}) VALUES ".format(", ".join(columns)) # nosec
+        sql = "INSERT INTO audit_trails ({}) VALUES ".format(", ".join(columns))  # nosec
         sql += "({})".format(", ".join(['%s'] * len(columns)))
         return sql, list(row.values())
 

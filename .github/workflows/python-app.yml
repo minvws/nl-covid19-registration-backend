@@ -5,20 +5,20 @@ name: Python application
 
 on:
   push:
-    branches: [ develop, main ]
+    branches: [develop, main]
   pull_request:
-    branches: [ develop, main ]
+    branches: [develop, main]
 
 jobs:
   code-quality:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python 3.8
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v6
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
         with:
-          python-version: 3.8
+          python-version: 3.12
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -31,22 +31,22 @@ jobs:
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
       - name: Lint with pylint
         run: make lint
-      - name: Audit with bandid
+      - name: Audit with bandit
         run: make audit
   tests:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python 3.8
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v6
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
         with:
-          python-version: 3.8
+          python-version: 3.12
       - name: Create Self-signed CA
         uses: kofemann/action-create-certificate@v0.0.4
         with:
-          hostcert: 'harrie4.localdev.crt'
-          hostkey: 'harrie4.localdev.key'
+          hostcert: "harrie4.localdev.crt"
+          hostkey: "harrie4.localdev.key"
       - name: Move Self-signed CA
         run: |
           mkdir -p certs
@@ -57,12 +57,14 @@ jobs:
           sudo chmod +r harrie4.localdev.key
           mv harrie4.localdev.crt secrets/
           mv harrie4.localdev.key secrets/
-      - name: Install dependencies
+      - name: Install apt dependencies
         run: |
           sudo apt-get update
+          sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
+      - name: Install python dependencies
+        run: |
           python -m pip install --upgrade pip
           make venv
-          sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
       - name: Create softhsm
         run: |
           sh tools/github_create_softhsm.sh
@@ -172,6 +174,3 @@ jobs:
           php -r '$key = base64_encode(random_bytes(32)); file_put_contents("secrets/db.key", $key);'
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
-      - name: Make Coverage Badge
-        run: |
-          make badges

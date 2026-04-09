@@ -1,0 +1,190 @@
+[
+    {
+        "resourceType": "Immunization",
+        "id": "a7632ee1d25fe5e70e01cc43b0e4feae7a18a591fa0920a67b043af18e5374b0",
+        "contained": [
+            {
+                "resourceType": "Medication",
+                "id": "2939274",
+                "meta": {
+                    "profile": [
+                        "https://fhir.devdays.com/R4/StructureDefinition/ImmunizationProfile"
+                    ]
+                },
+                "identifier": [
+                    {
+                        "system": "https://hpkcode.nl/"
+                    }
+                ],
+                "code": {
+                    "coding": [
+                        {
+                            "system": "http://snomed.info/sct",
+                            "code": "28531000087107"
+                        },
+                        {
+                            "system": "https://ec.europa.eu/health/documents/community-register/html/reg_hum_act.htm",
+                            "code": "EU/1/21/1618"
+                        }
+                    ]
+                },
+                "batch": {
+                    "lotNumber": "4301MF010",
+                    "expirationDate": "2022-08-31"
+                }
+            },
+            {
+                "resourceType": "Encounter",
+                "id": "prik-moment",
+                "status": "finished",
+                "class": {
+                    "code": "AMB"
+                },
+                "subject": {
+                    "identifier": {
+                        "system": "http://fhir.nl/fhir/NamingSystem/bsn",
+                        "value": "999990159"
+                    }
+                },
+                "location": [
+                    {
+                        "location": {
+                            "reference": "#ziekenhuis"
+                        }
+                    }
+                ]
+            },
+            {
+                "resourceType": "Location",
+                "id": "ziekenhuis",
+                "type": [
+                    {
+                        "coding": [
+                            {
+                                "system": "https://www.vektis.nl/agb-register/zoeken",
+                                "code": "76000042"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "patient": {
+            "identifier": {
+                "system": "http://fhir.nl/fhir/NamingSystem/bsn",
+                "value": "999990159"
+            }
+        },
+        "occurrenceDateTime": "2022-06-13",
+        "doseQuantity": {
+            "value": 1
+        },
+        "protocolApplied": [
+            {
+                "doseNumber": "0",
+                "seriesDose": 2
+            }
+        ],
+        "performer": [
+            {
+                "actor": {
+                    "display": "registrant@zkvi.nl"
+                }
+            }
+        ]
+    },
+    {
+        "resourceType": "Immunization",
+        "id": "a7632ee1d25fe5e70e01cc43b0e4feae7a18a591fa0920a67b043af18e5374b0",
+        "contained": [
+            {
+                "resourceType": "Medication",
+                "id": "2939274",
+                "meta": {
+                    "profile": [
+                        "https://fhir.devdays.com/R4/StructureDefinition/ImmunizationProfile"
+                    ]
+                },
+                "identifier": [
+                    {
+                        "system": "https://hpkcode.nl/"
+                    }
+                ],
+                "code": {
+                    "coding": [
+                        {
+                            "system": "http://snomed.info/sct",
+                            "code": "28531000087107"
+                        },
+                        {
+                            "system": "https://ec.europa.eu/health/documents/community-register/html/reg_hum_act.htm",
+                            "code": "EU/1/21/1618"
+                        }
+                    ]
+                },
+                "batch": {
+                    "lotNumber": "4301MF010",
+                    "expirationDate": "2022-08-31"
+                }
+            },
+            {
+                "resourceType": "Encounter",
+                "id": "prik-moment",
+                "status": "finished",
+                "class": {
+                    "code": "AMB"
+                },
+                "subject": {
+                    "identifier": {
+                        "system": "http://fhir.nl/fhir/NamingSystem/bsn",
+                        "value": "999990159"
+                    }
+                },
+                "location": [
+                    {
+                        "location": {
+                            "reference": "#ziekenhuis"
+                        }
+                    }
+                ]
+            },
+            {
+                "resourceType": "Location",
+                "id": "ziekenhuis",
+                "type": [
+                    {
+                        "coding": [
+                            {
+                                "system": "https://www.vektis.nl/agb-register/zoeken",
+                                "code": "76000042"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "patient": {
+            "identifier": {
+                "system": "http://fhir.nl/fhir/NamingSystem/bsn",
+                "value": "999990159"
+            }
+        },
+        "occurrenceDateTime": "2022-06-13",
+        "doseQuantity": {
+            "value": 1
+        },
+        "protocolApplied": [
+            {
+                "doseNumber": "0",
+                "seriesDose": 2
+            }
+        ],
+        "performer": [
+            {
+                "actor": {
+                    "display": "registrant@zkvi.nl"
+                }
+            }
+        ]
+    }
+]

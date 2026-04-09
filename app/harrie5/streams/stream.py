@@ -53,9 +53,9 @@ class Stream:
             logging.debug("Received another kill signal %s, ignoring", signalname)
 
     def stop_all_threads(self):
-        for (name, (thread, (_, _))) in self.threads.items():
+        for name, (thread, (_, _)) in self.threads.items():
             thread.stop()
-        for (name, (thread, (_, _))) in self.threads.items():
+        for name, (thread, (_, _)) in self.threads.items():
             while thread.is_alive():
                 thread.wake()  # Wake up thread in case it's sleeping so we can close it properly
                 logging.debug("Waiting for thread %s to die", name)
@@ -72,7 +72,7 @@ class Stream:
         logging.debug("Reset signal handling")
 
     def monitor_threads(self):
-        for (name, (thread, (args, kwargs))) in self.threads.items():
+        for name, (thread, (args, kwargs)) in self.threads.items():
             try:
                 if self.stop_event.is_set():
                     break
@@ -108,12 +108,14 @@ class RedoStream(Stream):
             logging.debug("Redo tool run finished, quitting..")
             self.stop_event.set()
             self.final_stop.set()
-        for (name, (thread, (args, kwargs))) in self.threads.items():
+        for name, (thread, (args, kwargs)) in self.threads.items():
             try:
                 if isinstance(thread, DBGetRedo) and thread.stop_event.is_set():
                     self.db_get_finished = True
                 if thread.out_queue_timeout:
-                    curr_time_min_timeout = datetime.datetime.now() - datetime.timedelta(seconds=thread.out_queue_timeout)
+                    curr_time_min_timeout = datetime.datetime.now() - datetime.timedelta(
+                        seconds=thread.out_queue_timeout
+                    )
                     if thread.last_received_at <= curr_time_min_timeout:
                         self.db_update_finished = True
                 if self.stop_event.is_set():

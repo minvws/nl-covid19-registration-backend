@@ -1,27 +1,28 @@
 import os
 import threading
-import redis
-import pytest
 
+import pytest
+import redis
 from testcontainers.compose import DockerCompose
 from testcontainers.redis import RedisContainer
-from tests.conftest import debug, PRINT_MSG, backend_db_config
 
 from app.harrie5.config import config
-from app.harrie5.utils.api import HarrieSession
 from app.harrie5.services.hsm.hardware_security_module import HarrieCryptoServer
+from app.harrie5.utils.api import HarrieSession
+from tests.conftest import PRINT_MSG, backend_db_config, debug
 
-HARRIE4_COMPOSE_PATH = 'tests/itests'
+HARRIE4_COMPOSE_PATH = "tests/itests"
+
 
 @pytest.fixture
 def fake_backend_db(backend_db_container):
     """Overwrites the database config with nonsense data and sets it back after use"""
-    config['database'] = {
-        'host': 'localpost',
-        'port': '0000',
-        'user': 'faker',
-        'password': 'itseemsyourethefakerhere',
-        'database': 'faker',
+    config["database"] = {
+        "host": "localpost",
+        "port": "0000",
+        "user": "faker",
+        "password": "itseemsyourethefakerhere",
+        "database": "faker",
     }
     yield
     backend_db_config(backend_db_container)
@@ -31,10 +32,10 @@ def fake_backend_db(backend_db_container):
 def redis_db_container():
     redis_container = RedisContainer()
     redis_container.start()
-    config['Redis'] = {
-        'host': redis_container.get_container_host_ip(),
-        'port': redis_container.get_exposed_port(redis_container.port_to_expose),
-        'ssl_enabled': False,
+    config["Redis"] = {
+        "host": redis_container.get_container_host_ip(),
+        "port": redis_container.get_exposed_port(redis_container.port),
+        "ssl_enabled": False,
     }
 
     print("Running postgresql service")
@@ -47,14 +48,14 @@ def redis_db_container():
 def redis_connection(redis_db_container):  # pylint: disable=redefined-outer-name
     connection = redis.Redis(
         host=redis_db_container.get_container_host_ip(),
-        port=redis_db_container.get_exposed_port(redis_db_container.port_to_expose),
+        port=redis_db_container.get_exposed_port(redis_db_container.port),
     )
 
     yield connection
     connection.close()
 
 
-@pytest.fixture(scope='session', autouse=True)
+@pytest.fixture(scope="session", autouse=True)
 def composer():
     """Create harrie4 docker container running a small testing application"""
     print("\n Creating all composer services...")
@@ -68,31 +69,30 @@ def composer():
 
     stdout, stderr = compose.get_logs()
     debug("\n Printing compose log: ", PRINT_MSG)
-    debug(stdout.decode(), PRINT_MSG)
+    debug(stdout, PRINT_MSG)
 
     yield compose
 
     stdout, stderr = compose.get_logs()
     debug("\n Printing compose log: ", PRINT_MSG)
-    debug(stderr.decode(), PRINT_MSG)
+    debug(stderr, PRINT_MSG)
     debug("\n Stopping all composer services...", PRINT_MSG)
 
     compose.stop()
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope="session")
 def harrie4_config(composer):  # pylint: disable=redefined-outer-name
-    original = config['DEFAULT']['harrie4_host']
-    url = "https://127.0.0.1:" + composer.get_service_port("mock-harrie4", 8000) + "/"
-    config['DEFAULT']['harrie4_host'] = url
+    original = config["DEFAULT"]["harrie4_host"]
+    url = f"https://127.0.0.1:{composer.get_service_port('mock-harrie4', 8000)}/"
+    config["DEFAULT"]["harrie4_host"] = url
     yield config
-    config['DEFAULT']['harrie4_host'] = original
+    config["DEFAULT"]["harrie4_host"] = original
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def harrie4_session(harrie4_config):  # pylint: disable=unused-argument, disable=redefined-outer-name
     class InsecureSession(HarrieSession):
-
         json = None
         data = None
 
@@ -102,7 +102,7 @@ def harrie4_session(harrie4_config):  # pylint: disable=unused-argument, disable
 
         def get(self, url, **kwargs):
             if self.json:
-                kwargs['json'] = self.json
+                kwargs["json"] = self.json
             return super().get(url, **kwargs)
 
         def post(self, url, data=None, json=None, **kwargs):
@@ -130,9 +130,9 @@ class CryptoServerRunner(threading.Thread):
         self.hsm_server.stop()
 
 
-@pytest.fixture(scope='session', autouse=True)
+@pytest.fixture(scope="session", autouse=True)
 def hsm_cryptoserver():
-    print('Starting hsm crypto server...')
+    print("Starting hsm crypto server...")
     os.environ["SOFTHSM2_CONF"] = os.getcwd() + "/softhsm2.conf"
     hsm_server = CryptoServerRunner()
     hsm_server.start()

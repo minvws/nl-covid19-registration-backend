@@ -23,9 +23,7 @@ class VaccinationBatchService:
 
         return self._vaccination_batches
 
-    vaccination_batches = property(
-        fget=_get_vaccination_batches
-    )
+    vaccination_batches = property(fget=_get_vaccination_batches)
 
     def to_valid_lot_number(self, lot_number: str, case_insensitive: bool = False, attempts: int = 0) -> str:
         if not lot_number:

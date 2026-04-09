@@ -14,8 +14,8 @@ from app.harrie5.models.accountrequest import AccountRequest
 from app.harrie5.services.hsm.retrievehsmkey import get_key_id_from_private_key, RetrieveHSMKey
 from app.harrie5.config import config
 
-
 QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
+
 
 # pylint: disable=unused-argument
 def mock_get_all_keys(self, *args, **kwargs):

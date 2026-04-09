@@ -1,23 +1,22 @@
 ---
-
 name: Notify RDObeheer on config-changes
 
 on:
   push:
-    branches: [main, develop ]
-    paths: ['harrie5.conf.j2']
+    branches: [main, develop]
+    paths: ["harrie5.conf.j2"]
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Diff configfiles
         run: git diff main~1:harrie5.conf.j2 harrie5.conf.j2 > harrie5.conf.diff
       - name: Send mail
-        uses: dawidd6/action-send-mail@v3
+        uses: dawidd6/action-send-mail@v16
         with:
           server_address: smtp.prolocation.net
           server_port: 587
@@ -28,7 +27,7 @@ jobs:
           from: Github actions <${{secrets.MAIL_USERNAME}}>
           secure: false
           body: >
-             Config change in ${{github.repository}}
+            Config change in ${{github.repository}}
           attachments: harrie5.conf.diff
           ignore_cert: false
           convert_markdown: false

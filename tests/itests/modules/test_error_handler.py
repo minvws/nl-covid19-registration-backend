@@ -6,6 +6,7 @@ import pytest
 from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.models.message import Message
 
+
 # pylint: disable=too-few-public-methods
 class TestErrorMessage:
 
@@ -38,6 +39,7 @@ def test_no_query(caplog, wait):
 
 # What we can do however, is cause the exception and check whether the thread has died.
 # While we can not test for any specific exception, we can be sure an exception occured
+
 
 # TODO: assert for exceptions
 ###

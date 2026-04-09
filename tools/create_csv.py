@@ -23,7 +23,6 @@ from app.harrie5.utils.format import compute_identity_hash
 from app.harrie5.services.zkvi.vaccinebatchservice import VaccinationBatchService
 from app.harrie5.modules.dbservice import DatabaseService
 
-
 _RE_ONLY_NUMBERS = re.compile(r'\D+')
 _DATABASE_DATE_FORMAT = "%Y-%m-%dT%H:%i:%s"
 _EXPORT_DATE_FORMAT = "%d-%m-%Y"
@@ -116,9 +115,11 @@ class ExportRow:  # pylint: disable=too-many-instance-attributes
             " AND NOT EXISTS (SELECT vaccinations_id FROM exported WHERE vaccinations_id = v.id AND dpv210 = {})"
             " AND validated = TRUE;".format(
                 ", ".join(cls.table_columns),
-                "'no-opt-in','bescas','sedula','zorgnummer'"
-                if dpv210
-                else ("'dossier_vaccination'" if zkvi_dossier else "'bsn'"),
+                (
+                    "'no-opt-in','bescas','sedula','zorgnummer'"
+                    if dpv210
+                    else ("'dossier_vaccination'" if zkvi_dossier else "'bsn'")
+                ),
                 "true" if dpv210 else "false",
             )
         )
@@ -332,9 +333,9 @@ class ExportRow:  # pylint: disable=too-many-instance-attributes
 
     def _validate_vaccination_date_after_lot_entry(self):
         lot_number = self._get_batchnummer()
-        assert self._get_jab_date() >= self._vaccination_batch_collection.get_batch(
-            lot_number
-        ).entry_date, "Vaccination date before lot delivery"  # pylint: disable=line-too-long  # noqa: disable=E501  # nosec: assert_used
+        assert (
+            self._get_jab_date() >= self._vaccination_batch_collection.get_batch(lot_number).entry_date
+        ), "Vaccination date before lot delivery"  # pylint: disable=line-too-long  # noqa: disable=E501  # nosec: assert_used
 
     def requires_audit_log(self):
         vaccination_type = self._row["type_of_identification"]
@@ -379,10 +380,10 @@ class ExportRow:  # pylint: disable=too-many-instance-attributes
 # pylint: disable=too-few-public-methods
 class ExportResultVaccination:
     def __init__(
-            self,
-            vaccination_id: int,
-            file_line_number: int,
-            sh256: str,
+        self,
+        vaccination_id: int,
+        file_line_number: int,
+        sh256: str,
     ):
         self.vaccination_id = vaccination_id
         self.file_line_number = file_line_number
@@ -391,12 +392,7 @@ class ExportResultVaccination:
 
 # pylint: disable=too-few-public-methods
 class ExportResult:
-    def __init__(
-            self,
-            csv_content: str,
-            export_vaccinations: List[ExportResultVaccination],
-            total_rows: int
-    ):
+    def __init__(self, csv_content: str, export_vaccinations: List[ExportResultVaccination], total_rows: int):
         self.csv_content = csv_content
         self.export_vaccinations = export_vaccinations
         self.total_rows = total_rows
@@ -441,8 +437,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         hashes_dict[len(hashes_dict)] = sha256(formatted_str).hexdigest()
 
     # pylint: disable=too-many-locals
-    def export(self, myexported_at, dpv210, zkvi_dossier
-               ) -> ExportResult:
+    def export(self, myexported_at, dpv210, zkvi_dossier) -> ExportResult:
         """
         Export all vaccinations that have not yet been exported
 
@@ -451,10 +446,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
         """
         csvfile = io.StringIO()
         hashes = {}
-        wrapper = Writer(
-            csvfile.write,
-            lambda csv_row_str: self.add_hash_key_value_pair(hashes, csv_row_str)
-        )
+        wrapper = Writer(csvfile.write, lambda csv_row_str: self.add_hash_key_value_pair(hashes, csv_row_str))
         csvwriter = csv.writer(wrapper, delimiter=';')
 
         export_vaccinations = []
@@ -503,7 +495,9 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
             output += line.strip() + "\n"
         return ExportResult(output, export_vaccinations, len(rows))
 
-    def mark(self, exported_vaccinations: List[ExportResultVaccination], markexported_at, recipient, initiator, is_dpv_210):  # pylint: disable=too-many-arguments
+    def mark(
+        self, exported_vaccinations: List[ExportResultVaccination], markexported_at, recipient, initiator, is_dpv_210
+    ):  # pylint: disable=too-many-arguments
         """
         Mark records as exported and append audit log
         """
@@ -518,22 +512,21 @@ class Exporter:  # pylint: disable=too-many-instance-attributes
             for vaccination in exported_vaccinations:
                 batch.add_values(
                     value_map=(
-                        vaccination.vaccination_id, markexported_at, recipient,
-                        initiator, "true" if is_dpv_210 else "false", vaccination.sh256
+                        vaccination.vaccination_id,
+                        markexported_at,
+                        recipient,
+                        initiator,
+                        "true" if is_dpv_210 else "false",
+                        vaccination.sh256,
                     ),
                 )
             self.db.execute_batch(batch)
 
             if len(self.log_values) > 0:
                 for log_entry in self.log_values:
-                    sql = (
-                        """INSERT INTO audit_trails
+                    sql = """INSERT INTO audit_trails
                         (bsn_external, user_email, request, event_code, action_code, allowed_admin_view, failed)
-                        VALUES ({})""".format(
-                            ", ".join(['%s'] * len(log_entry))
-                        )
-                        + ";"
-                    )
+                        VALUES ({})""".format(", ".join(['%s'] * len(log_entry))) + ";"
                     values = tuple(log_entry)
                     self.db.execute_query(sql, value_map=values)
 

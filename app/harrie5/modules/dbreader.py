@@ -79,7 +79,7 @@ class DatabaseReaderInput(DBThread):
     def process(self, request: DatabaseQuery):
         try:
             query_args = request.query_args
-            (query, values) = self.cls.sql(*query_args)
+            query, values = self.cls.sql(*query_args)
             results = self.db.execute_query_to_real_dict(query, value_map=values)
             # logging.debug("Query: %s, Values: %s", query, values)
             rows = []

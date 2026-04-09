@@ -9,7 +9,6 @@ import nacl.utils
 import nacl.hash
 from nacl.encoding import Base64Encoder
 
-
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(prog='Generate key')
     arg_group = parser.add_mutually_exclusive_group(required=True)

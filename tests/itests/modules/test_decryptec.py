@@ -17,7 +17,6 @@ from app.harrie5.modules.decryptec import DecryptEC
 from app.harrie5.models.vaccination import Vaccination
 from app.harrie5.config import config
 
-
 QUEUE_LIMIT = int(config['DEFAULT']['queuelimit'])
 
 

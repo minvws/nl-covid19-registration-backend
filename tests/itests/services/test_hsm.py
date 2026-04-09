@@ -50,9 +50,8 @@ def yubi(mocker):
     return {'key': yubikey, 'serial': yubiserial}
 
 
-@pytest.fixture(scope='module')
-@pytest.mark.usefixtures('yubi')
-def harriecrypto():
+@pytest.fixture()
+def harriecrypto(yubi):
     yield HarrieCrypto()
 
 

@@ -1,88 +1,88 @@
 # pylint: disable=too-many-lines
-import os
-import json
-import queue
-import socket
 import base64
+import json
+import logging
+import os
+import queue
 import random
-from unittest import skipIf
+import socket
+import uuid
 from datetime import datetime
-from threading import Thread
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from os.path import isfile
-import uuid
-import logging
-import requests
+from threading import Thread
+from unittest import skipIf
+
 import psycopg2.extras
 import pytest
+import requests
+
+from app.harrie5.config import config
+from app.harrie5.models.accountjobsyncrequest import AccountJobSyncRequest
+from app.harrie5.models.activateadminjob import ActivateAdminJob
+from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
+from app.harrie5.models.createadminjob import CreateAdminJob
 from app.harrie5.models.createorganisationjob import CreateOrganisationJob
-from app.harrie5.modules.post import Post
-from app.harrie5.modules.error import ErrorHandler
+from app.harrie5.models.deactivateadminjob import DeactivateAdminJob
+from app.harrie5.models.resetcredentialsadminjob import ResetCredentialsAdminJob
+from app.harrie5.models.updateadminjob import UpdateAdminJob
 from app.harrie5.modules.dbreader import DatabaseReader
 from app.harrie5.modules.dbwriter import DatabaseUpdateWriter, DatabaseWriter
-from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
-from app.harrie5.models.deactivateadminjob import DeactivateAdminJob
-
-from app.harrie5.models.updateadminjob import UpdateAdminJob
-from app.harrie5.models.createadminjob import CreateAdminJob
-from app.harrie5.models.activateadminjob import ActivateAdminJob
-from app.harrie5.models.accountjobsyncrequest import AccountJobSyncRequest
-from app.harrie5.models.resetcredentialsadminjob import ResetCredentialsAdminJob
-from app.harrie5.models.cleaninitialcredentialsjob import CleanInitialCredentialsJob
+from app.harrie5.modules.error import ErrorHandler
 from app.harrie5.modules.get import SimpleGet
-from app.harrie5.config import config
+from app.harrie5.modules.post import Post
+from app.harrie5.modules.sqlqueuevalidator import SqlQueueValidator
 from app.harrie5.streams.administrators import create_threads
 
 from ...utils.regexmatcher import RegexMatcher
 
-config.read('harrie5.conf')
+config.read("harrie5.conf")
 
 
 class MockServerRequestHandler(BaseHTTPRequestHandler):
-
     # pylint: disable=invalid-name
     def do_GET(self):
         account_job_fake_data = {
-            'id': str(uuid.uuid4()),
-            'created_at': None,
-            'email': 'testgebruiker@rijksoverheid.nl',
-            'user_table': 'administrators',
-            'job_type': 'reset_credentials',
+            "id": str(uuid.uuid4()),
+            "created_at": None,
+            "email": "testgebruiker@rijksoverheid.nl",
+            "user_table": "administrators",
+            "job_type": "reset_credentials",
         }
 
         # Return a response with an HTTP 200 status.
         self.send_response(requests.codes.ok)  # pylint: disable=no-member
-        self.send_header('content-type', 'application/json')
+        self.send_header("content-type", "application/json")
         self.end_headers()
         resp = ""
         if self.path == "/user/account_jobs":
             resp = json.dumps(account_job_fake_data)
 
-        self.wfile.write(resp.encode('utf-8'))
+        self.wfile.write(resp.encode("utf-8"))
 
     # pylint: disable=invalid-name
     def do_POST(self):
         fakedata = {
-            'id': '1',
-            'name': "Voornaam achternaam",
-            'email': "testgebruiker@rijksoverheid.nl",
-            'initial_password': 'SpraaklerarenMateriaal',
-            'otp_url': (
-                'otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30'
+            "id": "1",
+            "name": "Voornaam achternaam",
+            "email": "testgebruiker@rijksoverheid.nl",
+            "initial_password": "SpraaklerarenMateriaal",
+            "otp_url": (
+                "otpauth://totp/Bananie:kees?secret=ZOVP2L5OV4CKH4ZL&issuer=Bananie&algorithm=SHA1&digits=6&period=30"
             ),
         }
 
         # Return a response with an HTTP 200 status.
         self.send_response(requests.codes.ok)  # pylint: disable=no-member
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header("Content-Type", "application/json; charset=utf-8")
         self.end_headers()
         resp = ""
         if self.path == "/user/deactivate" or self.path == "/user/activate":
             resp = json.dumps([])
-        if self.path == RegexMatcher('^\\/user|\\/organisation'):
-            resp = json.dumps({k: v for k, v in fakedata.items() if k in ('initial_password', 'otp_url')})
+        if self.path == RegexMatcher("^\\/user|\\/organisation"):
+            resp = json.dumps({k: v for k, v in fakedata.items() if k in ("initial_password", "otp_url")})
 
-        self.wfile.write(resp.encode('utf-8'))
+        self.wfile.write(resp.encode("utf-8"))
 
     def log_message(self, *args):
         return
@@ -90,7 +90,7 @@ class MockServerRequestHandler(BaseHTTPRequestHandler):
 
 def get_free_port():
     sock = socket.socket(socket.AF_INET, type=socket.SOCK_STREAM)  # pylint: disable="no-member"
-    sock.bind(('localhost', 0))
+    sock.bind(("localhost", 0))
     _, port = sock.getsockname()
     sock.close()
     return port
@@ -102,14 +102,14 @@ def random_bytes(amount):
 
 @pytest.fixture
 def encrypt_key_file():
-    current_value = config['DEFAULT']['encrypt_key_file']
-    config['DEFAULT']['encrypt_key_file'] = 'test.key'
-    with open('test.key', 'w') as test_key:
+    current_value = config["DEFAULT"]["encrypt_key_file"]
+    config["DEFAULT"]["encrypt_key_file"] = "test.key"
+    with open("test.key", "w") as test_key:
         test_key.write(base64.b64encode(random_bytes(32)).decode("utf-8"))
 
     yield
-    config['DEFAULT']['encrypt_key_file'] = current_value
-    os.remove('test.key')
+    config["DEFAULT"]["encrypt_key_file"] = current_value
+    os.remove("test.key")
 
 
 @pytest.fixture
@@ -128,10 +128,10 @@ def clean_entries(backend_db):
 def mock_harrie_4():
     # Configure mock server.
     mock_server_port = get_free_port()
-    mock_url = 'http://localhost:{}'.format(mock_server_port)
-    mock_server = HTTPServer(('localhost', mock_server_port), MockServerRequestHandler)
-    orig_host = config['DEFAULT']['harrie4_host']
-    config['DEFAULT']['harrie4_host'] = mock_url
+    mock_url = "http://localhost:{}".format(mock_server_port)
+    mock_server = HTTPServer(("localhost", mock_server_port), MockServerRequestHandler)
+    orig_host = config["DEFAULT"]["harrie4_host"]
+    config["DEFAULT"]["harrie4_host"] = mock_url
 
     # Start running mock server in a separate thread.
     # Daemon threads automatically shut down when the main process exits.
@@ -140,7 +140,7 @@ def mock_harrie_4():
     mock_server_thread.start()
     yield mock_server_thread
 
-    config['DEFAULT']['harrie4_host'] = orig_host
+    config["DEFAULT"]["harrie4_host"] = orig_host
 
 
 def create_account_jobs(backend_db, jobs):
@@ -159,9 +159,8 @@ def create_account_jobs(backend_db, jobs):
 
     for account_job in jobs:
         with backend_db.cursor() as cursor:
-
             sql = "INSERT INTO public.account_jobs " "({}) VALUES ({}) ".format(  # nosec
-                ", ".join(write_columns), ', '.join(['%s'] * len(write_columns))
+                ", ".join(write_columns), ", ".join(["%s"] * len(write_columns))
             )
 
             cursor.execute(sql, account_job)
@@ -187,9 +186,8 @@ def create_administrators(backend_db, admins):
     out = []
     for admin in admins:
         with backend_db.cursor() as cursor:
-
             sql = "INSERT INTO public.administrators " "({}) VALUES ({}) RETURNING id;".format(  # nosec
-                ", ".join(write_columns), ', '.join(['%s'] * len(write_columns))
+                ", ".join(write_columns), ", ".join(["%s"] * len(write_columns))
             )
 
             cursor.execute(sql, admin)
@@ -217,9 +215,10 @@ def create_organisation(backend_db, organisations):
     write_columns = ["id", "label", "agb_code", "resolved_at", "status"]
 
     for organisation in organisations:
+        organisation[0] = str(organisation[0])  # Convert the first element (UUID) to a string
         with backend_db.cursor() as cursor:
             sql = "INSERT INTO public.organisations " "({}) VALUES ({}) ".format(  # nosec
-                ", ".join(write_columns), ', '.join(['%s'] * len(write_columns))
+                ", ".join(write_columns), ", ".join(["%s"] * len(write_columns))
             )
 
             cursor.execute(sql, organisation)
@@ -232,23 +231,22 @@ def create_organisation(backend_db, organisations):
 # pylint: disable=too-many-statements
 # pylint: disable=too-many-arguments
 # pylint: disable=line-too-long
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4, wait):
-
     account_jobs = [
         [
             None,
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
+                    "name": "Voornaam achternaam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
                 }
             ),
             "administrators",
@@ -276,7 +274,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
     ]
 
     # First setup the needed queues
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     # All jobs with errors
     error_queue = queue.Queue()
 
@@ -350,7 +348,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
         # Checking if the admin has been created
         assert first_admin[1] == "testgebruiker@rijksoverheid.nl"
 
-        # Intial password
+        # Initial password
         assert first_admin[2] is not None
         assert first_admin[2].get("ctext") is not None
 
@@ -363,7 +361,7 @@ def test_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4
 # pylint: disable=unused-argument
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-statements
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entries, wait):
     account_jobs = [
         [
@@ -371,14 +369,14 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
+                    "name": "Voornaam achternaam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
                 }
             ),
             "administrators",
@@ -413,7 +411,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
             True,
         ]
     ]
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     create_account_jobs(backend_db, account_jobs)
     create_administrators(backend_db, admins)
 
@@ -433,7 +431,12 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
     # Execute clean credentials jobs
     clean_initial_credentials_jobs.put("stop")
-    DatabaseWriter(CleanInitialCredentialsJob, error_queue, clean_initial_credentials_jobs, clean_finalized_jobs).run()
+    DatabaseWriter(
+        CleanInitialCredentialsJob,
+        error_queue,
+        clean_initial_credentials_jobs,
+        clean_finalized_jobs,
+    ).run()
     wait(1)
     assert error_queue.empty()
 
@@ -487,7 +490,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
         assert first_admin[1] == "testadmin@rijksoverheid.nl"
 
         # Checking if the credentials have been cleared
-        # Intial password
+        # Initial password
         assert first_admin[2] is None
 
         # Otp url
@@ -495,7 +498,7 @@ def test_clean_initial_password_admin(backend_db, encrypt_key_file, clean_entrie
 
 
 # pylint: disable=redefined-outer-name
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
     account_jobs = [
         [
@@ -503,14 +506,14 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
             12,
             json.dumps(
                 {
-                    'name': "Nieuwe naam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Nieuwestraat 999",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
+                    "name": "Nieuwe naam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Nieuwestraat 999",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
                 }
             ),
             "administrators",
@@ -545,7 +548,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
             True,
         ]
     ]
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     create_account_jobs(backend_db, account_jobs)
     create_administrators(backend_db, admins)
 
@@ -608,9 +611,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
 
     # Checking created administrators
     with backend_db.cursor() as cursor:
-        sql = (
-            "SELECT id, email, initial_password, otp_url, name, location, street_address FROM public.administrators"
-        )
+        sql = "SELECT id, email, initial_password, otp_url, name, location, street_address FROM public.administrators"
 
         cursor.execute(sql)
         results = cursor.fetchall()
@@ -620,7 +621,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
         # Checking if the admin has been updated
         assert first_admin[1] == "testgebruiker@rijksoverheid.nl"
 
-        # Intial password
+        # Initial password
         assert first_admin[2] is not None
 
         # Otp url
@@ -634,7 +635,7 @@ def test_update_admin(backend_db, encrypt_key_file, clean_entries, wait):
 
 
 # pylint: disable=redefined-outer-name
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wait, mock_harrie_4):
     admins = [
         [
@@ -657,7 +658,7 @@ def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, w
             True,
         ]
     ]
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     admin_ids = create_administrators(backend_db, admins)
     account_jobs = [
         [
@@ -686,14 +687,22 @@ def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, w
     assert error_queue.empty()
     assert not deactivate_admin_jobs.empty()
 
-    thread = Post(DeactivateAdminJob, error_queue, deactivate_admin_jobs, frontend_deactivate_admin_jobs)
+    thread = Post(
+        DeactivateAdminJob,
+        error_queue,
+        deactivate_admin_jobs,
+        frontend_deactivate_admin_jobs,
+    )
     wait(2)
     thread.stop()
     assert error_queue.empty()
     assert not frontend_deactivate_admin_jobs.empty()
 
     thread = DatabaseWriter(
-        DeactivateAdminJob, error_queue, frontend_deactivate_admin_jobs, resolved_deactivate_admin_jobs
+        DeactivateAdminJob,
+        error_queue,
+        frontend_deactivate_admin_jobs,
+        resolved_deactivate_admin_jobs,
     )
     wait(2)
     thread.stop()
@@ -751,7 +760,7 @@ def test_deactivate_admin(backend_db, encrypt_key_file, clean_entries, caplog, w
 
 
 # pylint: disable=redefined-outer-name
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wait, mock_harrie_4):
     admins = [
         [
@@ -775,7 +784,7 @@ def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wai
             False,
         ]
     ]
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     admin_ids = create_administrators(backend_db, admins)
     account_jobs = [
         [
@@ -810,7 +819,12 @@ def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wai
     assert error_queue.empty()
     assert not frontend_activate_admin_jobs.empty()
 
-    thread = DatabaseWriter(ActivateAdminJob, error_queue, frontend_activate_admin_jobs, resolved_activate_admin_jobs)
+    thread = DatabaseWriter(
+        ActivateAdminJob,
+        error_queue,
+        frontend_activate_admin_jobs,
+        resolved_activate_admin_jobs,
+    )
     wait(2)
     thread.stop()
     assert error_queue.empty()
@@ -867,7 +881,7 @@ def test_activate_admin(backend_db, encrypt_key_file, clean_entries, caplog, wai
 
 
 # pylint: disable=redefined-outer-name
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_harrie_4, wait, caplog):
     caplog.set_level(logging.DEBUG)
     admins = [
@@ -888,7 +902,7 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
             True,
         ]
     ]
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     admin_ids = create_administrators(backend_db, admins)
     account_jobs = [
         [
@@ -896,14 +910,14 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
             55,
             json.dumps(
                 {
-                    'name': "Nieuwe naam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Nieuwestraat 999",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
+                    "name": "Nieuwe naam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Nieuwestraat 999",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
                 }
             ),
             "administrators",
@@ -927,12 +941,22 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
     assert error_queue.empty()
     thread.stop()
 
-    thread = Post(ResetCredentialsAdminJob, error_queue, reset_credentials_jobs, reset_frontend_processed_jobs)
+    thread = Post(
+        ResetCredentialsAdminJob,
+        error_queue,
+        reset_credentials_jobs,
+        reset_frontend_processed_jobs,
+    )
     wait(2)
     assert error_queue.empty()
     thread.stop()
 
-    thread = DatabaseWriter(ResetCredentialsAdminJob, error_queue, reset_frontend_processed_jobs, reset_written_jobs)
+    thread = DatabaseWriter(
+        ResetCredentialsAdminJob,
+        error_queue,
+        reset_frontend_processed_jobs,
+        reset_written_jobs,
+    )
     wait(2)
     assert error_queue.empty()
     thread.stop()
@@ -981,7 +1005,7 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
         assert len(results) == 1
         first_admin = results[0]
 
-        # Intial password
+        # Initial password
         assert first_admin[0] is not None
         assert first_admin[0].get("ctext") is not None
 
@@ -991,7 +1015,7 @@ def test_reset_credentials(backend_db, encrypt_key_file, clean_entries, mock_har
 
 
 # pylint: disable=redefined-outer-name
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_entries, wait, caplog):
     caplog.set_level(logging.DEBUG)
     admins = [
@@ -1012,7 +1036,7 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
             True,
         ]
     ]
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     admin_ids = create_administrators(backend_db, admins)
 
     # Syncing account jobs from frontend_db to backend_db
@@ -1072,7 +1096,7 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
         # It should point to the correct admin user
         assert first_job.get("user_id") == admin_ids[0][0][0]
         assert first_job.get("user_table") == "administrators"
-        assert first_job.get("fields_data") == {'email': 'testgebruiker@rijksoverheid.nl'}
+        assert first_job.get("fields_data") == {"email": "testgebruiker@rijksoverheid.nl"}
 
         # The account_job_request will be resolved by keiko
         assert first_job.get("resolved_at") is None
@@ -1080,24 +1104,24 @@ def test_sync_account_jobs(mock_harrie_4, backend_db, encrypt_key_file, clean_en
 
 
 # pylint: disable=redefined-outer-name
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
-    orig_host = config['DEFAULT']['harrie4_host']
-    config['DEFAULT']['harrie4_host'] = "https://localhost/this-should-fail-harrie-4"
+    orig_host = config["DEFAULT"]["harrie4_host"]
+    config["DEFAULT"]["harrie4_host"] = "https://localhost/this-should-fail-harrie-4"
     account_jobs = [
         [
             None,
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
+                    "name": "Voornaam achternaam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
                 }
             ),
             "administrators",
@@ -1127,7 +1151,7 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
     ]
 
     # First setup the needed queues
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     # All jobs with errors
     error_queue = queue.Queue()
 
@@ -1172,11 +1196,11 @@ def test_set_failed_harrie4_admin(backend_db, clean_entries, wait):
         # Checking if the job is marked as resolved
         assert first_job.get("resolved_at") is not None
 
-    config['DEFAULT']['harrie4_host'] = orig_host
+    config["DEFAULT"]["harrie4_host"] = orig_host
 
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entries, mock_harrie_4, wait):
     account_jobs = [
@@ -1185,14 +1209,14 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testadmin@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
+                    "name": "Voornaam achternaam",
+                    "email": "testadmin@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
                 }
             ),
             "administrators",
@@ -1245,7 +1269,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
     ]
 
     # First setup the needed queues
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     # All jobs with errors
     error_queue = queue.Queue()
 
@@ -1289,7 +1313,7 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
         assert len(results) == 1
         first_job = results[0]
         assert first_job["response_data"].get("frontend_db") is None
-        assert first_job["response_data"].get("backend_db") == 'Exception writing to database'
+        assert first_job["response_data"].get("backend_db") == "Exception writing to database"
 
         # Checking the job type
         assert first_job.get("failed")
@@ -1299,13 +1323,13 @@ def test_failed_backend_db_create_admin(backend_db, encrypt_key_file, clean_entr
 
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 def test_create_organisation(backend_db, mock_harrie_4, wait):
     # create organisation in backend_db
-    organisations = [[uuid.uuid4(), "test locatie", "12345678", None, 'created']]
+    organisations = [[uuid.uuid4(), "test locatie", "12345678", None, "created"]]
     create_organisation(backend_db, organisations)
 
-    queue_limit = int(config['main']['queuelimit'])
+    queue_limit = int(config["main"]["queuelimit"])
     error_queue = queue.Queue()
 
     unsynched_organisation_jobs = queue.Queue()
@@ -1320,7 +1344,12 @@ def test_create_organisation(backend_db, mock_harrie_4, wait):
     unsynched_organisation_jobs.put("stop")
 
     # Synchronize organisations with harrie-4 / frontend
-    Post(CreateOrganisationJob, error_queue, unsynched_organisation_jobs, frontend_synced_organisation_jobs)
+    Post(
+        CreateOrganisationJob,
+        error_queue,
+        unsynched_organisation_jobs,
+        frontend_synced_organisation_jobs,
+    )
     wait(1)
     assert not frontend_synced_organisation_jobs.empty()
     assert error_queue.empty()
@@ -1345,28 +1374,27 @@ def test_create_organisation(backend_db, mock_harrie_4, wait):
         assert isinstance(resolved_at, datetime)
 
 
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 def test_create_administrator_should_not_create_when_org_isnt_created(backend_db, mock_harrie_4, wait):
-
     organisation_id = str(uuid.uuid4())
     # create organisation in backend_db
-    organisations = [[organisation_id, "test locatie", "12345678", None, 'created']]
+    organisations = [[organisation_id, "test locatie", "12345678", None, "created"]]
     account_jobs = [
         [
             None,
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
-                    'organisation': organisation_id,
+                    "name": "Voornaam achternaam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
+                    "organisation": organisation_id,
                 }
             ),
             "administrators",
@@ -1396,28 +1424,27 @@ def test_create_administrator_should_not_create_when_org_isnt_created(backend_db
 
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 def test_create_administrator_should_create_when_org_is_created(backend_db, mock_harrie_4, wait):
-
     organisation_id = str(uuid.uuid4())
     # create organisation in backend_db
-    organisations = [[organisation_id, "test locatie", "12345678", datetime.now(), 'created']]
+    organisations = [[organisation_id, "test locatie", "12345678", datetime.now(), "created"]]
     account_jobs = [
         [
             None,
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
-                    'organisation': organisation_id,
+                    "name": "Voornaam achternaam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
+                    "organisation": organisation_id,
                 }
             ),
             "administrators",
@@ -1447,7 +1474,7 @@ def test_create_administrator_should_create_when_org_is_created(backend_db, mock
 
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 def test_create_organisation_after_creating_administrator(backend_db, mock_harrie_4, clean_entries, wait):
     clear_organisations(backend_db)
@@ -1455,22 +1482,22 @@ def test_create_organisation_after_creating_administrator(backend_db, mock_harri
 
     organisation_id = str(uuid.uuid4())
 
-    organisations = [[organisation_id, "test locatie", "12345678", None, 'created']]
+    organisations = [[organisation_id, "test locatie", "12345678", None, "created"]]
     account_jobs = [
         [
             None,
             12,
             json.dumps(
                 {
-                    'name': "Voornaam achternaam",
-                    'email': "testgebruiker@rijksoverheid.nl",
-                    'phone': "0699999999",
-                    'location': "Locatienaam",
-                    'street_address': "Teststraat 1",
-                    'city': "Den Haag",
-                    'country': "Nederland",
-                    'zipcode': "1111AA",
-                    'organisation': organisation_id,
+                    "name": "Voornaam achternaam",
+                    "email": "testgebruiker@rijksoverheid.nl",
+                    "phone": "0699999999",
+                    "location": "Locatienaam",
+                    "street_address": "Teststraat 1",
+                    "city": "Den Haag",
+                    "country": "Nederland",
+                    "zipcode": "1111AA",
+                    "organisation": organisation_id,
                 }
             ),
             "administrators",
@@ -1494,14 +1521,14 @@ def test_create_organisation_after_creating_administrator(backend_db, mock_harri
     assert post_create_admin_job.in_queue.empty()
     assert post_create_admin_job.error_queue.empty()
 
-    assert database_reader_create_admin_job.name == 'DatabaseReader'
-    assert database_reader_create_admin_job.cls.__name__ == 'CreateAdminJob'
-    assert database_reader_create_org_job.name == 'DatabaseReader'
-    assert database_reader_create_org_job.cls.__name__ == 'CreateOrganisationJob'
-    assert post_create_admin_job.name == 'Post'
-    assert post_create_admin_job.cls.__name__ == 'CreateAdminJob'
-    assert post_create_org_job.name == 'Post'
-    assert post_create_org_job.cls.__name__ == 'CreateOrganisationJob'
+    assert database_reader_create_admin_job.name == "DatabaseReader"
+    assert database_reader_create_admin_job.cls.__name__ == "CreateAdminJob"
+    assert database_reader_create_org_job.name == "DatabaseReader"
+    assert database_reader_create_org_job.cls.__name__ == "CreateOrganisationJob"
+    assert post_create_admin_job.name == "Post"
+    assert post_create_admin_job.cls.__name__ == "CreateAdminJob"
+    assert post_create_org_job.name == "Post"
+    assert post_create_org_job.cls.__name__ == "CreateOrganisationJob"
 
     post_create_admin_job.stop()
     post_create_org_job.stop()
@@ -1536,10 +1563,9 @@ def test_create_organisation_after_creating_administrator(backend_db, mock_harri
 
 
 # pylint: disable=redefined-outer-name too-many-arguments line-too-long
-@skipIf(not isfile(config.get('DEFAULT', 'harrie4_cert')), 'cannot find harrie4 certificate')
+@skipIf(not isfile(config.get("DEFAULT", "harrie4_cert")), "cannot find harrie4 certificate")
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning::")
 def test_update_organisation(backend_db, mock_harrie_4, wait, clean_entries):
-
     clear_organisations(backend_db)
     clear_account_jobs(backend_db)
 
@@ -1557,14 +1583,14 @@ def test_update_organisation(backend_db, mock_harrie_4, wait, clean_entries):
     assert post_update_org_job.in_queue.empty()
     assert post_update_org_job.error_queue.empty()
 
-    assert database_reader_update_org_job.name == 'DatabaseReader'
-    assert database_reader_update_org_job.cls.__name__ == 'UpdateOrganisationJob'
+    assert database_reader_update_org_job.name == "DatabaseReader"
+    assert database_reader_update_org_job.cls.__name__ == "UpdateOrganisationJob"
 
-    assert post_update_org_job.name == 'Post'
-    assert post_update_org_job.cls.__name__ == 'UpdateOrganisationJob'
+    assert post_update_org_job.name == "Post"
+    assert post_update_org_job.cls.__name__ == "UpdateOrganisationJob"
 
-    assert database_writer_update_org_job.name == 'DatabaseUpdateWriter'
-    assert database_writer_update_org_job.cls.__name__ == 'UpdateOrganisationJob'
+    assert database_writer_update_org_job.name == "DatabaseUpdateWriter"
+    assert database_writer_update_org_job.cls.__name__ == "UpdateOrganisationJob"
 
     post_update_org_job.stop()
     database_writer_update_org_job.stop()

@@ -5,7 +5,6 @@ import pkcs11
 
 from app.harrie5.config import config
 
-
 NAME_ATTR = pkcs11.Attribute.LABEL
 CLASS_ATTR = pkcs11.Attribute.CLASS
 
@@ -23,9 +22,7 @@ def main():  # pylint: disable=too-many-locals
     parser = argparse.ArgumentParser(prog=f'{sys.argv[0]}')
     parser.add_argument('oldkey', help='Name of the old key (newkey will be renamed to this)')
     parser.add_argument('newkey', help='Key to be renamed')
-    parser.add_argument(
-        '-x', '--x25519', action='store_true', help='Look for keys that use x25519 encryption'
-    )
+    parser.add_argument('-x', '--x25519', action='store_true', help='Look for keys that use x25519 encryption')
 
     args = parser.parse_args()
 

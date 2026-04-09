@@ -100,6 +100,7 @@ class TestVaccinationLot:
 def test_get_new_vaccination_batches(mocker, monkeypatch, transform):
     config['VaccineBatches']['expires_in'] = str(1)
     from app.harrie5.services.zkvi.vaccinebatchservice import VaccinationBatchService
+
     collection = VaccinationBatchService()
 
     assert collection.get_batch('EM0477')
@@ -107,13 +108,15 @@ def test_get_new_vaccination_batches(mocker, monkeypatch, transform):
 
     mocker.patch(
         "app.harrie5.services.zkvi.vaccinebatchservice.get_vaccination_batches",
-        return_value=[VaccinationBatch(
-            hpk_code=1234567,
-            product_name="New batch",
-            lot_number="AB0987",
-            entry_date="2023-02-07",
-            expiration_date="2024-01-01",
-        )]
+        return_value=[
+            VaccinationBatch(
+                hpk_code=1234567,
+                product_name="New batch",
+                lot_number="AB0987",
+                entry_date="2023-02-07",
+                expiration_date="2024-01-01",
+            )
+        ],
     )
 
     assert collection.get_batch('AB0987')

@@ -28,9 +28,11 @@ class ExportedRow(ExportRow):
             " AND dpv210 = {} AND export_row_sha256 IS NULL)"
             " AND validated = TRUE LIMIT 1000;".format(
                 ", ".join(cls.table_columns),
-                "'no-opt-in','bescas','sedula','zorgnummer'"
-                if dpv210
-                else ("'dossier_vaccination'" if zkvi_dossier else "'bsn'"),
+                (
+                    "'no-opt-in','bescas','sedula','zorgnummer'"
+                    if dpv210
+                    else ("'dossier_vaccination'" if zkvi_dossier else "'bsn'")
+                ),
                 "true" if dpv210 else "false",
             )
         )
@@ -75,10 +77,7 @@ class RedoExporter(Exporter):
         """
         csvfile = io.StringIO()
         hashes = {}
-        wrapper = Writer(
-            csvfile.write,
-            lambda csv_row_str: self.add_hash_key_value_pair(hashes, csv_row_str)
-        )
+        wrapper = Writer(csvfile.write, lambda csv_row_str: self.add_hash_key_value_pair(hashes, csv_row_str))
         csvwriter = csv.writer(wrapper, delimiter=';')
 
         export_vaccinations = []

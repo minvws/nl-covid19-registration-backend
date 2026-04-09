@@ -7,11 +7,11 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Set env
         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
 
       - name: prep
         run: sudo mkdir -p /usr/local/harrie5/current/
@@ -31,7 +31,7 @@ jobs:
         run: cd /usr/local/harrie5/current/; tar -czf $GITHUB_WORKSPACE/harrie5_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
 
       - name: Upload venv tar
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: harrie5_venv_${{ env.RELEASE_VERSION }}
           path: harrie5_venv_${{ env.RELEASE_VERSION }}.tar.gz

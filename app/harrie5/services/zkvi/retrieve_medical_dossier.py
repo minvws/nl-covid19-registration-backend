@@ -9,6 +9,7 @@ from app.harrie5.services.hsm.retrievehsmkey import RetrieveHSMKey
 from app.harrie5.services.hsm.hardware_security_module import HarrieCrypto
 from app.harrie5.utils.api import HarrieSession
 
+
 # pylint: disable=too-few-public-methods
 class RetrieveMedicalDossier:
     encrypted_dossier_fields = [

@@ -6,6 +6,7 @@
 *.pyc
 __pycache__
 .env
+.env.dev
 *.key
 test.msg
 openssl.conf
