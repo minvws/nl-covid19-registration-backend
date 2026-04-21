@@ -3,7 +3,7 @@
 black==26.3.1
 pylint==4.0.5
 bandit==1.8.6
-mypy==1.18.2
+mypy==1.20.1
 autoflake==2.3.1
 coverage
 coverage-badge==1.1.2
