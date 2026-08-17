@@ -12,7 +12,7 @@ async-timeout==5.0.1
     # via redis
 attrs==26.1.0
     # via zeep
-certifi==2026.2.25
+certifi==2026.7.22
     # via
     #   -r requirements.in
     #   requests
@@ -22,11 +22,9 @@ charset-normalizer==3.1.0
     # via
     #   reportlab
     #   requests
-deprecated==1.2.14
-    # via pikepdf
 dict2xml==1.7.8
     # via -r requirements.in
-idna==3.11
+idna==3.18
     # via
     #   -r requirements.in
     #   requests
@@ -34,7 +32,7 @@ isodate==0.7.2
     # via zeep
 jinja2==3.1.6
     # via -r requirements.in
-lxml==6.0.2
+lxml==6.1.1
     # via
     #   -r requirements.in
     #   pikepdf
@@ -43,15 +41,15 @@ markupsafe==3.0.3
     # via jinja2
 packaging==26.0
     # via pikepdf
-pikepdf==10.0.0
+pikepdf==10.11.0
     # via -r requirements.in
-pillow==12.1.1
+pillow==12.3.0
     # via
     #   pikepdf
     #   reportlab
 platformdirs==4.9.4
     # via zeep
-psycopg2-binary==2.9.11
+psycopg2-binary==2.9.12
     # via -r requirements.in
 pycparser==3.0
     # via cffi
@@ -59,15 +57,13 @@ pycryptodome==3.23.0
     # via -r requirements.in
 pynacl==1.6.2
     # via -r requirements.in
-python-pkcs11==0.9.4
+python-pkcs11==0.9.5
     # via -r requirements.in
-pytz==2026.1.post1
-    # via zeep
-redis==7.4.0
+redis==8.1.0
     # via -r requirements.in
-reportlab==4.4.10
+reportlab==5.0.0
     # via -r requirements.in
-requests==2.33.1
+requests==2.34.2
     # via
     #   -r requirements.in
     #   requests-file
@@ -79,17 +75,15 @@ requests-file==3.0.1
     #   zeep
 requests-toolbelt==1.0.0
     # via zeep
-tblib==3.1.0
+tblib==3.2.2
     # via -r requirements.in
 textdistance==4.6.3
     # via -r requirements.in
-unidecode==1.1.2
+unidecode==1.4.0
     # via -r requirements.in
-urllib3==2.6.3
+urllib3==2.7.0
     # via
     #   -r requirements.in
     #   requests
-wrapt==1.17.3
-    # via deprecated
-zeep==4.3.2
+zeep==4.3.3
     # via -r requirements.in

@@ -10,7 +10,7 @@ class ResetCredentialsAdminJob(UserJobRow):
     def __init__(self, uuid: str, error_queue: queue.Queue, row: dict, **kwargs):
         super().__init__(uuid, error_queue, row, **kwargs)
 
-        self.write_columns = {"initial_password": "initial_password", "otp_url": "otp_url"}
+        self.write_columns = {"initial_password": "initial_password", "otp_url": "otp_url"}  # nosec B105
 
         # Post request (ApiJsonPost)
         self.post_endpoint = config[self._config_section]['api_post_reset_user']

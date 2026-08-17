@@ -42,7 +42,7 @@ class UserJobRow(DatabaseRow, ApiJsonPost):
     write_columns = {
         "name": "name",
         "email": "email",
-        "initial_password": "initial_password",
+        "initial_password": "initial_password",  # nosec B105
         "otp_url": "otp_url",
         "phone": "phone",
         "location": "location",

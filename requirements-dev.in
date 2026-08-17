@@ -1,24 +1,24 @@
 -c requirements.txt
 
-black==26.3.1
-pylint==4.0.5
-bandit==1.8.6
-mypy==1.20.1
-autoflake==2.3.1
+black==26.5.1
+pylint==4.0.7
+bandit==1.9.4
+mypy==2.3.0
+autoflake==2.3.3
 coverage
 coverage-badge==1.1.2
-sqlalchemy==2.0.44
-pytest==9.0.3
+sqlalchemy==2.0.52
+pytest==9.1.1
 pytest-cov==7.1.0
 pytest-mock==3.15.1
 pytest-subtests==0.15.0
 PyYAML==6.0.3
-testcontainers==4.11.0
-tblib==3.1.0
-pytz==2026.1.post1
+testcontainers==4.15.0
+tblib==3.2.2
+pytz==2026.3.post1
 mccabe==0.7.0
-flake8==7.1.2
-pyflakes==3.2.0
+flake8==7.3.0
+pyflakes==3.4.0
 rope==1.14.0
 mock==5.2.0
 Flask==3.1.3

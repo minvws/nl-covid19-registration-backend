@@ -1,38 +1,38 @@
-lxml==6.0.2
+lxml==6.1.1
 
 # Database access
-psycopg2-binary==2.9.11
+psycopg2-binary==2.9.12
 
 # Communication with services
-zeep==4.3.2
-unidecode==1.1.2
-requests==2.33.1
+zeep==4.3.3
+unidecode==1.4.0
+requests==2.34.2
 requests-file==3.0.1
-certifi==2026.2.25
-urllib3==2.6.3
-idna==3.11
+certifi==2026.7.22
+urllib3==2.7.0
+idna==3.18
 
 # Configuration support
 Jinja2>=3.0.0
 
 # HSM Support
-tblib==3.1.0
+tblib==3.2.2
 
 # Crypto support
 PyNaCl==1.6.2
-python-pkcs11==0.9.4
+python-pkcs11==0.9.5
 pycryptodome==3.23.0
 asn1crypto==1.5.1
 
 
 # Text matching, normalization
 textdistance==4.6.3
-Unidecode==1.1.2
+Unidecode==1.4.0
 
 # Redis
-redis==7.4.0
+redis==8.1.0
 
 # ZKVI Export packages
 dict2xml==1.7.8
-reportlab==4.4.10
-pikepdf==10.0.0
+reportlab==5.0.0
+pikepdf==10.11.0
