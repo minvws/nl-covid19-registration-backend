@@ -10,7 +10,7 @@ coverage-badge==1.1.2
 sqlalchemy==2.0.52
 pytest==9.1.1
 pytest-cov==7.1.0
-pytest-mock==3.15.1
+pytest-mock==3.17.0
 pytest-subtests==0.15.0
 PyYAML==6.0.3
 testcontainers==4.15.0

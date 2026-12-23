@@ -133,7 +133,7 @@ pytest==9.1.1
     #   pytest-subtests
 pytest-cov==7.1.0
     # via -r requirements-dev.in
-pytest-mock==3.15.1
+pytest-mock==3.17.0
     # via -r requirements-dev.in
 pytest-subtests==0.15.0
     # via -r requirements-dev.in
