@@ -16,7 +16,7 @@ jobs:
       - name: Diff configfiles
         run: git diff main~1:harrie5.conf.j2 harrie5.conf.j2 > harrie5.conf.diff
       - name: Send mail
-        uses: dawidd6/action-send-mail@v18
+        uses: dawidd6/action-send-mail@v24
         with:
           server_address: smtp.prolocation.net
           server_port: 587
