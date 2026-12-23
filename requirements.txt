@@ -61,7 +61,7 @@ python-pkcs11==0.9.5
     # via -r requirements.in
 redis==8.1.0
     # via -r requirements.in
-reportlab==5.0.0
+reportlab==5.1.0
     # via -r requirements.in
 requests==2.34.2
     # via

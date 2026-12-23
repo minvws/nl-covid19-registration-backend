@@ -34,5 +34,5 @@ redis==8.1.0
 
 # ZKVI Export packages
 dict2xml==1.7.8
-reportlab==5.0.0
+reportlab==5.1.0
 pikepdf==10.11.0
