@@ -24,7 +24,7 @@ charset-normalizer==3.1.0
     #   requests
 dict2xml==1.7.8
     # via -r requirements.in
-idna==3.18
+idna==3.22
     # via
     #   -r requirements.in
     #   requests
